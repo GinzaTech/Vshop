@@ -1,9 +1,12 @@
+import { useMatchPreferences } from "~/hooks/useMatchPreferences";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
-import { COLORS, SPACING } from "~/constants/DesignSystem";
+import { SPACING } from "~/constants/DesignSystem";
 import ValorantButton from "~/components/ui/ValorantButton";
 import { useUserStore } from "~/hooks/useUserStore";
 import { useRiotScreenSession } from "~/hooks/useRiotScreenSession";
@@ -19,6 +22,7 @@ import { getAgent } from "~/utils/valorant-assets";
 export { PartyChatPanel } from "~/features/party/PartyChatPanel";
 
 export default function Combat() {
+  const themedStyles = useThemeValue(styles);
   const router = useRouter();
   const { t } = useTranslation();
   const user = useUserStore((state) => state.user);
@@ -30,7 +34,9 @@ export default function Combat() {
   const onEnterMatch = React.useCallback(() => {
     router.push("/combat_session" as never);
   }, [router]);
+  const automatic = useMatchPreferences(state => state.values.autoOpen);
   const flow = usePregameAgentFlow({
+    automatic: Platform.OS === "web" || automatic,
     session, snapshot, enabled: activity.isActive, agents, onEnterMatch,
   });
   const unavailableAgentIds = React.useMemo(
@@ -46,16 +52,18 @@ export default function Combat() {
   ) ?? false;
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.preview} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.previewText}>{t("combat")}</Text>
-        <Text style={styles.previewText}>{session.region.toUpperCase()}</Text>
+    <View style={themedStyles.screen}>
+      <View style={themedStyles.preview} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={themedStyles.previewText}>{t("combat")}</Text>
+        <Text style={themedStyles.previewText}>{session.region.toUpperCase()}</Text>
       </View>
-      <View style={styles.body} accessibilityElementsHidden={flow.visible}
+      <View style={themedStyles.body} accessibilityElementsHidden={flow.visible}
         importantForAccessibility={flow.visible ? "no-hide-descendants" : "auto"}>
+        {snapshot.state === "live" && !automatic && Platform.OS !== "web" &&
+          <ValorantButton title={t("match_preferences.open")} onPress={onEnterMatch} style={themedStyles.reopen} />}
         {snapshot.state === "pregame" && !flow.visible && !selfLocked ? (
           <ValorantButton title={t("party_page.select_agent", { defaultValue: "Select agent" })}
-            variant="secondary" onPress={flow.onOpen} style={styles.reopen} />
+            variant="secondary" onPress={flow.onOpen} style={themedStyles.reopen} />
         ) : null}
         <PartyScreen model={controller.model} refreshing={controller.refreshing}
           busyAction={controller.busyAction} errorMessage={controller.errorMessage}
@@ -69,13 +77,13 @@ export default function Combat() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.BACKGROUND, paddingTop: SPACING.xs },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND, paddingTop: SPACING.xs },
   preview: {
     flexDirection: "row", justifyContent: "space-between",
     paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xs,
   },
-  previewText: { color: COLORS.TEXT_SECONDARY, fontSize: 12 },
+  previewText: { color: theme.COLORS.TEXT_SECONDARY, fontSize: 12 },
   body: { flex: 1 },
   reopen: { marginHorizontal: SPACING.md, marginBottom: SPACING.xs },
-});
+})));

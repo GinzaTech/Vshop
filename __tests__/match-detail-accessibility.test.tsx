@@ -2,6 +2,10 @@ import React from "react";
 import { Image } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
 
+import { MatchDetailHeader } from "~/components/match-detail/MatchDetailHeader";
+import { PlayerPerformanceSummary } from "~/components/match-detail/PlayerPerformanceSummary";
+import { TeamAgentStrip } from "~/components/match-detail/TeamAgentStrip";
+import { getMockMatchDetail, mockMatchHistory } from "~/mocks/match-ui";
 import { EconomyChart } from "~/components/match-detail/EconomyChart";
 import { RoundDetailPanel } from "~/components/match-detail/PerformanceStats";
 import { RoundTimeline } from "~/components/match-detail/RoundTimeline";
@@ -199,6 +203,9 @@ describe("Match Detail accessibility contracts", () => {
     const performanceTab = tabsRenderer.root.findByProps({
       testID: "match-detail-tab-performance",
     });
+    const economyTab = tabsRenderer.root.findByProps({ testID: "match-detail-tab-economy" });
+    act(() => economyTab.props.onPress());
+    expect(onChange).toHaveBeenCalledWith("economy");
     const shareButton = shareRenderer.root.findByProps({
       testID: "match-detail-share-button",
     });
@@ -456,4 +463,69 @@ describe("Match Detail accessibility contracts", () => {
 
     act(() => renderer.unmount());
   });
+});
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);
+
+it("leads with the local side even on team B and does not guess a result", () => {
+  const match = { id: "game", mode: "competitive", mapName: "Haven", startedAt: "2026-07-23T00:00:00Z",
+    durationSeconds: 854, teamAScore: 10, teamBScore: 13, winningTeam: "B" as const, result: "win" as const };
+  let screen!: TestRenderer.ReactTestRenderer;
+  act(() => { screen = TestRenderer.create(
+    <MatchDetailHeader match={match} ownTeam="B" locale="vi" onClose={jest.fn()} />
+  ); });
+  try {
+    const field = (id: string) => screen.root.findByProps({ testID: id }).props.children;
+    expect(field("match-score-left")).toBe(13);
+    expect(field("match-score-right")).toBe(10);
+    expect(field("match-result")).toBe("match_ui.result.win");
+    act(() => screen.update(
+      <MatchDetailHeader match={{ ...match, result: "unknown" }} locale="vi" onClose={jest.fn()} />
+    ));
+    expect(field("match-score-left")).toBe(10);
+    expect(field("match-result")).toBe("match_ui.result.unknown");
+  } finally { act(() => screen.unmount()); }
+});
+
+it("shows a direct performance action for the actual player only", () => {
+  let screen!: TestRenderer.ReactTestRenderer;
+  const onSelect = jest.fn();
+  act(() => { screen = TestRenderer.create(<ScoreboardTable players={scoreboardPlayers} onSelectPlayer={onSelect} />); });
+  try {
+    const shortcut = { testID: "match-my-performance" };
+    expect(screen.root.findAllByProps(shortcut)).toHaveLength(0);
+    const me = { ...scoreboardPlayers[0], team: "B" as const, isCurrentUser: true };
+    act(() => screen.update(<ScoreboardTable players={[...scoreboardPlayers.slice(1), me]} onSelectPlayer={onSelect} />));
+    act(() => screen.root.findByProps(shortcut).props.onPress());
+    expect(onSelect).toHaveBeenCalledWith(me.playerId);
+  } finally { act(() => screen.unmount()); }
+});
+
+it("changes agent artwork when the same player switches agents between matches", () => {
+  const first = getMockMatchDetail(mockMatchHistory[0].MatchID);
+  const next = getMockMatchDetail(mockMatchHistory[1].MatchID);
+  expect(first.currentPlayerId).toBe(next.currentPlayerId);
+  const view = ({ playerRefs, playerPerformance, currentPlayerId }: typeof first) => (
+    <>
+      <TeamAgentStrip players={playerRefs} selectedPlayerId={currentPlayerId} onSelectPlayer={jest.fn()} />
+      <PlayerPerformanceSummary summary={playerPerformance[currentPlayerId].summary} />
+    </>
+  );
+  let screen!: TestRenderer.ReactTestRenderer;
+  act(() => { screen = TestRenderer.create(view(first)); });
+  const keys = (match: typeof first) => {
+    const me = match.playerRefs.find(player => player.isCurrentUser)!;
+    const summary = match.playerPerformance[me.playerId].summary;
+    return [me.agentIconUrl, summary.agentFullImageUrl].map(uri =>
+      screen.root.findByProps({ uri }).props.cacheId
+    );
+  };
+  try {
+    const previous = keys(first);
+    act(() => screen.update(view(next)));
+    const current = keys(next);
+    expect(current[0]).not.toBe(previous[0]);
+    expect(current[1]).not.toBe(previous[1]);
+  } finally { act(() => screen.unmount()); }
 });

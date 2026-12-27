@@ -87,7 +87,7 @@ export class XMPPClient {
   // Callback khi nhận được tin nhắn trực tiếp (1-1)
   public onMessage?: (message: XmppDirectMessage) => void;
   // Callback khi nhận được tin nhắn nhóm (group chat)
-  public onGroupMessage?: (room: string, from: string, body: string) => void;
+  public onGroupMessage?: (room: string, from: string, body: string, metadata: { id?: string; timestamp: number; isDelayed: boolean }) => void;
   // Callback khi nhận được presence (trạng thái) từ người dùng khác
   public onPresence?: (from: string, status: string, show: string, raw: string) => void;
   // Callback khi nhận được danh sách bạn bè (roster)
@@ -267,7 +267,7 @@ export class XMPPClient {
   //   - token: token xác thực để vào phòng
   //   - nickname: biệt danh trong phòng
   public joinRoom(roomJid: string, token: string, nickname: string) {
-    if (!roomJid || !token || !nickname) return;
+    if (!roomJid || !token || !nickname) return false;
     const join = { roomJid, token, nickname };
 
     if (this.state !== "authenticated") {
@@ -276,26 +276,30 @@ export class XMPPClient {
         ...this.pendingRoomJoins.filter((item) => item.roomJid !== roomJid),
         join,
       ];
-      return;
+      return false;
     }
 
-    this.sendRoomJoin(join);  // Đã xác thực: gửi presence join ngay
+    return this.sendRoomJoin(join);  // Đã xác thực: gửi presence join ngay
   }
 
   // Phương thức public: gửi tin nhắn nhóm (group chat)
   // Parameters:
   //   - roomJid: JID của phòng
   //   - message: nội dung tin nhắn
-  // Returns: true nếu gửi thành công, false nếu thất bại
+  // Returns: stanza ID + timestamp nếu gửi thành công, false nếu thất bại
   public sendGroupMessage(roomJid: string, message: string) {
     const body = message.trim();
     if (this.state !== "authenticated" || !roomJid || !body) return false;
 
-    return this.write(
-      `<message to="${this.escapeXml(roomJid)}" type="groupchat"><body>${this.escapeXml(
+    const timestamp = Math.max(Date.now(), this.lastMessageTimestamp + 1);
+    this.lastMessageTimestamp = timestamp;
+    const id = `${timestamp}:1`;
+    const written = this.write(
+      `<message id="${id}" to="${this.escapeXml(roomJid)}" type="groupchat"><body>${this.escapeXml(
         body
       )}</body></message>`
     );
+    return written ? { id, timestamp } : false;
   }
 
   // Phương thức private: gửi stream XMPP khởi tạo (mở đầu kết nối)
@@ -483,7 +487,8 @@ export class XMPPClient {
       if (attrs.type === "groupchat") {
         // Tin nhắn nhóm: tách room/sender từ from (format: room/sender)
         const [room, sender = attrs.from] = attrs.from.split("/");
-        this.onGroupMessage?.(room, sender, body);
+        this.onGroupMessage?.(room, sender, body, { id: attrs.id || undefined, timestamp,
+          isDelayed: /<(?:delay|x)\b[^>]*stamp=/.test(match[2]) });
       } else {
         // Tin nhắn 1-1
         this.onMessage?.({
@@ -584,15 +589,16 @@ export class XMPPClient {
   // Parameters:
   //   - roomJid, token, nickname: thông tin phòng và người dùng
   private sendRoomJoin({ roomJid, token, nickname }: PendingRoomJoin) {
-    if (this.joinedRooms.has(roomJid)) return;   // Đã join phòng này rồi
-    this.write(
+    if (this.joinedRooms.has(roomJid)) return true;   // Đã join phòng này rồi
+    const written = this.write(
       `<presence to="${this.escapeXml(roomJid)}/${this.escapeXml(
         nickname
       )}"><x xmlns="http://jabber.org/protocol/muc"><password>${this.escapeXml(
         token
       )}</password></x></presence>`
     );
-    this.joinedRooms.add(roomJid);
+    if (written) this.joinedRooms.add(roomJid);
+    return written;
   }
 
   // Phương thức private: parse thuộc tính XML từ chuỗi raw

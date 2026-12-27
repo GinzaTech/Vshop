@@ -3,7 +3,7 @@ import TestRenderer, { act } from "react-test-renderer";
 import { useProfileMutations } from "~/features/profile/useProfileMutations";
 import { createProfileLoadoutRegistry, profileLoadoutRegistry } from "~/features/profile/profile-loadout-queue-registry";
 import type { PlayerLoadoutResponse } from "~/services/riot/api-types";
-import { invalidateSessionOperations } from "~/utils/session-operations";
+import { getSessionGeneration, invalidateSessionOperations } from "~/utils/session-operations";
 import type { EquippedWeapon } from "~/components/GalleryProfile";
 import type { OwnedSkinOption } from "~/features/profile/profile-loadout";
 import { VItemTypes } from "~/utils/misc";
@@ -82,6 +82,34 @@ describe("Profile mutation integration", () => {
 
   const weapon = { weaponId: "gun", weaponName: "Rifle" } as EquippedWeapon;
   const skin: OwnedSkinOption = { id: "new", name: "New", skinId: "new", skinLevelId: "new-level", chromaId: "new-chroma", chromas: [], selected: false };
+  it("shows a second weapon immediately and saves both in order after a slow first write", async () => {
+    const queue = profileLoadoutRegistry.peek({ ...mockUser, generation: getSessionGeneration() })!;
+    const base = initial();
+    base.Guns.push({ ...base.Guns[0], ID: "pistol" });
+    act(() => { expect(queue.adopt({ ...base, Version: 2 })).toBe(true); });
+    const pending = deferred<PlayerLoadoutResponse>();
+    mockWrite.mockReturnValueOnce(pending.promise);
+    act(() => { void actions.handleEquipWeapon(weapon, skin); });
+    const first = queue.getSnapshot().display;
+    await act(flush);
+    expect(queue.getSnapshot().display).toBe(first);
+    act(() => { void actions.handleEquipWeapon({ ...weapon, weaponId: "pistol" }, {
+      ...skin, skinId: "other", skinLevelId: "other-level", chromaId: "other-chroma",
+    }); });
+    expect(dismiss).toHaveBeenCalledTimes(2);
+    expect(queue.getSnapshot().display.Guns.map(gun => gun.SkinID)).toEqual(["new", "other"]);
+    expect(mockWrite).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      pending.resolve({ ...mockWrite.mock.calls[0][4], Version: 3 });
+      await queue.whenIdle();
+    });
+    expect(mockWrite).toHaveBeenCalledTimes(2);
+    expect(mockWrite.mock.calls[1][4]).toMatchObject({ Version: 3, Guns: [
+      { ID: "gun", SkinID: "new" }, { ID: "pistol", SkinID: "other" },
+    ] });
+    expect(queue.getSnapshot().pending).toBe(false);
+  });
+
   it("rebases weapon/chroma and both expression modes while retaining buddy, attachments, identity and dynamic fields", async () => {
     await act(async () => {
       const skinWrite = actions.handleEquipWeapon(weapon, skin);

@@ -1,8 +1,10 @@
+import { MORE_GLASS_SCENE_CARD_COUNT } from "./more-glass-scene-model";
+
 /** Lenses sample the generated wallpaper at refracted coordinates. No content capture. */
 export const MORE_GLASS_SCENE_SHADER = `
 uniform shader wallpaper;
 uniform float2 resolution;
-uniform float4 cards[14];
+uniform float4 cards[${MORE_GLASS_SCENE_CARD_COUNT}];
 uniform float cornerRadius;
 uniform float refraction;
 uniform float bevelWidth;
@@ -19,7 +21,7 @@ float3 field(float2 p) {
 }
 half4 main(float2 p) {
   float3 backing = field(p);
-  for (int i = 0; i < 14; i++) {
+  for (int i = 0; i < ${MORE_GLASS_SCENE_CARD_COUNT}; i++) {
     float4 box = cards[i];
     if (box.z <= 0.0 || box.w <= 0.0) continue;
     float2 center = box.xy + box.zw * 0.5;

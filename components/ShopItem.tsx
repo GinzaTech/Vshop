@@ -7,6 +7,7 @@ import SkinShowcaseCard from "./SkinShowcaseCard";
 
 interface ShopItemProps {
   item: SkinShopItem;
+  owned?: boolean;
 }
 
 // ─── ShopItem ──────────────────────────────────────────────────────────────────
@@ -18,8 +19,8 @@ interface ShopItemProps {
 //
 // Props:
 //   - item: thông tin skin truyền xuống SkinShowcaseCard
-const ShopItem = React.memo(function ShopItem({ item }: ShopItemProps) {
-  return <SkinShowcaseCard item={item} variant="store" />;
+const ShopItem = React.memo(function ShopItem({ item, owned = false }: ShopItemProps) {
+  return <SkinShowcaseCard item={item} variant="store" owned={owned} />;
 });
 
 export default ShopItem;

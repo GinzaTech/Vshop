@@ -1,11 +1,15 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { Image, StyleSheet, View } from "react-native";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { STARTUP_ICON_SIZE, STARTUP_ICON_SOURCE } from "~/constants/Startup";
 
 /** Local fixed-size bitmap: no font, network request or perpetual animation. */
 export default function StartupBrandMark({ onReady }: { onReady?: () => void }) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const [failed, setFailed] = React.useState(false);
   const loaded = React.useRef(false);
   const laidOut = React.useRef(false);
@@ -25,17 +29,17 @@ export default function StartupBrandMark({ onReady }: { onReady?: () => void }) 
     onLayout={({ nativeEvent }) => {
       laidOut.current = nativeEvent.layout.width > 0 && nativeEvent.layout.height > 0;
       notify();
-    }} style={styles.frame}>
-    {failed ? <View testID="startup-brand-fallback" style={[styles.frame, styles.fallback]}
+    }} style={themedStyles.frame}>
+    {failed ? <View testID="startup-brand-fallback" style={[themedStyles.frame, themedStyles.fallback]}
       onLayout={() => { loaded.current = true; notify(); }}>
-      <AppIcon name="shop" size={64} color={COLORS.PURE_WHITE} decorative />
-    </View> : <Image testID="startup-brand-image" source={STARTUP_ICON_SOURCE} resizeMode="contain" style={styles.frame}
+      <AppIcon name="shop" size={64} color={designTheme.COLORS.PURE_WHITE} decorative />
+    </View> : <Image testID="startup-brand-image" source={STARTUP_ICON_SOURCE} resizeMode="contain" style={themedStyles.frame}
       onLoad={() => { loaded.current = true; notify(); }}
       onError={() => { if (alive.current) setFailed(true); }} />}
   </View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   frame: { width: STARTUP_ICON_SIZE, height: STARTUP_ICON_SIZE },
-  fallback: { alignItems: "center", justifyContent: "center", backgroundColor: COLORS.ACCENT_DEEP },
-});
+  fallback: { alignItems: "center", justifyContent: "center", backgroundColor: theme.COLORS.ACCENT_DEEP },
+})));

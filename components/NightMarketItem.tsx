@@ -1,14 +1,19 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { getTierBadge } from "~/utils/tier-badge";
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== NightMarketItem.tsx =====
 // Component hiển thị một item trong Night Market (chợ đêm) - nơi bán skin giảm giá.
 // Hiển thị: ảnh, tên, loại vũ khí, badge tier, % giảm giá, giá gốc và giá đã giảm.
 import React from "react";
 import { useTranslation } from "~/hooks/useAppTranslation";
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import OwnedItemOverlay from "~/components/ui/OwnedItemOverlay";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { CachedImage as Image } from "~/components/CachedImage";
 
 import CurrencyIcon from "./CurrencyIcon";
 import { useMediaPopupStore } from "./popups/MediaPopup";
-import { COLORS, RADIUS, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { useFeatureStore } from "~/hooks/useFeatureStore";
 import { getContentTierVisual } from "~/utils/content-tier";
 import { getDisplayIconUri } from "~/utils/misc";
@@ -23,6 +28,7 @@ interface NightMarketItemProps {
   item: NightMarketItem;
   width: number;
   cardHeight?: number;
+  owned?: boolean;
 }
 
 /**
@@ -37,7 +43,10 @@ interface NightMarketItemProps {
  *
  * Side effects: không có timer/subscription; mở popup qua store.
  */
-export default function NightMarketItem({ item, width, cardHeight }: NightMarketItemProps) {
+export default function NightMarketItem({ item, width, cardHeight, owned = false }: NightMarketItemProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
   // Hook dịch thuật i18n
   const { t } = useTranslation();
   // showMediaPopup: hàm từ MediaPopup store để mở popup xem media
@@ -48,6 +57,7 @@ export default function NightMarketItem({ item, width, cardHeight }: NightMarket
   );
   // tier: thông tin visual của content tier (màu sắc, nhãn)
   const tier = getContentTierVisual(item.contentTierUuid);
+  const tierBadge = getTierBadge(tier, designTheme.dark);
   const [contentHeight, setContentHeight] = React.useState(0);
   const artHeight = getNightMarketArtHeight(width, cardHeight, contentHeight);
   // Resolve both axes explicitly: Yoga can derive a narrower width from an
@@ -142,24 +152,24 @@ export default function NightMarketItem({ item, width, cardHeight }: NightMarket
   }, [item.displayName, mediaEntries, showMediaPopup]);
 
   return (
-    <Pressable
+    <SignalPress
       accessibilityRole="button"
-      accessibilityLabel={item.displayName}
+      accessibilityLabel={owned ? `${item.displayName}, ${t("bundles_page.purchased")}` : item.displayName}
       // Disable nếu không có media để preview
       disabled={mediaEntries.length === 0}
       accessibilityState={{ disabled: mediaEntries.length === 0 }}
       onPress={handlePress}
       style={({ pressed }) => [
-        styles.card,
-        FLAT_CARD_STYLE,
+        themedStyles.card,
+        themedFLAT_CARD_STYLE,
         { borderColor: tier.border, width },
-        pressed && styles.cardPressed,
+        pressed && themedStyles.cardPressed,
       ]}
     >
       {/* Khung ảnh: chứa badge tier, badge giảm giá, và ảnh skin */}
       <View
         style={[
-          styles.imageFrame,
+          themedStyles.imageFrame,
           { width: artworkWidth, height: artHeight ?? artworkWidth / 1.5 },
           {
             backgroundColor: tier.cardBackground,
@@ -168,19 +178,19 @@ export default function NightMarketItem({ item, width, cardHeight }: NightMarket
         ]}
       >
         {/* Badge tier (VD: "DELUXE", "PREMIUM") ở góc trên bên trái */}
-        <View style={[styles.tierBadge, { backgroundColor: tier.badgeBackground }]}>
-          <Text style={[styles.tierText, { color: tier.text }]} numberOfLines={1}>
+        <View style={[themedStyles.tierBadge, { backgroundColor: tierBadge.backgroundColor }]}>
+          <Text style={[themedStyles.tierText, { color: tierBadge.color }]} numberOfLines={1}>
             {tier.label.toUpperCase()}
           </Text>
         </View>
         {/* Badge giảm giá (VD: "-35%") ở góc trên bên phải */}
-        <View style={styles.discountBadge}>
-          <Text style={styles.discountText}>-{item.discountPercent}%</Text>
+        <View style={themedStyles.discountBadge}>
+          <Text style={themedStyles.discountText}>-{item.discountPercent}%</Text>
         </View>
         {/* Ảnh skin */}
         <Image
           cacheId={`skin:${item.uuid}:display`}
-          style={styles.image}
+          style={themedStyles.image}
           source={imageSource}
           contentFit="contain"
           cachePolicy="memory-disk"
@@ -188,58 +198,59 @@ export default function NightMarketItem({ item, width, cardHeight }: NightMarket
           transition={0}
           recyclingKey={item.uuid}
         />
+        {owned && <OwnedItemOverlay />}
       </View>
 
       {/* Nội dung: loại vũ khí, tên skin, hàng giá */}
-      <View testID="night-market-item-content" onLayout={measureContent} style={styles.content}>
+      <View testID="night-market-item-content" onLayout={measureContent} style={themedStyles.content}>
         {/* Loại vũ khí */}
-        <Text style={styles.weaponTypeText} numberOfLines={1}>
+        <Text style={themedStyles.weaponTypeText} numberOfLines={1}>
           {weaponType}
         </Text>
         {/* Tên skin (tối đa 2 dòng) */}
-        <Text style={styles.title}>
+        <Text style={themedStyles.title}>
           {item.displayName}
         </Text>
 
         {/* Hàng giá: giá đã giảm + icon VP + giá gốc (gạch ngang) */}
-        <View style={styles.priceRow}>
+        <View style={themedStyles.priceRow}>
           {/* Badge giá sale: icon VP + số tiền giảm */}
           <View
             style={[
-              styles.salePriceWrapper,
+              themedStyles.salePriceWrapper,
               {
-                backgroundColor: tier.badgeBackground,
+                backgroundColor: tierBadge.backgroundColor,
                 borderColor: tier.border,
               },
             ]}
           >
             <CurrencyIcon
               icon="vp"
-              style={[styles.currencyIcon, { tintColor: tier.text }]}
+              style={[themedStyles.currencyIcon, { tintColor: tierBadge.color }]}
             />
-            <Text style={[styles.salePrice, { color: tier.text }]}>
+            <Text style={[themedStyles.salePrice, { color: tierBadge.color }]}>
               {item.discountedPrice}
             </Text>
           </View>
           {/* Giá gốc (gạch ngang) */}
-          <Text style={styles.originalPrice}>{item.price}</Text>
+          <Text style={themedStyles.originalPrice}>{item.price}</Text>
         </View>
       </View>
-    </Pressable>
+    </SignalPress>
   );
 }
 
 // StyleSheet: Định nghĩa các style cho NightMarketItem
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   card: {
     minHeight: 48,
     minWidth: 48,
-    borderRadius: MORE_GLASS_MATERIAL.radius,
+    borderRadius: theme.MORE_GLASS_MATERIAL.radius,
     borderWidth: 1,
     overflow: "hidden",              // Giữ bo góc cho nội dung bên trong
   },
   cardPressed: {
-    borderColor: COLORS.VALORANT_RED,
+    borderColor: theme.COLORS.VALORANT_RED,
   },
   content: {
     paddingHorizontal: 8,
@@ -252,8 +263,8 @@ const styles = StyleSheet.create({
     marginRight: 4,                  // Khoảng cách giữa icon và giá
   },
   discountBadge: {
-    backgroundColor: COLORS.PURE_BLACK, // Nền đen
-    borderRadius: 4,
+    backgroundColor: theme.COLORS.PURE_BLACK, // Nền đen
+    borderRadius: RADIUS.sm,
     paddingHorizontal: 4,
     paddingVertical: 4,
     position: "absolute",            // Định vị góc trên bên phải
@@ -262,7 +273,7 @@ const styles = StyleSheet.create({
     zIndex: 1,                       // Trên layer ảnh
   },
   discountText: {
-    color: COLORS.PURE_WHITE,        // Chữ trắng
+    color: theme.COLORS.PURE_WHITE,        // Chữ trắng
     fontSize: 10,
     fontWeight: "900",
   },
@@ -281,7 +292,7 @@ const styles = StyleSheet.create({
   },
   originalPrice: {
     flexShrink: 1, maxWidth: "100%",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 10,
     fontWeight: "600",
     textDecorationLine: "line-through", // Gạch ngang giá gốc
@@ -309,7 +320,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   tierBadge: {
-    borderRadius: 4,
+    borderRadius: RADIUS.sm,
     left: 4,                         // Góc trên bên trái
     maxWidth: "40%",
     paddingHorizontal: 4,
@@ -323,7 +334,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   title: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 12,
     fontWeight: "800",
     lineHeight: 16,
@@ -333,7 +344,7 @@ const styles = StyleSheet.create({
   weaponTypeText: {
     fontSize: 10,
     fontWeight: "600",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginBottom: 3,
   },
-});
+})));

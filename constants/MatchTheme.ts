@@ -1,40 +1,18 @@
-// ===== MatchTheme.ts – Token theme tối (dark theme) cho màn hình trận đấu =====
-// Dùng riêng cho các screen lịch sử trận / scoreboard (nền tối) thay vì
-// DesignSystem (theme sáng) để giữ đúng mood "in-game tracker".
-
-/**
- * MATCH_COLORS – Bảng màu màn hình trận: nền, bề mặt, chữ, thắng/thua,
- * màu team A/B, màu chart và skeleton loading.
- */
-export const MATCH_COLORS = {
-  appBackground: "#101216",
-  surface: "#171A1F",
-  surfaceElevated: "#20242A",
-  surfaceSoft: "#262B32",
-  border: "#343A42",
-  divider: "rgba(255, 255, 255, 0.08)",
-  textPrimary: "#F5F7FA",
-  textSecondary: "#A9B2C1",
-  textMuted: "#778291",
-  win: "#20D69A",
-  winBackground: "#173E31",
-  winBorder: "#2C8D6B",
-  loss: "#FF4F59",
-  lossBackground: "#351C22",
-  lossBorder: "#8D333B",
-  teamA: "#19D5B0",
-  teamAHeader: "#006D61",
-  teamB: "#FF565D",
-  teamBHeader: "#6B2632",
-  tabIndicator: "#D93057",
-  accentBlue: "#4A90FF",
-  warning: "#F5C84C",
-  chartGrid: "#46505C",
-  chartPositive: "#16D9B3",
-  chartNegative: "#FF4F59",
-  pressed: "rgba(255, 255, 255, 0.08)",
-  skeleton: "#262B32",
-} as const;
+import { Platform } from "react-native";
+import { createThemeValue } from "./ThemeValues";
+/** Match surfaces follow appearance; outcome/team colors remain semantic. */
+export const MATCH_COLORS = createThemeValue(({ COLORS, dark }) => ({
+  appBackground: COLORS.BACKGROUND, surface: COLORS.SURFACE, surfaceElevated: COLORS.SURFACE_MUTED,
+  surfaceSoft: COLORS.SURFACE_MUTED, border: COLORS.BORDER, divider: COLORS.BORDER,
+  textPrimary: COLORS.TEXT_PRIMARY, textSecondary: COLORS.TEXT_SECONDARY, textMuted: COLORS.TEXT_TERTIARY,
+  win: COLORS.SUCCESS, winBackground: dark ? "#173326" : "#DFEBDC", winBorder: COLORS.SUCCESS,
+  loss: COLORS.WARNING, lossBackground: COLORS.WARNING_SURFACE, lossBorder: COLORS.WARNING_BORDER,
+  teamA: dark ? "#91D7C2" : "#246454", teamAHeader: "#24594C",
+  teamB: dark ? "#FF9A8A" : "#A22B1D", teamBHeader: "#723428",
+  tabIndicator: COLORS.SIGNAL_TEXT, accentBlue: COLORS.STATUS_INFO, warning: COLORS.STATUS_AWAY,
+  chartGrid: COLORS.BORDER, chartPositive: COLORS.SUCCESS, chartNegative: COLORS.WARNING,
+  pressed: COLORS.SELECTED, skeleton: COLORS.SURFACE_MUTED,
+}));
 
 /** MATCH_SPACING – Thang khoảng cách (px) cho màn hình trận. */
 export const MATCH_SPACING = {
@@ -49,10 +27,10 @@ export const MATCH_SPACING = {
 
 /** MATCH_RADIUS – Bán kính bo góc cho card, modal, scoreboard của màn trận. */
 export const MATCH_RADIUS = {
-  small: 4,
-  medium: 6,
-  large: 8,
-  card: 8,
+  small: Platform.OS === "web" ? 4 : 8,
+  medium: Platform.OS === "web" ? 6 : 12,
+  large: Platform.OS === "web" ? 8 : 16,
+  card: Platform.OS === "web" ? 8 : 18,
   modalTop: 28,
 } as const;
 
@@ -64,8 +42,8 @@ export const MATCH_LAYOUT = {
   maxContentWidth: 820,
   minTouchTarget: 44,
   scoreboardPlayerWidth: 160,
-  scoreboardRowHeight: 58,
-  scoreboardHeaderHeight: 48,
-  scoreboardTeamHeight: 50,
+  scoreboardRowHeight: 52,
+  scoreboardHeaderHeight: 44,
+  scoreboardTeamHeight: 34,
   shareBarHeight: 58,
 } as const;

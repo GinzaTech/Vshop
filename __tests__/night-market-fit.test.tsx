@@ -10,6 +10,10 @@ import { getGlassNavigationMetrics } from "~/features/navigation/navigation-mode
 let mockDimensions = { width: 411, height: 914, fontScale: 1, scale: 2.625 };
 const mockRefresh = jest.fn();
 const mockPreview = jest.fn();
+const mockOwnershipReload = jest.fn();
+jest.mock("~/hooks/useBundleOwnership", () => ({ useBundleOwnership: () => ({
+  isOwned: (item: { uuid: string }) => item.uuid === "night-0", reload: mockOwnershipReload,
+}) }));
 const offers: NightMarketItem[] = Array.from({ length: 6 }, (_, index) => ({
   uuid: `night-${index}`, displayName: `Offer ${index} Vandal`, themeUuid: "theme", assetPath: "asset",
   contentTierUuid: "0cebb8be-46d7-c12a-d306-e9907bfc5a25", price: 1775, discountedPrice: 1000,
@@ -66,6 +70,7 @@ it("Night Market uses two equal columns for all six phone offers", () => {
   const cards = root.findAllByType(NightMarketItem);
   expect(cards).toHaveLength(6);
   expect(cards.map((card) => card.props.width)).toEqual(Array(6).fill(181));
+  expect(cards.map((card) => card.props.owned)).toEqual([true, false, false, false, false, false]);
   const grid = root.findAllByType(View).find((node) => StyleSheet.flatten(node.props.style)?.flexWrap === "wrap")!;
   expect(StyleSheet.flatten(grid.props.style)).toMatchObject({ gap: 8, flexDirection: "row", flexWrap: "wrap" });
 });
@@ -97,7 +102,7 @@ it.each([false, true])("Night artwork frame fills the card width with measured h
   });
 });
 
-it("fits three measured rows above navigation without imposing clipping heights on text or disabling refresh", () => {
+it("fits three measured rows above navigation without imposing clipping heights on text or disabling refresh", async () => {
   const root = mount();
   measure(root);
   const clearance = getGlassNavigationMetrics(411, 24).contentBottomPadding;
@@ -123,8 +128,9 @@ it("fits three measured rows above navigation without imposing clipping heights 
   expect(scroll.props.scrollEnabled).not.toBe(false);
   expect(scroll.props.alwaysBounceVertical).toBe(true);
   expect(StyleSheet.flatten(scroll.props.style).backgroundColor).toBe(COLORS.BACKGROUND);
-  act(() => scroll.props.refreshControl.props.onRefresh());
+  await act(async () => { await scroll.props.refreshControl.props.onRefresh(); });
   expect(mockRefresh).toHaveBeenCalledWith(true);
+  expect(mockOwnershipReload).toHaveBeenCalled();
 });
 
 it("accepts native viewport pixel rounding and invalidates the fit budget on resize until remeasured", () => {

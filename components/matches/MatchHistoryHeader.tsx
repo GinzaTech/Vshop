@@ -1,9 +1,10 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== MatchHistoryHeader.tsx =====
-// Header màn hình lịch sử trận đấu: hàng trên (nút back + tiêu đề) và
-// khối hồ sơ người chơi (avatar, Riot ID #tag, badge rank).
+// Thanh điều hướng và nhận diện người chơi trong lịch sử đấu.
 import React from "react";
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -16,6 +17,7 @@ import {
   MATCH_COLORS,
   MATCH_LAYOUT,
   MATCH_RADIUS,
+  MATCH_SPACING,
 } from "~/constants/MatchTheme";
 
 /**
@@ -35,18 +37,6 @@ type MatchHistoryHeaderProps = {
   onBack: () => void;
 };
 
-/**
- * MatchHistoryHeaderComponent – Component nội bộ render header.
- * Layout: topBar [nút back | tiêu đề "Lịch sử trận" | spacer cân bằng] rồi
- * profileHeader [avatar tròn | tên + tag | icon rank]. Thuần presentational.
- *
- * @param playerName – Tên người chơi (xem props type).
- * @param tagLine – Tag Riot ID.
- * @param avatarUrl – URL ảnh đại diện (tuỳ chọn).
- * @param rankIconUrl – URL icon rank (tuỳ chọn).
- * @param onBack – Callback nút back.
- * @returns View chứa topBar và khối hồ sơ.
- */
 function MatchHistoryHeaderComponent({
   playerName,
   tagLine,
@@ -54,148 +44,52 @@ function MatchHistoryHeaderComponent({
   rankIconUrl,
   onBack,
 }: MatchHistoryHeaderProps) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const { t } = useTranslation();
 
   return (
-    <View>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("match_ui.actions.back")}
-          onPress={onBack}
-          hitSlop={8}
-          style={({ pressed }) => [
-            styles.iconButton,
-            pressed && styles.iconButtonPressed,
-          ]}
-        >
-          <AppIcon
-            name="back"
-            size={22}
-            color={MATCH_COLORS.textPrimary}
-            decorative
-          />
-        </Pressable>
-        <Text style={styles.screenTitle}>{t("match_ui.history_title")}</Text>
-        <View style={styles.topBarSpacer} />
+    <View style={themedStyles.topBar}>
+      <SignalPress
+        accessibilityRole="button"
+        accessibilityLabel={t("match_ui.actions.back")}
+        onPress={onBack}
+        hitSlop={8}
+        style={({ pressed }) => [themedStyles.iconButton, pressed && themedStyles.iconButtonPressed]}
+      >
+        <AppIcon name="back" size={22} color={themedMATCH_COLORS.textPrimary} decorative />
+      </SignalPress>
+      <View style={themedStyles.identity}>
+        <Text accessibilityRole="header" style={themedStyles.screenTitle}>{t("match_ui.history_title")}</Text>
+        <Text style={themedStyles.playerName} numberOfLines={1}>
+          {`${playerName || t("match_ui.player_fallback")}${tagLine ? `#${tagLine.replace(/^#/, "")}` : ""}`}
+        </Text>
       </View>
-
-      <View style={styles.profileHeader}>
-        <MatchImage
-          uri={avatarUrl}
-          cacheId={avatarUrl ? `profile-card:${avatarUrl}` : undefined}
-          style={styles.avatar}
-          icon="account"
-          iconSize={28}
-        />
-        <View style={styles.identity}>
-          <View style={styles.nameRow}>
-            <Text style={styles.playerName} numberOfLines={1}>
-              {playerName || t("match_ui.player_fallback")}
-            </Text>
-            {tagLine ? (
-              <Text style={styles.tagLine} numberOfLines={1}>
-                #{tagLine.replace(/^#/, "")}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-        {rankIconUrl ? (
-          <View style={styles.rankContainer}>
-            <MatchImage
-              uri={rankIconUrl}
-              cacheId={`rank:${rankIconUrl}`}
-              style={styles.rankIcon}
-              icon="shield"
-              iconSize={18}
-              contentFit="contain"
-            />
-          </View>
-        ) : null}
-      </View>
+      {rankIconUrl ? (
+        <MatchImage uri={rankIconUrl} cacheId={`rank:${rankIconUrl}`}
+          style={themedStyles.rankIcon} icon="shield" iconSize={18} contentFit="contain" />
+      ) : null}
+      <MatchImage uri={avatarUrl} cacheId={avatarUrl ? `profile-card:${avatarUrl}` : undefined}
+        style={themedStyles.avatar} icon="account" iconSize={22} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => StyleSheet.create({
   topBar: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    paddingVertical: MATCH_SPACING.md, flexDirection: "row", alignItems: "center", gap: MATCH_SPACING.sm,
   },
   iconButton: {
-    width: MATCH_LAYOUT.minTouchTarget,
-    height: MATCH_LAYOUT.minTouchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: MATCH_RADIUS.medium,
+    width: MATCH_LAYOUT.minTouchTarget, height: MATCH_LAYOUT.minTouchTarget,
+    justifyContent: "center", alignItems: "center", borderRadius: MATCH_RADIUS.medium,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
-  iconButtonPressed: {
-    backgroundColor: MATCH_COLORS.pressed,
-  },
-  screenTitle: {
-    color: MATCH_COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  topBarSpacer: {
-    width: MATCH_LAYOUT.minTouchTarget,
-  },
-  profileHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 56,
-    paddingTop: 32,
-    paddingBottom: 24,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    overflow: "hidden",
-    backgroundColor: "transparent",
-    borderWidth: 0,
-  },
-  identity: {
-    flex: 1,
-    minWidth: 0,
-    marginLeft: 12,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 5,
-    minWidth: 0,
-  },
-  playerName: {
-    flexShrink: 1,
-    color: MATCH_COLORS.textPrimary,
-    fontSize: 26,
-    fontWeight: "700",
-  },
-  tagLine: {
-    color: MATCH_COLORS.textMuted,
-    fontSize: 18,
-    fontWeight: "500",
-  },
-  rankContainer: {
-    width: 46,
-    height: 46,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#252A31",
-    flexShrink: 0,
-    marginLeft: 8,
-  },
-  rankIcon: {
-    width: 36,
-    height: 36,
-  },
-});
+  iconButtonPressed: { backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).pressed },
+  identity: { flex: 1, minWidth: 0, gap: 2 },
+  screenTitle: { fontSize: 20, fontWeight: "800", color: theme.COLORS.TEXT_PRIMARY },
+  playerName: { fontSize: 13, fontWeight: "600", color: theme.COLORS.TEXT_SECONDARY },
+  avatar: { width: 40, height: 40, borderRadius: MATCH_RADIUS.medium, overflow: "hidden" },
+  rankIcon: { width: 30, height: 30 },
+}));
 
-/**
- * MatchHistoryHeader – Export memo hoá; chỉ re-render khi props header đổi.
- */
 export const MatchHistoryHeader = React.memo(MatchHistoryHeaderComponent);

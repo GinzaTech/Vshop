@@ -37,6 +37,25 @@ function ThrowingChild(): React.ReactElement {
 }
 
 describe("startup recovery update UI", () => {
+  it("leaves busy state and permits retry after an unexpected operation rejection", async () => {
+    mockStartRecoveryUpdate.mockImplementationOnce(async (publish: (state: RecoveryUpdateState) => void) => {
+      publish({ kind: "downloading" });
+      throw new Error("private error detail");
+    });
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => { renderer = TestRenderer.create(<RecoveryUpdateActions />); });
+    try {
+      const button = () => renderer.root.findByProps({ testID: "recovery-check-update-button" });
+      await act(async () => { await expect(button().props.onPress()).resolves.toBeUndefined(); });
+      expect(button().props.disabled).toBe(false);
+      expect(renderer.root.findByProps({ testID: "recovery-update-status" }).props.children).not.toContain("private error detail");
+      mockStartRecoveryUpdate.mockResolvedValueOnce({ kind: "up-to-date" });
+      await act(async () => { await button().props.onPress(); });
+      expect(mockStartRecoveryUpdate).toHaveBeenCalledTimes(2);
+    } finally {
+      act(() => renderer.unmount());
+    }
+  });
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();

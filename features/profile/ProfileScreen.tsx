@@ -1,6 +1,8 @@
+import { SignalTouch } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 import React from "react";
 import { GestureDetector } from "react-native-gesture-handler";
-import { FlatList, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import { getProfileCompactLayout } from "./profile-compact-layout";
 import Animated from "react-native-reanimated";
@@ -11,7 +13,7 @@ import { CollectionCheckerExport, CollectionCheckerExportProvider } from "~/comp
 import AppIcon from "~/components/ui/AppIcon";
 import { PaperClearIcon, PaperSearchIcon } from "~/components/ui/PaperIcon";
 import { TabKey, EquippedWeapon, OwnedWeaponCollectionItem } from "~/components/GalleryProfile";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { styles } from "~/features/profile/profile-screen.styles";
 import { CompactProfileSkinCard } from "~/features/profile/CompactProfileSkinCard";
 import { ProfilePickerModal } from "~/features/profile/ProfilePickerModal";
@@ -59,6 +61,9 @@ const EMPTY_SEASON_MATCHES: ReturnType<typeof useProfileSession>["dashboardSeaso
 const EMPTY_SEASON_OPTIONS: ReturnType<typeof useProfileSession>["dashboardSeasonOptions"] = [];
 
 function Profile() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedPROFILE_INFO_COLORS = useThemeValue(PROFILE_INFO_COLORS);
   const {
     insets, colors, t, viewportWidth, isProfileDemo, user, setUser, matchHistoryLoading,
     seasonStatsLoading, fetchMatches, fetchSeasonStats, setProfileCache,
@@ -242,10 +247,10 @@ function Profile() {
         <Animated.View
             pointerEvents="box-none"
             onLayout={handleHeaderLayout}
-            style={[styles.profilePageHeader, collapsibleHeaderAnimatedStyle]}
+            style={[themedStyles.profilePageHeader, collapsibleHeaderAnimatedStyle]}
         >
-        <View style={styles.topHeaderRow}>
-          <TouchableOpacity
+        <View style={themedStyles.topHeaderRow}>
+          <SignalTouch
               accessibilityRole="button"
               accessibilityLabel={t("equip_page.identity.card_picker_title", {
                 defaultValue: "Ch\u1ecdn \u1ea3nh \u0111\u1ea1i di\u1ec7n",
@@ -253,42 +258,42 @@ function Profile() {
               activeOpacity={0.82}
               disabled={!identityDetails}
               onPress={() => handleOpenIdentityPicker("player-card")}
-              style={styles.topAvatarButton}
+              style={themedStyles.topAvatarButton}
           >
-            <Animated.View style={styles.topAvatar}>
+            <Animated.View style={themedStyles.topAvatar}>
               {identityDetails?.cardArt ? (
                   <Image
                       cacheId={`player-card:${identityDetails.cardId}:avatar`}
                       source={{ uri: identityDetails.cardArt }}
-                      style={styles.topAvatarImage}
+                      style={themedStyles.topAvatarImage}
                       contentFit="cover"
                       cachePolicy="memory-disk"
                       priority="high"
                       recyclingKey={identityDetails.cardArt}
                   />
               ) : (
-                  <Text style={styles.topAvatarText}>
+                  <Text style={themedStyles.topAvatarText}>
                     {(user.name || "V").slice(0, 1).toUpperCase()}
                   </Text>
               )}
             </Animated.View>
             {identityDetails ? (
-                <View style={styles.topAvatarEditBadge}>
+                <View style={themedStyles.topAvatarEditBadge}>
                   <AppIcon
-                    color={COLORS.PURE_WHITE}
+                    color={designTheme.COLORS.PURE_WHITE}
                     decorative
                     name="edit"
                     size={8}
                   />
                 </View>
             ) : null}
-          </TouchableOpacity>
+          </SignalTouch>
           <Animated.Text
-            style={[styles.topHeaderTitle, profileHeaderTitleAnimatedStyle]}
+            style={[themedStyles.topHeaderTitle, profileHeaderTitleAnimatedStyle]}
           >
             Vshop
           </Animated.Text>
-          <View pointerEvents="none" style={styles.topHeaderSpacer} />
+          <View pointerEvents="none" style={themedStyles.topHeaderSpacer} />
         </View>
         <ProfileHeroCard
             accountLevel={identityDetails?.level ?? user.progress.level}
@@ -336,13 +341,13 @@ function Profile() {
   // renderCollectionControls: searchbar + chip lọc vũ khí (chỉ ở tab collection).
   const renderCollectionControls = () => (
       <>
-        <View style={styles.collectionSearchRow}>
+        <View style={themedStyles.collectionSearchRow}>
           <Searchbar
               placeholder={t("equip_page.search_placeholder")}
               value={searchQuery}
               onChangeText={setSearchQuery}
               style={[
-                styles.searchBar,
+                themedStyles.searchBar,
                 { backgroundColor: palette.card, borderColor: palette.cardBorder },
               ]}
               inputStyle={{ color: palette.textPrimary }}
@@ -355,7 +360,7 @@ function Profile() {
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.collectionFilterRow}
+            contentContainerStyle={themedStyles.collectionFilterRow}
             onTouchStart={() => setPagerGestureEnabled(false)}
             onTouchEnd={() => setPagerGestureEnabled(true)}
             onTouchCancel={() => setPagerGestureEnabled(true)}
@@ -365,24 +370,24 @@ function Profile() {
             const label = weaponName === "all" ? t("gallery_page.filters.all") : weaponName;
 
             return (
-                <TouchableOpacity
+                <SignalTouch
                     key={weaponName}
                     activeOpacity={0.85}
                     onPress={() => setCollectionWeaponFilter(weaponName)}
                     style={[
-                      styles.collectionFilterChip,
-                      active && styles.collectionFilterChipActive,
+                      themedStyles.collectionFilterChip,
+                      active && themedStyles.collectionFilterChipActive,
                     ]}
                 >
                   <Text
                       style={[
-                        styles.collectionFilterChipText,
-                        active && styles.collectionFilterChipTextActive,
+                        themedStyles.collectionFilterChipText,
+                        active && themedStyles.collectionFilterChipTextActive,
                       ]}
                   >
                     {label}
                   </Text>
-                </TouchableOpacity>
+                </SignalTouch>
             );
           })}
         </ScrollView>
@@ -405,16 +410,16 @@ function Profile() {
     switch (item.kind) {
       case "loading":
         return (
-            <View style={styles.pageStatus}>
+            <View style={themedStyles.pageStatus}>
               <ActivityIndicator animating color={palette.accent} />
             </View>
         );
       case "message":
         return (
-            <View style={styles.pageStatus}>
+            <View style={themedStyles.pageStatus}>
               <Text
                   style={[
-                    item.tone === "error" ? styles.errorText : styles.emptyText,
+                    item.tone === "error" ? themedStyles.errorText : themedStyles.emptyText,
                     { color: palette.textSecondary },
                   ]}
               >
@@ -424,12 +429,12 @@ function Profile() {
         );
       case "identity":
         return (
-            <View style={styles.pageBody}>
+            <View style={themedStyles.pageBody}>
               {renderIdentitySection()}
             </View>
         );
       case "expressions":
-        return <View style={styles.pageBody}>{renderSpraySection()}</View>;
+        return <View style={themedStyles.pageBody}>{renderSpraySection()}</View>;
       case "skin-category": {
         const categoryWeapons = loadoutByCategory[item.category];
         const availableRowWidth = viewportWidth - 32;
@@ -440,21 +445,21 @@ function Profile() {
             8
         );
         return (
-            <View style={styles.profileSkinCategoryRow}>
+            <View style={themedStyles.profileSkinCategoryRow}>
               <View
-                  style={styles.profileSkinCategoryTitleSwipeSurface}
+                  style={themedStyles.profileSkinCategoryTitleSwipeSurface}
                   {...skinWhitespacePagerPanResponder.panHandlers}
               >
                 <Text
                     style={[
-                      styles.profileSkinCategoryTitle,
+                      themedStyles.profileSkinCategoryTitle,
                       { color: palette.textPrimary },
                     ]}
                 >
                   {formatCategoryLabel(item.category)}
                 </Text>
               </View>
-              <View style={styles.profileSkinCardLane}>
+              <View style={themedStyles.profileSkinCardLane}>
                 <FlatList
                     horizontal
                     style={{ width: skinListWidth, flexGrow: 0 }}
@@ -462,7 +467,7 @@ function Profile() {
                     keyExtractor={(weapon) => weapon.weaponId}
                     renderItem={renderSkinListItem}
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.profileSkinRow}
+                    contentContainerStyle={themedStyles.profileSkinRow}
                     onTouchStart={() => setPagerGestureEnabled(false)}
                     onTouchEnd={() => setPagerGestureEnabled(true)}
                     onTouchCancel={() => setPagerGestureEnabled(true)}
@@ -475,14 +480,14 @@ function Profile() {
                 {skinListWidth < availableRowWidth ? (
                     <View
                         collapsable={false}
-                        style={styles.profileSkinRowWhitespace}
+                        style={themedStyles.profileSkinRowWhitespace}
                         {...skinWhitespacePagerPanResponder.panHandlers}
                     />
                 ) : null}
               </View>
               <View
                   collapsable={false}
-                  style={styles.profileSkinCategorySpacer}
+                  style={themedStyles.profileSkinCategorySpacer}
                   {...skinWhitespacePagerPanResponder.panHandlers}
               />
             </View>
@@ -490,7 +495,7 @@ function Profile() {
       }
       case "collection-row":
         return (
-            <View style={styles.collectionRow}>
+            <View style={themedStyles.collectionRow}>
               {item.items.map(renderCollectionCard)}
             </View>
         );
@@ -513,24 +518,24 @@ function Profile() {
   const renderProfileTabPage = (tab: TabKey) => (
       <View
           key={tab}
-          style={[styles.profileTabPage, { width: viewportWidth }]}
+          style={[themedStyles.profileTabPage, { width: viewportWidth }]}
       >
         {tab === "skins" ? (
             <View
                 collapsable={false}
-                style={styles.profilePageSwipeZone}
+                style={themedStyles.profilePageSwipeZone}
                 {...skinWhitespacePagerPanResponder.panHandlers}
             />
         ) : (
-            <View style={styles.profilePageSwipeZone} />
+            <View style={themedStyles.profilePageSwipeZone} />
         )}
         <Animated.FlatList
-            style={styles.pageScroll}
+            style={themedStyles.pageScroll}
             data={profileListRowsByTab[tab]}
             keyExtractor={(item) => item.key}
             renderItem={renderProfileListRow}
             contentContainerStyle={[
-              styles.pageScrollContent,
+              themedStyles.pageScrollContent,
               { paddingBottom: getProfileContentBottomPadding(insets.bottom) },
             ]}
             onScroll={handleProfileContentScroll}
@@ -563,11 +568,11 @@ function Profile() {
         <GestureDetector gesture={profileContentPanGesture}>
           <Animated.View
             style={[
-              styles.profileBodyStack,
+              themedStyles.profileBodyStack,
               {
-                backgroundColor: isPlayerInfoMode ? PROFILE_INFO_COLORS.background : COLORS.BACKGROUND,
+                backgroundColor: isPlayerInfoMode ? themedPROFILE_INFO_COLORS.background : designTheme.COLORS.BACKGROUND,
               },
-              collapsibleHeaderHeight > 0 && styles.profileBodyStackCollapsible,
+              collapsibleHeaderHeight > 0 && themedStyles.profileBodyStackCollapsible,
               collapsibleHeaderHeight > 0 && {
                 top: PROFILE_STICKY_SEGMENT_HEIGHT,
               },
@@ -580,7 +585,7 @@ function Profile() {
               importantForAccessibility={
                 isPlayerInfoMode ? "no-hide-descendants" : "auto"
               }
-              style={[styles.profileBodyLayer, legacyContentAnimatedStyle]}
+              style={[themedStyles.profileBodyLayer, legacyContentAnimatedStyle]}
           >
             <Animated.ScrollView
                 key={`profile-pager:${Math.round(viewportWidth)}`}
@@ -592,7 +597,7 @@ function Profile() {
                 disableIntervalMomentum
                 directionalLockEnabled
                 nestedScrollEnabled
-                style={styles.profilePager}
+                style={themedStyles.profilePager}
                 showsVerticalScrollIndicator={false}
                 showsHorizontalScrollIndicator={false}
                 onScroll={handlePagerScroll}
@@ -610,7 +615,7 @@ function Profile() {
                     isPlayerInfoMode ? "auto" : "no-hide-descendants"
                   }
                   style={[
-                    styles.profileBodyLayer,
+                    themedStyles.profileBodyLayer,
                     statsDashboardLayerAnimatedStyle,
                   ]}
               >
@@ -638,94 +643,7 @@ function Profile() {
         </GestureDetector>
       </>
     );
-  }, [
-    expressionDetails,
-    handleOpenExpressionPicker,
-    handleOpenSprayPicker,
-    sprayDetails,
-    t,
-    profileSkinRowCardWidth,
-    handleOpenWeaponPicker,
-    profileHeaderPanGesture,
-    handleHeaderLayout,
-    collapsibleHeaderAnimatedStyle,
-    identityDetails,
-    handleOpenIdentityPicker,
-    user,
-    profileHeaderTitleAnimatedStyle,
-    actRankSummaryStats,
-    competitiveRank,
-    profileExpandedHeroHeight,
-    hasAuth,
-    isProfileDemo,
-    heroModeProgress,
-    isPlayerInfoMode,
-    handleRegionPress,
-    toggleHeroMode,
-    pageModeProgress,
-    profileModeTransitioning,
-    profileStats,
-    rankSplitContentMode,
-    rankSplitProgress,
-    regionLabel,
-    statsVisibilityProgress,
-    dashboardSeasonStats,
-    dashboardMatches,
-    profileSegmentPositionAnimatedStyle,
-    activeTab,
-    collectionSegmentLabelAnimatedStyle,
-    handleSegmentContainerLayout,
-    handleStatsDashboardTabChange,
-    handleTabChange,
-    loadoutSegmentLabelAnimatedStyle,
-    profileNavContentMode,
-    profileSegmentLayerAnimatedStyle,
-    segmentIndicatorAnimatedStyle,
-    skinsSegmentLabelAnimatedStyle,
-    statsSegmentLayerAnimatedStyle,
-    tabItems,
-    searchQuery,
-    setSearchQuery,
-    palette,
-    setPagerGestureEnabled,
-    collectionWeaponTabs,
-    collectionWeaponFilter,
-    setCollectionWeaponFilter,
-    profileGridCardWidth,
-    handleEquipCollectionSkin,
-    loadoutByCategory,
-    viewportWidth,
-    skinWhitespacePagerPanResponder,
-    formatCategoryLabel,
-    loading,
-    error,
-    loadoutSorted,
-    profileListRowsByTab,
-    insets,
-    handleProfileContentScroll,
-    refreshing,
-    handleRefresh,
-    profileContentPanGesture,
-    collapsibleHeaderHeight,
-    collapsibleBodyAnimatedStyle,
-    legacyContentAnimatedStyle,
-    profilePagerRef,
-    handlePagerScroll,
-    handlePagerMomentumEnd,
-    statsDashboardMounted,
-    statsDashboardLayerAnimatedStyle,
-    authKey,
-    matchHistoryLoading,
-    seasonStatsLoading,
-    handleSeasonChange,
-    handleStatsRefresh,
-    statsRefreshing,
-    presentationSeasonMatchesById,
-    presentationSeasonOptions,
-    presentationSeasonStatsById,
-    statsTabProgress,
-    collectionImagePriorityIds,
-  ]);
+  }, [profileContentPanGesture, themedStyles.profileBodyStack, themedStyles.profileBodyStackCollapsible, themedStyles.profileBodyLayer, themedStyles.profilePager, themedStyles.profilePageHeader, themedStyles.topHeaderRow, themedStyles.topAvatarButton, themedStyles.topAvatar, themedStyles.topAvatarImage, themedStyles.topAvatarText, themedStyles.topAvatarEditBadge, themedStyles.topHeaderTitle, themedStyles.topHeaderSpacer, themedStyles.collectionSearchRow, themedStyles.searchBar, themedStyles.collectionFilterRow, themedStyles.collectionFilterChip, themedStyles.collectionFilterChipActive, themedStyles.collectionFilterChipText, themedStyles.collectionFilterChipTextActive, themedStyles.pageStatus, themedStyles.errorText, themedStyles.emptyText, themedStyles.pageBody, themedStyles.collectionRow, themedStyles.profileSkinCategoryRow, themedStyles.profileSkinCategoryTitleSwipeSurface, themedStyles.profileSkinCategoryTitle, themedStyles.profileSkinCardLane, themedStyles.profileSkinRow, themedStyles.profileSkinRowWhitespace, themedStyles.profileSkinCategorySpacer, themedStyles.profileTabPage, themedStyles.profilePageSwipeZone, themedStyles.pageScroll, themedStyles.pageScrollContent, isPlayerInfoMode, themedPROFILE_INFO_COLORS.background, designTheme.COLORS.BACKGROUND, designTheme.COLORS.PURE_WHITE, collapsibleHeaderHeight, collapsibleBodyAnimatedStyle, legacyContentAnimatedStyle, viewportWidth, profilePagerRef, handlePagerScroll, handlePagerMomentumEnd, statsDashboardMounted, statsDashboardLayerAnimatedStyle, authKey, competitiveRank, isProfileDemo, matchHistoryLoading, seasonStatsLoading, dashboardMatches, handleSeasonChange, handleStatsRefresh, statsRefreshing, presentationSeasonMatchesById, presentationSeasonOptions, dashboardSeasonStats, presentationSeasonStatsById, statsTabProgress, identityDetails, handleOpenIdentityPicker, t, expressionDetails, handleOpenExpressionPicker, handleOpenSprayPicker, sprayDetails, profileSkinRowCardWidth, handleOpenWeaponPicker, profileHeaderPanGesture, handleHeaderLayout, collapsibleHeaderAnimatedStyle, user.name, user.progress.level, user.TagLine, profileHeaderTitleAnimatedStyle, actRankSummaryStats, profileExpandedHeroHeight, hasAuth, heroModeProgress, handleRegionPress, toggleHeroMode, pageModeProgress, profileModeTransitioning, profileStats, rankSplitContentMode, rankSplitProgress, regionLabel, statsVisibilityProgress, profileSegmentPositionAnimatedStyle, activeTab, collectionSegmentLabelAnimatedStyle, handleSegmentContainerLayout, handleStatsDashboardTabChange, handleTabChange, loadoutSegmentLabelAnimatedStyle, profileNavContentMode, profileSegmentLayerAnimatedStyle, segmentIndicatorAnimatedStyle, skinsSegmentLabelAnimatedStyle, statsSegmentLayerAnimatedStyle, tabItems, searchQuery, setSearchQuery, palette.card, palette.cardBorder, palette.textPrimary, palette.textSecondary, palette.accent, collectionWeaponTabs, setPagerGestureEnabled, collectionWeaponFilter, setCollectionWeaponFilter, profileGridCardWidth, collectionImagePriorityIds, handleEquipCollectionSkin, loadoutByCategory, skinWhitespacePagerPanResponder.panHandlers, formatCategoryLabel, loading, error, loadoutSorted.length, profileListRowsByTab, insets.bottom, handleProfileContentScroll, refreshing, handleRefresh]);
 
   return (
     <CollectionCheckerExportProvider
@@ -738,9 +656,9 @@ function Profile() {
         aria-hidden={Boolean(pickerState)}
         importantForAccessibility={pickerState ? "no-hide-descendants" : "auto"}
         style={[
-          styles.container,
+          themedStyles.container,
           {
-            backgroundColor: isPlayerInfoMode ? PROFILE_INFO_COLORS.background : COLORS.BACKGROUND,
+            backgroundColor: isPlayerInfoMode ? themedPROFILE_INFO_COLORS.background : designTheme.COLORS.BACKGROUND,
           },
         ]}
       >

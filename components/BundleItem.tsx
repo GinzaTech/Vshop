@@ -1,3 +1,6 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== BundleItem.tsx =====
 // Item compact bên trong carousel ngang của bundle card; skin có media mở preview,
 // phụ kiện giữ vai trò text không tương tác.
@@ -7,14 +10,14 @@
 // Tile đã sở hữu: phủ overlay sáng mờ (pointerEvents none) lên vùng
 // artwork + tên kèm check tròn xanh ở góc trên trái; giá vẫn nguyên vẹn.
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { CachedImage as Image } from "~/components/CachedImage";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
 import { FLAT_CARD_STYLE } from "~/components/ui/LiquidGlassSurface";
 import AppIcon from "~/components/ui/AppIcon";
 import CurrencyIcon from "./CurrencyIcon";
-import { COLORS, RADIUS, SPACING, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import { formatVp, hasBundleDiscount } from "~/utils/bundle-display";
 import { buildSkinPreviewMedia } from "~/utils/skin-preview";
 import { useMediaPopupStore } from "~/components/popups/MediaPopup";
@@ -39,6 +42,8 @@ const BundleItem = React.memo(function BundleItem({
   width,
   owned = false,
 }: BundleItemProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const showMediaPopup = useMediaPopupStore((state) => state.showMediaPopup);
   const mediaEntries = React.useMemo(
@@ -62,11 +67,11 @@ const BundleItem = React.memo(function BundleItem({
   const content = (
     <>
       {/* Vùng artwork + tên: overlay "đã sở hữu" phủ đến đây, không chạm giá */}
-      <View style={styles.topBlock}>
-        <View style={styles.visualFrame}>
+      <View style={themedStyles.topBlock}>
+        <View style={themedStyles.visualFrame}>
           <Image
             cacheId={`bundle-item:${item.uuid}:display`}
-            style={styles.image}
+            style={themedStyles.image}
             source={
               item.displayIcon
                 ? { uri: item.displayIcon }
@@ -78,7 +83,7 @@ const BundleItem = React.memo(function BundleItem({
             recyclingKey={item.uuid}
           />
         </View>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={themedStyles.title} numberOfLines={1}>
           {item.displayName}
         </Text>
 
@@ -88,7 +93,7 @@ const BundleItem = React.memo(function BundleItem({
             pointerEvents="none"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={styles.ownedOverlay}
+            style={themedStyles.ownedOverlay}
           />
         ) : null}
         {owned ? (
@@ -97,61 +102,61 @@ const BundleItem = React.memo(function BundleItem({
             pointerEvents="none"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={styles.ownedCheck}
+            style={themedStyles.ownedCheck}
           >
-            <AppIcon name="check" size={11} color={COLORS.PURE_WHITE} decorative />
+            <AppIcon name="check" size={11} color={designTheme.COLORS.PURE_WHITE} decorative />
           </View>
         ) : null}
       </View>
 
-      <View style={styles.priceStack}>
+      <View style={themedStyles.priceStack}>
         {discounted && item.originalPrice !== undefined ? (
-          <View style={styles.priceRow}>
+          <View style={themedStyles.priceRow}>
             {/* Icon VP trang trí: ẩn khỏi screen reader để tên item đọc 1 lần */}
             <View
-              style={styles.currencyWrapper}
+              style={themedStyles.currencyWrapper}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <CurrencyIcon icon="vp" style={styles.currencyIconOld} />
+              <CurrencyIcon icon="vp" style={themedStyles.currencyIconOld} />
             </View>
             {/* Không numberOfLines: chữ số giá không được cắt/ellipsis */}
-            <Text style={styles.oldPrice}>{formatVp(item.originalPrice)}</Text>
+            <Text style={themedStyles.oldPrice}>{formatVp(item.originalPrice)}</Text>
           </View>
         ) : null}
-        <View style={styles.priceRow}>
+        <View style={themedStyles.priceRow}>
           <View
-            style={styles.currencyWrapper}
+            style={themedStyles.currencyWrapper}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <CurrencyIcon icon="vp" style={styles.currencyIcon} />
+            <CurrencyIcon icon="vp" style={themedStyles.currencyIcon} />
           </View>
-          <Text style={styles.priceText}>{formatVp(item.price)}</Text>
+          <Text style={themedStyles.priceText}>{formatVp(item.price)}</Text>
         </View>
       </View>
     </>
   );
 
   return mediaEntries.length > 0 ? (
-    <Pressable
+    <SignalPress
       testID="bundle-item-cell"
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilitySummary}
       accessibilityState={{ disabled: false }}
       onPress={handlePreviewPress}
-      style={[styles.card, { width }]}
+      style={[themedStyles.card, { width }]}
     >
       {content}
-    </Pressable>
+    </SignalPress>
   ) : (
     <View
       testID="bundle-item-cell"
       accessible
       accessibilityRole="text"
       accessibilityLabel={accessibilitySummary}
-      style={[styles.card, { width }]}
+      style={[themedStyles.card, { width }]}
     >
       {content}
     </View>
@@ -159,13 +164,13 @@ const BundleItem = React.memo(function BundleItem({
 });
 
 // StyleSheet: định nghĩa các style cho BundleItem (chỉ token sáng, unified)
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Native opaque tile keeps compact artwork and prices sharp.
   card: {
-    ...FLAT_CARD_STYLE,
+    ...resolveThemeValue(FLAT_CARD_STYLE, theme.mode),
     minHeight: 48,
     minWidth: 48,
-    borderRadius: MORE_GLASS_MATERIAL.radius,
+    borderRadius: theme.MORE_GLASS_MATERIAL.radius,
     overflow: "hidden",
   },
   // topBlock – vùng artwork + tên; overlay ownership phủ trọn vùng này
@@ -183,7 +188,7 @@ const styles = StyleSheet.create({
   },
   // title – tên item 1 dòng, căn giữa theo tham chiếu
   title: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 11,
     fontWeight: "700",
     lineHeight: 14,
@@ -212,7 +217,7 @@ const styles = StyleSheet.create({
   // oldPrice – giá base bị gạch ngang, chỉ hiện khi > giá hiện tại
   oldPrice: {
     flexShrink: 1, minWidth: 0,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 11,
     fontWeight: "600",
     lineHeight: 14,
@@ -222,17 +227,17 @@ const styles = StyleSheet.create({
   currencyIcon: {
     width: 11,
     height: 11,
-    tintColor: COLORS.TEXT_PRIMARY,
+    tintColor: theme.COLORS.TEXT_PRIMARY,
   },
   currencyIconOld: {
     width: 10,
     height: 10,
-    tintColor: COLORS.TEXT_SECONDARY,
+    tintColor: theme.COLORS.TEXT_SECONDARY,
   },
   // priceText – giá VP hiện tại, nổi bật hơn giá base
   priceText: {
     flexShrink: 1, minWidth: 0,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "900",
     lineHeight: 20,
@@ -244,7 +249,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     opacity: 0.55,
   },
   // ownedCheck – check tròn xanh góc trên trái, viền trắng mảnh
@@ -255,13 +260,13 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SUCCESS,
-    borderColor: COLORS.PURE_WHITE,
+    backgroundColor: theme.COLORS.SUCCESS,
+    borderColor: theme.COLORS.PURE_WHITE,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
-});
+})));
 
 export default BundleItem;

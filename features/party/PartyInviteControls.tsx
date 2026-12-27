@@ -1,5 +1,7 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,11 +9,11 @@ import GlassCard from "~/components/ui/GlassCard";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import ValorantButton from "~/components/ui/ValorantButton";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS, SPACING } from "~/constants/DesignSystem";
+import { SPACING } from "~/constants/DesignSystem";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 import type { PartyActions, PartyViewModel } from "./party-types";
 import type { usePartyActionGuard } from "./PartySelectors";
-import { PARTY_ACCENT, partyStyles as s } from "./party.styles";
+import { partyStyles as s } from "./party.styles";
 
 type Form = "join" | "invite";
 type Props = {
@@ -26,6 +28,8 @@ type Props = {
 
 /** Local form lifecycle only; transport and native Share belong to the controller. */
 export default function PartyInviteControls(props: Props) {
+  const designTheme = useDesignSystem();
+  const themedS = useThemeValue(s);
   const { model, actions, disabled, pending, errorMessage, run, onModalChange } = props;
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -91,80 +95,80 @@ export default function PartyInviteControls(props: Props) {
   const formTitle = form === "join" ? t("party_page.join_code", { defaultValue: "Join by code" })
     : t("party_page.invite_by_name", { defaultValue: "Invite by Riot ID" });
   const displayError = validationError || errorMessage;
-  const generateControl = <Pressable accessible accessibilityRole="button" accessibilityLabel={t("party_page.generate", { defaultValue: "Generate" })}
+  const generateControl = <SignalPress accessible accessibilityRole="button" accessibilityLabel={t("party_page.generate", { defaultValue: "Generate" })}
     disabled={disabled || !model.partyId || !model.canManage || pending === "code"}
     accessibilityState={{ disabled: disabled || !model.partyId || !model.canManage || pending === "code", busy: pending === "code" }}
-    style={({ pressed }) => [s.codeGenerate, model.code ? s.codeGenerateQuiet : s.codeGeneratePrimary,
-      (disabled || !model.partyId || !model.canManage || pressed) && s.disabled]}
+    style={({ pressed }) => [themedS.codeGenerate, model.code ? themedS.codeGenerateQuiet : themedS.codeGeneratePrimary,
+      (disabled || !model.partyId || !model.canManage || pressed) && themedS.disabled]}
     onPress={() => { if (!disabled && model.partyId && model.canManage) void run("code", actions.onGenerateCode); }}>
-    {pending === "code" && <ActivityIndicator color={model.code ? PARTY_ACCENT : COLORS.PURE_WHITE} />}
-    <Text style={[model.code ? s.accentText : s.primaryText, s.codeGenerateText]} maxFontSizeMultiplier={2}>{t("party_page.generate", { defaultValue: "Generate" })}</Text>
-  </Pressable>;
+    {pending === "code" && <ActivityIndicator color={model.code ? designTheme.COLORS.WARNING : designTheme.COLORS.PURE_WHITE} />}
+    <Text style={[model.code ? themedS.accentText : themedS.primaryText, themedS.codeGenerateText]} maxFontSizeMultiplier={2}>{t("party_page.generate", { defaultValue: "Generate" })}</Text>
+  </SignalPress>;
   return <>
     <View accessibilityElementsHidden={!!form} importantForAccessibility={form ? "no-hide-descendants" : "auto"}>
-      <GlassCard variant="flat" style={[s.card, s.codePanel]} contentStyle={s.codePanelContent}>
-        <View style={s.codeHeader} testID="party-code-header">
-          <View style={s.codeHeaderLabel} testID="party-code-header-label">
-            <AppIcon name="connected" size={18} color={COLORS.TEXT_SECONDARY} decorative />
-            <Text style={s.title} accessibilityRole="header" maxFontSizeMultiplier={2}>{t("party_page.code", { defaultValue: "Party code" })}</Text>
+      <GlassCard variant="flat" style={[themedS.card, themedS.codePanel]} contentStyle={themedS.codePanelContent}>
+        <View style={themedS.codeHeader} testID="party-code-header">
+          <View style={themedS.codeHeaderLabel} testID="party-code-header-label">
+            <AppIcon name="connected" size={18} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
+            <Text style={themedS.title} accessibilityRole="header" maxFontSizeMultiplier={2}>{t("party_page.code", { defaultValue: "Party code" })}</Text>
           </View>
           {!!model.code && generateControl}
         </View>
-        <View style={s.codeValueRow} testID="party-code-value-row">
-          {model.code ? <ScrollView horizontal style={s.codeScroller} contentContainerStyle={s.codeScrollContent}>
-            <Text style={s.codeValue} selectable maxFontSizeMultiplier={2}>{model.code}</Text>
-          </ScrollView> : <Text style={[s.secondary, s.flexible]} maxFontSizeMultiplier={2}>{t("party_page.no_code", { defaultValue: "No code yet" })}</Text>}
+        <View style={themedS.codeValueRow} testID="party-code-value-row">
+          {model.code ? <ScrollView horizontal style={themedS.codeScroller} contentContainerStyle={themedS.codeScrollContent}>
+            <Text style={themedS.codeValue} selectable maxFontSizeMultiplier={2}>{model.code}</Text>
+          </ScrollView> : <Text style={[themedS.secondary, themedS.flexible]} maxFontSizeMultiplier={2}>{t("party_page.no_code", { defaultValue: "No code yet" })}</Text>}
           {!model.code && generateControl}
-          {!!model.code && <View style={s.codeTools} testID="party-code-tools">
+          {!!model.code && <View style={themedS.codeTools} testID="party-code-tools">
             {(["copy", "share"] as const).map(kind => {
               const busy = pending === (kind === "copy" ? "code" : "share");
               const blocked = disabled || busy;
-              return <Pressable key={kind} accessible accessibilityRole="button"
+              return <SignalPress key={kind} accessible accessibilityRole="button"
                 accessibilityLabel={t(`party_page.${kind}`, { defaultValue: kind === "copy" ? "Copy" : "Share" })}
                 accessibilityState={{ disabled: blocked, busy }} disabled={blocked}
-                style={({ pressed }) => [s.codeIconButton, (blocked || pressed) && s.disabled]}
+                style={({ pressed }) => [themedS.codeIconButton, (blocked || pressed) && themedS.disabled]}
                 onPress={() => { if (!disabled && model.code) void run(kind === "copy" ? "code" : "share", kind === "copy" ? actions.onCopyCode : actions.onShareCode); }}>
-                {busy ? <ActivityIndicator color={COLORS.TEXT_PRIMARY} /> : <AppIcon name={kind} size={20} color={COLORS.TEXT_PRIMARY} decorative />}
-              </Pressable>;
+                {busy ? <ActivityIndicator color={designTheme.COLORS.TEXT_PRIMARY} /> : <AppIcon name={kind} size={20} color={designTheme.COLORS.TEXT_PRIMARY} decorative />}
+              </SignalPress>;
             })}
           </View>}
         </View>
-        <View style={s.divider} testID="party-code-divider" accessible={false} />
-        <View style={[s.codeFormActions, (width < 360 || fontScale > 1.3) && s.codeFormActionsStacked]} testID="party-code-form-actions">
+        <View style={themedS.divider} testID="party-code-divider" accessible={false} />
+        <View style={[themedS.codeFormActions, (width < 360 || fontScale > 1.3) && themedS.codeFormActionsStacked]} testID="party-code-form-actions">
           {(["join", "invite"] as const).map(kind => {
             const blocked = disabled || (kind === "join" ? !model.canJoinParty : !canInvite);
             const label = kind === "join" ? t("party_page.join_code", { defaultValue: "Join by code" })
               : t("party_page.invite_by_name", { defaultValue: "Invite by Riot ID" });
-            return <Pressable key={kind} accessible accessibilityRole="button" accessibilityLabel={label}
+            return <SignalPress key={kind} accessible accessibilityRole="button" accessibilityLabel={label}
               accessibilityState={{ disabled: blocked }} disabled={blocked} onPress={() => open(kind)}
-              style={({ pressed }) => [s.codeFormAction, (blocked || pressed) && s.disabled]}>
-              <Text style={s.codeActionText} maxFontSizeMultiplier={2}>{label}</Text>
-            </Pressable>;
+              style={({ pressed }) => [themedS.codeFormAction, (blocked || pressed) && themedS.disabled]}>
+              <Text style={themedS.codeActionText} maxFontSizeMultiplier={2}>{label}</Text>
+            </SignalPress>;
           })}
         </View>
       </GlassCard>
     </View>
     {form && <Modal transparent visible animationType={reduceMotion ? "none" : "fade"} onRequestClose={close}
       onShow={() => input.current?.focus()}>
-      <KeyboardAvoidingView style={s.formKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <View style={[s.backdrop, { paddingBottom: insets.bottom + SPACING.sm, paddingTop: insets.top + SPACING.sm }]}>
-          <View style={s.dialog} accessibilityViewIsModal aria-modal>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.formContent}>
-              <Text style={s.sectionTitle} accessibilityRole="header">{formTitle}</Text>
-              <Text style={s.title} nativeID="party-invite-field-label">{fieldLabel}</Text>
+      <KeyboardAvoidingView style={themedS.formKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <View style={[themedS.backdrop, { paddingBottom: insets.bottom + SPACING.sm, paddingTop: insets.top + SPACING.sm }]}>
+          <View style={themedS.dialog} accessibilityViewIsModal aria-modal>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={themedS.formContent}>
+              <Text style={themedS.sectionTitle} accessibilityRole="header">{formTitle}</Text>
+              <Text style={themedS.title} nativeID="party-invite-field-label">{fieldLabel}</Text>
               <TextInput ref={input} value={value} onChangeText={next => { setValue(next); setValidationError(null); }}
-                style={s.formInput} accessibilityLabel={fieldLabel} accessibilityLabelledBy="party-invite-field-label"
+                style={themedS.formInput} accessibilityLabel={fieldLabel} accessibilityLabelledBy="party-invite-field-label"
                 accessibilityHint={form === "invite" ? "Name#Tag" : fieldLabel} accessibilityState={{ disabled: formBlocked }}
-                placeholder={form === "invite" ? "Name#Tag" : fieldLabel} placeholderTextColor={COLORS.TEXT_SECONDARY}
+                placeholder={form === "invite" ? "Name#Tag" : fieldLabel} placeholderTextColor={designTheme.COLORS.TEXT_SECONDARY}
                 editable={!formBlocked} autoCapitalize="none" autoCorrect={false} maxLength={form === "join" ? 64 : 128} maxFontSizeMultiplier={2}
                 returnKeyType="done" onSubmitEditing={() => { void submit(); }} />
-              {!!displayError && <Text style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{displayError}</Text>}
+              {!!displayError && <Text style={themedS.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{displayError}</Text>}
               <ValorantButton title={form === "join" ? t("party_page.join_party", { defaultValue: "Join party" })
                 : t("party_page.send_invite", { defaultValue: "Send invite" })} variant="glass"
                 disabled={formBlocked} loading={pending === (form === "join" ? "join" : "invite")}
-                onPress={() => { void submit(); }} style={s.primary} textStyle={s.smallPrimaryText} />
+                onPress={() => { void submit(); }} style={themedS.primary} textStyle={themedS.smallPrimaryText} />
               <ValorantButton title={t("party_page.close_invite_form", { defaultValue: "Close invite form" })} variant="secondary"
-                onPress={close} style={s.compactButton} textStyle={s.secondary} />
+                onPress={close} style={themedS.compactButton} textStyle={themedS.secondary} />
             </ScrollView>
           </View>
         </View>

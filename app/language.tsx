@@ -1,3 +1,4 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // 📄 app/language.tsx — Màn hình chọn ngôn ngữ (dạng modal)
 // Cho phép người dùng chọn ngôn ngữ hiển thị từ danh sách resources.
 // Sau khi chọn, tự động đóng modal và quay lại màn hình trước.
@@ -8,7 +9,7 @@ import { useTranslation } from "~/hooks/useAppTranslation";
 import { Alert, ScrollView, View } from "react-native";
 import { RadioButton } from "react-native-paper";
 import { resources } from "~/utils/localization";
-import { COLORS } from "~/constants/DesignSystem";
+
 import GlassCard from "~/components/ui/GlassCard";
 
 /**
@@ -29,6 +30,7 @@ import GlassCard from "~/components/ui/GlassCard";
  * @returns {JSX.Element} Màn hình modal chọn ngôn ngữ.
  */
 function Language() {
+  const designTheme = useDesignSystem();
   const { i18n, t } = useTranslation();
   const navigation = useNavigation();
   const selecting = React.useRef(false);
@@ -49,7 +51,7 @@ function Language() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: COLORS.BACKGROUND }}>
+    <ScrollView style={{ flex: 1, backgroundColor: designTheme.COLORS.BACKGROUND }}>
       <View style={{ padding: 20 }}>
         <GlassCard variant="flat">
           <RadioButton.Group
@@ -61,9 +63,9 @@ function Language() {
                 key={lang}
                 label={`${t(`languages.${lang}`)} (${lang})`}
                 value={lang}
-                color={COLORS.PURE_BLACK}
-                uncheckedColor={COLORS.TEXT_SECONDARY}
-                labelStyle={{ color: COLORS.TEXT_PRIMARY }}
+                color={designTheme.COLORS.PURE_BLACK}
+                uncheckedColor={designTheme.COLORS.TEXT_SECONDARY}
+                labelStyle={{ color: designTheme.COLORS.TEXT_PRIMARY }}
               />
             ))}
           </RadioButton.Group>

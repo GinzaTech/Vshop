@@ -1,3 +1,6 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import AppIcon from "~/components/ui/AppIcon";
 import {
@@ -9,7 +12,6 @@ import {
   Animated,
   Easing,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -137,50 +139,52 @@ export function MatchStatePanel({
   secondaryLabel,
   onSecondaryPress,
 }: MatchStatePanelProps) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   return (
-    <View style={styles.statePanel} accessibilityLiveRegion="polite">
+    <View style={themedStyles.statePanel} accessibilityLiveRegion="polite">
       <AppIcon
         name={resolveMatchStateIcon(icon)}
         size={34}
-        color={MATCH_COLORS.textSecondary}
+        color={themedMATCH_COLORS.textSecondary}
         decorative
       />
-      <Text style={styles.stateTitle}>{title}</Text>
-      <Text style={styles.stateBody}>{body}</Text>
-      <View style={styles.stateActions}>
-        <Pressable
+      <Text style={themedStyles.stateTitle}>{title}</Text>
+      <Text style={themedStyles.stateBody}>{body}</Text>
+      <View style={themedStyles.stateActions}>
+        <SignalPress
           accessibilityRole="button"
           onPress={onPrimaryPress}
           style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && styles.buttonPressed,
+            themedStyles.primaryButton,
+            pressed && themedStyles.buttonPressed,
           ]}
         >
           <AppIcon
             name="retry"
             size={19}
-            color={MATCH_COLORS.textPrimary}
+            color={themedMATCH_COLORS.textPrimary}
             decorative
           />
-          <Text style={styles.primaryButtonText}>{primaryLabel}</Text>
-        </Pressable>
+          <Text style={themedStyles.primaryButtonText}>{primaryLabel}</Text>
+        </SignalPress>
         {secondaryLabel && onSecondaryPress ? (
-          <Pressable
+          <SignalPress
             accessibilityRole="button"
             onPress={onSecondaryPress}
             style={({ pressed }) => [
-              styles.secondaryButton,
-              pressed && styles.buttonPressed,
+              themedStyles.secondaryButton,
+              pressed && themedStyles.buttonPressed,
             ]}
           >
             <AppIcon
               name="back"
               size={19}
-              color={MATCH_COLORS.textPrimary}
+              color={themedMATCH_COLORS.textPrimary}
               decorative
             />
-            <Text style={styles.secondaryButtonText}>{secondaryLabel}</Text>
-          </Pressable>
+            <Text style={themedStyles.secondaryButtonText}>{secondaryLabel}</Text>
+          </SignalPress>
         ) : null}
       </View>
     </View>
@@ -195,11 +199,12 @@ export function MatchStatePanel({
  * @returns Animated.View với opacity đồng bộ vòng lặp shimmer.
  */
 const SkeletonBlock = ({ style }: { style: ViewStyle }) => {
+  const themedStyles = useThemeValue(styles);
   const opacity = shimmerValue.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [0.4, 0.85, 0.4],
   });
-  return <Animated.View style={[styles.skeletonBlock, style, { opacity }]} />;
+  return <Animated.View style={[themedStyles.skeletonBlock, style, { opacity }]} />;
 };
 
 /**
@@ -209,22 +214,23 @@ const SkeletonBlock = ({ style }: { style: ViewStyle }) => {
  * @returns View skeleton có accessibilityLabel "Loading match".
  */
 export const MatchCardSkeleton = React.memo(function MatchCardSkeleton() {
+  const themedStyles = useThemeValue(styles);
   useSharedShimmerLoop();
 
   return (
-    <View style={styles.skeletonCard} accessibilityLabel="Loading match">
-      <View style={styles.skeletonTopRow}>
-        <SkeletonBlock style={styles.skeletonAvatar} />
-        <View style={styles.skeletonMain}>
-          <SkeletonBlock style={styles.skeletonShortLine} />
-          <SkeletonBlock style={styles.skeletonScore} />
-          <SkeletonBlock style={styles.skeletonLongLine} />
+    <View style={themedStyles.skeletonCard} accessibilityLabel="Loading match">
+      <View style={themedStyles.skeletonTopRow}>
+        <SkeletonBlock style={themedStyles.skeletonAvatar} />
+        <View style={themedStyles.skeletonMain}>
+          <SkeletonBlock style={themedStyles.skeletonShortLine} />
+          <SkeletonBlock style={themedStyles.skeletonScore} />
+          <SkeletonBlock style={themedStyles.skeletonLongLine} />
         </View>
-        <SkeletonBlock style={styles.skeletonBadge} />
+        <SkeletonBlock style={themedStyles.skeletonBadge} />
       </View>
-      <View style={styles.skeletonMetrics}>
+      <View style={themedStyles.skeletonMetrics}>
         {Array.from({ length: 5 }, (_, index) => (
-          <SkeletonBlock key={index} style={styles.skeletonMetric} />
+          <SkeletonBlock key={index} style={themedStyles.skeletonMetric} />
         ))}
       </View>
     </View>
@@ -238,11 +244,12 @@ export const MatchCardSkeleton = React.memo(function MatchCardSkeleton() {
  * @returns View chứa dãy skeleton của màn hình lịch sử trận.
  */
 export function MatchListSkeleton() {
+  const themedStyles = useThemeValue(styles);
   useSharedShimmerLoop();
 
   return (
-    <View style={styles.skeletonList}>
-      <SkeletonBlock style={styles.skeletonDay} />
+    <View style={themedStyles.skeletonList}>
+      <SkeletonBlock style={themedStyles.skeletonDay} />
       {Array.from({ length: 4 }, (_, index) => (
         <MatchCardSkeleton key={index} />
       ))}
@@ -257,30 +264,31 @@ export function MatchListSkeleton() {
  * @returns View skeleton full màn hình chi tiết.
  */
 export function MatchDetailSkeleton() {
+  const themedStyles = useThemeValue(styles);
   useSharedShimmerLoop();
 
   return (
-    <View style={styles.detailSkeleton} accessibilityLabel="Loading match details">
-      <View style={styles.detailHeaderSkeleton}>
-        <SkeletonBlock style={styles.detailModeSkeleton} />
-        <SkeletonBlock style={styles.detailMapSkeleton} />
-        <SkeletonBlock style={styles.detailMetaSkeleton} />
+    <View style={themedStyles.detailSkeleton} accessibilityLabel="Loading match details">
+      <View style={themedStyles.detailHeaderSkeleton}>
+        <SkeletonBlock style={themedStyles.detailModeSkeleton} />
+        <SkeletonBlock style={themedStyles.detailMapSkeleton} />
+        <SkeletonBlock style={themedStyles.detailMetaSkeleton} />
       </View>
-      <View style={styles.detailTabsSkeleton}>
-        <SkeletonBlock style={styles.detailTabSkeleton} />
-        <SkeletonBlock style={styles.detailTabSkeleton} />
+      <View style={themedStyles.detailTabsSkeleton}>
+        <SkeletonBlock style={themedStyles.detailTabSkeleton} />
+        <SkeletonBlock style={themedStyles.detailTabSkeleton} />
       </View>
-      <View style={styles.detailBodySkeleton}>
-        <SkeletonBlock style={styles.detailChartSkeleton} />
+      <View style={themedStyles.detailBodySkeleton}>
+        <SkeletonBlock style={themedStyles.detailChartSkeleton} />
         {Array.from({ length: 7 }, (_, index) => (
-          <SkeletonBlock key={index} style={styles.detailRowSkeleton} />
+          <SkeletonBlock key={index} style={themedStyles.detailRowSkeleton} />
         ))}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   statePanel: {
     minHeight: 260,
     alignItems: "center",
@@ -290,7 +298,7 @@ const styles = StyleSheet.create({
   },
   stateTitle: {
     marginTop: MATCH_SPACING.md,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
@@ -298,7 +306,7 @@ const styles = StyleSheet.create({
   stateBody: {
     maxWidth: 320,
     marginTop: MATCH_SPACING.sm,
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -316,7 +324,7 @@ const styles = StyleSheet.create({
     gap: MATCH_SPACING.sm,
     paddingHorizontal: MATCH_SPACING.lg,
     borderRadius: MATCH_RADIUS.medium,
-    backgroundColor: MATCH_COLORS.tabIndicator,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).tabIndicator,
   },
   secondaryButton: {
     minHeight: MATCH_LAYOUT.minTouchTarget,
@@ -327,19 +335,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.lg,
     borderRadius: MATCH_RADIUS.medium,
     borderWidth: 1,
-    borderColor: MATCH_COLORS.border,
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   buttonPressed: {
     opacity: 0.75,
   },
   primaryButtonText: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 14,
     fontWeight: "800",
   },
   secondaryButtonText: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -347,7 +355,7 @@ const styles = StyleSheet.create({
     gap: MATCH_SPACING.md,
   },
   skeletonBlock: {
-    backgroundColor: MATCH_COLORS.skeleton,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).skeleton,
     opacity: 0.82,
   },
   skeletonDay: {
@@ -360,8 +368,8 @@ const styles = StyleSheet.create({
     padding: MATCH_SPACING.md,
     borderRadius: MATCH_RADIUS.card,
     borderWidth: 1,
-    borderColor: MATCH_COLORS.divider,
-    backgroundColor: MATCH_COLORS.surface,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
   },
   skeletonTopRow: {
     flexDirection: "row",
@@ -409,7 +417,7 @@ const styles = StyleSheet.create({
   },
   detailSkeleton: {
     flex: 1,
-    backgroundColor: MATCH_COLORS.appBackground,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).appBackground,
   },
   detailHeaderSkeleton: {
     height: 150,
@@ -417,8 +425,8 @@ const styles = StyleSheet.create({
     gap: MATCH_SPACING.sm,
     paddingHorizontal: MATCH_SPACING.lg,
     borderBottomWidth: 1,
-    borderBottomColor: MATCH_COLORS.border,
-    backgroundColor: MATCH_COLORS.surface,
+    borderBottomColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
   },
   detailModeSkeleton: {
     width: 92,
@@ -441,7 +449,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-around",
     borderBottomWidth: 1,
-    borderBottomColor: MATCH_COLORS.border,
+    borderBottomColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
   },
   detailTabSkeleton: {
     width: "34%",
@@ -462,4 +470,4 @@ const styles = StyleSheet.create({
     height: MATCH_LAYOUT.scoreboardRowHeight,
     borderRadius: MATCH_RADIUS.medium,
   },
-});
+})));

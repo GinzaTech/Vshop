@@ -44,9 +44,9 @@ describe("bundles route compact cards on the shared gray page", () => {
   });
 
   it("uses the gray page token and the original light balance pill", () => {
-    expect(routeSource).toMatch(/backgroundColor: COLORS\.SURFACE\b/);
-    expect(routeSource).toMatch(/backgroundColor: COLORS\.BACKGROUND/);
-    expect(routeSource).toMatch(/backgroundColor: COLORS\.SURFACE\b/);
+    expect(routeSource).toMatch(/backgroundColor: (?:theme|designTheme)\.COLORS\.SURFACE\b/);
+    expect(routeSource).toMatch(/backgroundColor: (?:theme|designTheme)\.COLORS\.BACKGROUND/);
+    expect(routeSource).toMatch(/backgroundColor: (?:theme|designTheme)\.COLORS\.SURFACE\b/);
     expect(routeSource).not.toMatch(/VALORANT_DARK_BLUE/);
     expect(routeSource).not.toMatch(/PURE_BLACK/);
     expect(routeSource).not.toMatch(/rgba\(/);

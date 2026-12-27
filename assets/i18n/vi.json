@@ -1,5 +1,43 @@
 {
-  "skin_preview": { "video": "Video", "image": "Ảnh", "variants": "Biến thể" },
+  "match_preferences": {
+    "title": "Trận đấu và tổ đội",
+    "detect": "Tự phát hiện trận đấu và tổ đội",
+    "autoOpen": "Tự mở trận khi đang dùng VShop",
+    "score": "Tỉ số trực tiếp",
+    "peak": "Bậc cao nhất trong chi tiết trận",
+    "activity": "Hoạt động trực tiếp khi chuyển tab",
+    "live": "Đang thi đấu",
+    "pregame": "Chọn đặc vụ",
+    "party": "Tổ đội · {{count}} người",
+    "open": "Mở trận đấu",
+    "failed": "Chưa lưu được cài đặt"
+  },
+  "battle_pass_page": {
+    "title": "Battle Pass",
+    "subtitle": "Tiến trình mùa giải từ tài khoản Riot của bạn.",
+    "active": "Hợp đồng đang hoạt động",
+    "level": "Bậc {{value}}",
+    "total_xp": "Tổng XP đã nhận: {{value}}",
+    "next_level_xp": "XP đã tích lũy cho bậc tiếp theo: {{value}}",
+    "unavailable_value": "Chưa có dữ liệu",
+    "refresh": "Làm mới",
+    "loading": "Đang tải Battle Pass…",
+    "refresh_error": "Chưa thể làm mới. Đang hiển thị tiến trình đã tải trước đó.",
+    "metadata_incomplete": "Một số thông tin hợp đồng chưa có sẵn. Hãy làm mới để thử lại.",
+    "session_required_title": "Đăng nhập để xem Battle Pass",
+    "session_required_description": "Cần phiên Riot hợp lệ để tải tiến trình của bạn.",
+    "error_title": "Không tải được Battle Pass",
+    "error_description": "Kiểm tra kết nối rồi làm mới để thử lại.",
+    "unavailable_title": "Chưa có thông tin Battle Pass",
+    "unavailable_description": "Dịch vụ chưa cung cấp đủ thông tin để xác định tiến trình mùa giải. Hãy làm mới để thử lại.",
+    "empty_title": "Chưa có tiến trình Battle Pass",
+    "empty_description": "Dịch vụ chưa trả về hợp đồng Battle Pass mùa giải cho tài khoản này."
+  },
+  "skin_preview": {
+    "video": "Video",
+    "image": "Ảnh",
+    "variants": "Biến thể"
+  },
   "common": {
     "close": "Đóng",
     "media_load_failed": "Không tải được nội dung xem trước. Chọn mục khác để thử lại."
@@ -13,6 +51,7 @@
     "stages": "{{completed}} / {{total}} bước hoàn tất"
   },
   "startup_recovery": {
+    "storage_unavailable": "Không thể đọc phiên đã lưu. Hãy thử lại để tải lại; dữ liệu đã lưu chưa bị xóa.",
     "unavailable": "Dịch vụ Riot tạm thời không truy cập được. VShop sẽ tự thử lại.",
     "retry": "Thử lại ngay",
     "maintenance": "VALORANT đang bảo trì hoặc tạm thời không khả dụng. Bạn có thể tiếp tục bằng dữ liệu gần nhất đã lưu trên thiết bị.",
@@ -427,6 +466,8 @@
       "partial_body": "Trận đấu đã tải nhưng Riot không trả về chỉ số này."
     },
     "teams": {
+      "own": "Đội bạn",
+      "opponent": "Đối thủ",
       "team_a": "Đội A",
       "team_b": "Đội B"
     },
@@ -477,6 +518,10 @@
       "damage": "Sát thương"
     },
     "scoreboard": {
+      "you": "Bạn",
+      "my_performance": "Xem hiệu suất của bạn",
+      "explore": "Chạm tên để xem chi tiết · Vuốt ngang xem thêm",
+      "swipe_hint": "Vuốt ngang để xem thêm chỉ số →",
       "player": "Người chơi",
       "kills": "Hạ gục",
       "deaths": "Bị hạ",
@@ -1021,5 +1066,12 @@
     "invalid_riot_id": "Nhập Riot ID theo dạng Tên#Tag.",
     "join_failed": "Không thể vào tổ đội hoặc phòng đã thay đổi. Kiểm tra mã, làm mới rồi thử lại.",
     "join_pending": "Đã nhận lệnh vào tổ đội. Đang xác nhận dữ liệu phòng mới."
+  },
+  "appearance": {
+    "title": "Giao diện",
+    "light": "Signal Sáng",
+    "dark": "Signal Tối",
+    "save_failed": "Đã đổi giao diện, nhưng chưa lưu được cho lần mở sau.",
+    "retry": "Thử lưu lại"
   }
 }

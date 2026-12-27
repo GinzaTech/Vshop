@@ -415,3 +415,6 @@ describe("PlayerInfoView interaction layout", () => {
 jest.mock("~/components/ui/refractive-glass", () => {
   throw new Error("PlayerInfoView must use native View/ScrollView materials");
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

@@ -1,3 +1,4 @@
+import { NAV_GLASS_MATERIAL } from "~/constants/DesignSystem";
 import React from "react";
 import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
@@ -18,6 +19,7 @@ const originalVersion = Platform.Version;
 const events = new Map<string, (value: boolean) => void>();
 const removals: jest.Mock[] = [];
 beforeEach(() => {
+  jest.replaceProperty(NAV_GLASS_MATERIAL, "opaque", false);
   Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
   Object.defineProperty(Platform, "Version", { configurable: true, value: 36 });
   jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
@@ -141,4 +143,11 @@ it("resets blur readiness when artwork changes and ignores the old image callbac
   ready(renderer.root);
   expect(blurNodes(renderer.root)).toHaveLength(1);
   expect(renderer.root.findByType(CachedImage).props.source).toEqual({ uri: "https://example.com/new.png" });
+});
+
+it("Signal uses an opaque themed surface without decoding a decorative duplicate or allocating blur", async () => {
+  jest.replaceProperty(require("~/constants/DesignSystem").NAV_GLASS_MATERIAL, "opaque", true);
+  const { root } = await mount();
+  expect(root.findAllByType(CachedImage)).toHaveLength(0);
+  expect(blurNodes(root)).toHaveLength(0);
 });

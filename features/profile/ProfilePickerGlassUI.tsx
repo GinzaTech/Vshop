@@ -1,3 +1,5 @@
+import { getTierBadge } from "~/utils/tier-badge";
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CachedImage as Image } from "~/components/CachedImage";
@@ -13,37 +15,40 @@ import { styles } from "./profile-screen.styles";
 export function ProfilePickerSkinMetadata({ option, tier, textColor }: {
   option: OwnedSkinOption; tier: ContentTierVisual; textColor: string;
 }) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
-  const badgeStyle = [styles.pickerOptionBadge, pickerGlassStyles.badge,
-    { backgroundColor: tier.badgeBackground, borderColor: tier.border }];
-  const badgeTextStyle = [styles.pickerOptionBadgeText, { color: tier.text, flexShrink: 1, fontSize: 11, lineHeight: 14 }];
+  const tierBadge = getTierBadge(tier, designTheme.dark);
+  const badgeStyle = [themedStyles.pickerOptionBadge, pickerGlassStyles.badge,
+    { backgroundColor: tierBadge.backgroundColor, borderColor: tier.border }];
+  const badgeTextStyle = [themedStyles.pickerOptionBadgeText, { color: tierBadge.color, flexShrink: 1, fontSize: 11, lineHeight: 14 }];
   return <>
     {option.chromas.length > 0 ? (
-      <View style={[styles.pickerChipHintRow, pickerGlassStyles.hints]}>
+      <View style={[themedStyles.pickerChipHintRow, pickerGlassStyles.hints]}>
         {option.chromas.slice(0, 3).map((chroma) => (
-          <View key={chroma.id} style={styles.pickerChipHint}>
+          <View key={chroma.id} style={themedStyles.pickerChipHint}>
             <Image cacheId={`skin-chroma:${chroma.id}:swatch`}
               source={chroma.swatch ? { uri: chroma.swatch } : chroma.image ? { uri: chroma.image } : FALLBACK_IMAGE}
-              style={styles.pickerChipHintImage} contentFit="cover" />
+              style={themedStyles.pickerChipHintImage} contentFit="cover" />
           </View>
         ))}
         {option.chromas.length > 3 ? (
-          <View style={styles.pickerChipHintMore}>
-            <Text style={[styles.pickerChipHintMoreText, { color: textColor, fontSize: 11 }]}>
+          <View style={themedStyles.pickerChipHintMore}>
+            <Text style={[themedStyles.pickerChipHintMoreText, { color: textColor, fontSize: 11 }]}>
               +{option.chromas.length - 3}
             </Text>
           </View>
         ) : null}
       </View>
     ) : null}
-    <View style={[styles.pickerOptionMeta, pickerGlassStyles.metadata]}>
+    <View style={[themedStyles.pickerOptionMeta, pickerGlassStyles.metadata]}>
       <View style={badgeStyle}>
-        <View style={[styles.pickerOptionDot, { backgroundColor: tier.accent }]} />
+        <View style={[themedStyles.pickerOptionDot, { backgroundColor: tier.accent }]} />
         <Text style={badgeTextStyle}>{option.contentTierName || tier.label}</Text>
       </View>
       {option.upgradeLevel ? (
         <View style={badgeStyle}>
-          <AppIcon decorative name="chevronUp" size={12} color={tier.text} />
+          <AppIcon decorative name="chevronUp" size={12} color={tierBadge.color} />
           <Text style={badgeTextStyle}>
             {option.maxUpgradeLevel && option.maxUpgradeLevel > 1
               ? t("profile_page.level", { level: `${option.upgradeLevel}/${option.maxUpgradeLevel}` })

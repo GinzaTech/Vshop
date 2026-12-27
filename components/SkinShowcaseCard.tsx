@@ -1,5 +1,9 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { getTierBadge } from "~/utils/tier-badge";
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +15,7 @@ import { useMotionPreference as useReducedMotion } from "~/hooks/useMotionPrefer
 import * as Haptics from "expo-haptics";
 import { CachedImage as Image } from "~/components/CachedImage";
 import { useTranslation } from "~/hooks/useAppTranslation";
+import OwnedItemOverlay from "~/components/ui/OwnedItemOverlay";
 
 import CurrencyIcon from "./CurrencyIcon";
 import { useMediaPopupStore } from "./popups/MediaPopup";
@@ -18,7 +23,7 @@ import { useWishlistStore } from "~/hooks/useWishlistStore";
 import { useFeatureStore } from "~/hooks/useFeatureStore";
 import { getDisplayIconUri } from "~/utils/misc";
 import { buildSkinPreviewMedia } from "~/utils/skin-preview";
-import { COLORS, RADIUS, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { getContentTierVisual } from "~/utils/content-tier";
 import { WEAPON_NAME_ORDER } from "~/components/GalleryProfile";
 import { MOTION_SPRING, MOTION_TIMING } from "~/constants/Motion";
@@ -31,6 +36,7 @@ import { FLAT_CARD_STYLE } from "~/components/ui/LiquidGlassSurface";
 interface SkinShowcaseCardProps {
   item: SkinShopItem | GalleryItem;
   variant?: "store" | "bundle" | "gallery";
+  owned?: boolean;
 }
 
 /**
@@ -55,7 +61,11 @@ interface SkinShowcaseCardProps {
 const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
   item,
   variant = "store",
+  owned = false,
 }: SkinShowcaseCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
   const { t } = useTranslation();
   const showMediaPopup = useMediaPopupStore((state) => state.showMediaPopup);
   const toggleSkin = useWishlistStore((state) => state.toggleSkin);
@@ -127,6 +137,7 @@ const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
     [item.contentTierUuid]
   );
 
+  const tierBadge = getTierBadge(tier, designTheme.dark);
   // useMemo: imageSource
   //   - Tính URI ảnh hiển thị (dùng getDisplayIconUri)
   //   - Nếu có URI và không ở chế độ screenshot => trả về { uri }
@@ -206,21 +217,29 @@ const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
   }, []);
 
   return (
-    <View style={styles.container}>
-      <Pressable
+    <View style={themedStyles.container}>
+      <SignalPress
         accessibilityRole="button"
-        accessibilityLabel={item.displayName}
+        accessibilityLabel={`${item.displayName}, ${footer}${variant === "gallery" ? "" : " VP"}${isFavorited ? `, ${t("shop_cards.saved")}` : ""}${owned ? `, ${t("bundles_page.purchased")}` : ""}`}
+        accessibilityState={{ selected: isFavorited }}
+        accessibilityActions={[{ name: "toggleWishlist", label: t(isFavorited ? "wishlist.remove" : "wishlist.add") }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (nativeEvent.actionName !== "toggleWishlist") return;
+          if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
+          previewTimeoutRef.current = null;
+          toggleSkin(wishlistId);
+        }}
         onPress={handleCardPress}
         onPressIn={() => setContentPressed(true)}
         onPressOut={() => setContentPressed(false)}
         style={[
-          styles.card,
-          FLAT_CARD_STYLE,
-          compact && styles.compactTarget,
+          themedStyles.card,
+          themedFLAT_CARD_STYLE,
+          compact && themedStyles.compactTarget,
           {
             borderColor: tier.border, // border theo tier
           },
-          contentPressed && styles.galleryPressed,
+          contentPressed && themedStyles.galleryPressed,
         ]}
       >
       {/*
@@ -230,29 +249,29 @@ const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
         */}
       <View
         style={[
-          styles.imageFrame,
-          compact && styles.compactImageFrame,
+          themedStyles.imageFrame,
+          compact && themedStyles.compactImageFrame,
           {
             backgroundColor: tier.cardBackground,
             borderBottomColor: tier.border,
           },
         ]}
       >
-        <View style={[styles.tierBadge, compact && styles.compactTierBadge, { backgroundColor: tier.badgeBackground }]}>
-          <Text style={[styles.tierText, { color: tier.text }]} numberOfLines={1}>
+        <View style={[themedStyles.tierBadge, compact && themedStyles.compactTierBadge, { backgroundColor: tierBadge.backgroundColor }]}>
+          <Text style={[themedStyles.tierText, { color: tierBadge.color }]} numberOfLines={1}>
             {tier.label.toUpperCase()}
           </Text>
         </View>
         {isFavorited ? (
-          <Animated.View style={[styles.savedBadge, compact && styles.compactSavedBadge, badgeAnimatedStyle]}>
-            <Text style={styles.savedBadgeText}>
+          <Animated.View style={[themedStyles.savedBadge, compact && themedStyles.compactSavedBadge, badgeAnimatedStyle]}>
+            <Text style={themedStyles.savedBadgeText}>
               {t("shop_cards.saved")}
             </Text>
           </Animated.View>
         ) : null}
         <Image
           cacheId={`skin:${item.uuid}:display`}
-          style={styles.image}
+          style={themedStyles.image}
           source={imageSource}
           contentFit="contain"
           cachePolicy="memory-disk"
@@ -260,30 +279,31 @@ const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
           transition={0}
           recyclingKey={item.uuid}
         />
+        {owned && <OwnedItemOverlay />}
       </View>
 
       {/*
         ── content ──────────────────────────────────────────────────────────────
         Phần nội dung dưới: loại vũ khí, tên skin, giá (kèm icon VP)
         */}
-      <View style={[styles.content, compact && styles.compactContent]}>
-        <Text style={[styles.weaponTypeText, compact && styles.compactSecondary]} numberOfLines={1}>
+      <View style={[themedStyles.content, compact && themedStyles.compactContent]}>
+        <Text style={[themedStyles.weaponTypeText, compact && themedStyles.compactSecondary]} numberOfLines={1}>
           {weaponType}
         </Text>
         <Text
-          style={[styles.title, compact && styles.compactTitle]}
+          style={[themedStyles.title, compact && themedStyles.compactTitle]}
           numberOfLines={variant === "bundle" ? undefined : 2}
         >
           {item.displayName}
         </Text>
 
-        <View style={styles.priceRow}>
+        <View style={themedStyles.priceRow}>
           <View
             style={[
-              styles.priceWrapper,
-              compact && styles.compactPriceWrapper,
+              themedStyles.priceWrapper,
+              compact && themedStyles.compactPriceWrapper,
               {
-                backgroundColor: tier.badgeBackground,
+                backgroundColor: tierBadge.backgroundColor,
                 borderColor: tier.border,
               },
             ]}
@@ -291,22 +311,22 @@ const SkinShowcaseCard = React.memo(function SkinShowcaseCard({
             {variant !== "gallery" ? (
               <CurrencyIcon
                 icon="vp"
-                style={[styles.currencyIcon, { tintColor: tier.text }]}
+                style={[themedStyles.currencyIcon, { tintColor: tierBadge.color }]}
               />
             ) : null}
-            <Text style={[styles.priceText, compact && styles.compactPriceText, { color: tier.text }]}>
+            <Text style={[themedStyles.priceText, compact && themedStyles.compactPriceText, { color: tierBadge.color }]}>
               {footer}
             </Text>
           </View>
         </View>
       </View>
-      </Pressable>
+      </SignalPress>
     </View>
   );
 });
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -317,14 +337,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  galleryPressed: { borderColor: COLORS.BORDER_STRONG },
+  galleryPressed: { borderColor: theme.COLORS.BORDER_STRONG },
   // content: padding ngang/dọc cho vùng nội dung
   content: {
     paddingHorizontal: 10,
     paddingTop: 9,
     paddingBottom: 10,
   },
-  compactTarget: { borderRadius: MORE_GLASS_MATERIAL.radius, minHeight: 48, minWidth: 48 },
+  compactTarget: { borderRadius: theme.MORE_GLASS_MATERIAL.radius, minHeight: 48, minWidth: 48 },
   compactImageFrame: { aspectRatio: 1.5, padding: 8 },
   compactContent: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8 },
   compactSecondary: { fontSize: 10, marginBottom: 2 },
@@ -341,8 +361,8 @@ const styles = StyleSheet.create({
   },
   // savedBadge: badge "SAVED" góc trên phải, nền đen, absolute
   savedBadge: {
-    backgroundColor: COLORS.PURE_BLACK,
-    borderRadius: 4,
+    backgroundColor: theme.COLORS.PURE_BLACK,
+    borderRadius: RADIUS.sm,
     paddingHorizontal: 6,
     paddingVertical: 4,
     position: "absolute",
@@ -352,7 +372,7 @@ const styles = StyleSheet.create({
   },
   // savedBadgeText: text trong saved badge, trắng, size 10, bold 900
   savedBadgeText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 10,
     fontWeight: "900",
   },
@@ -372,7 +392,7 @@ const styles = StyleSheet.create({
   },
   // title: tên skin, primary, 13px, bold 800, lineHeight 17, minHeight 34
   title: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 17,
@@ -402,7 +422,7 @@ const styles = StyleSheet.create({
   },
   // tierBadge: badge cấp độ skin, absolute góc trên trái, bo góc 4, zIndex 1
   tierBadge: {
-    borderRadius: 4,
+    borderRadius: RADIUS.sm,
     left: 8,
     maxWidth: "56%",
     paddingHorizontal: 6,
@@ -420,9 +440,9 @@ const styles = StyleSheet.create({
   weaponTypeText: {
     fontSize: 10,
     fontWeight: "600",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginBottom: 3,
   },
-});
+})));
 
 export default SkinShowcaseCard;

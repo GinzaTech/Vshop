@@ -1,3 +1,8 @@
+import { useLiveRounds } from "./live-rounds";
+import { SignalPress as Pressable } from "~/components/ui/SignalPress";
+import { useMatchPreferences } from "~/hooks/useMatchPreferences";
+import { currentCompetitiveTiers } from "~/utils/competitive-tiers";
+import { useThemeValue } from "~/hooks/useDesignSystem";
 // ===== CombatSessionScreen.tsx – Màn hình theo dõi trận đang chơi (landscape) =====
 // Màn hình duy nhất được phép khóa ngang (AGENTS.md mục 5): vào màn → lock
 // landscape, rời màn → trả về portrait. Hiển thị đội mình/đối thủ với rank,
@@ -11,7 +16,6 @@ import { useTranslation } from "~/hooks/useAppTranslation";
 import {
   ActivityIndicator,
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,7 +30,6 @@ import {
   getAgent,
   getAssets,
   type CompetitiveTierAsset,
-  type CompetitiveTierSet,
 } from "~/utils/valorant-assets";
 import { formatSessionQueueLabel } from "~/utils/valorant-session";
 import { lockScreenOrientation } from "~/utils/screen-orientation";
@@ -65,6 +68,8 @@ type PregameSessionPlayer = {
 };
 
 export default function CombatSessionScreen() {
+  const combatStyles = useThemeValue(styles);
+  const trackerColors = useThemeValue(TRACKER_COLORS);
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { width, height } = useAppWindowDimensions();
@@ -76,6 +81,7 @@ export default function CombatSessionScreen() {
   const agents = getAgent().agents;
   // Snapshot phiên trận từ store: state live/pregame/idle + tên theo subject.
   const snapshot = useCombatSnapshot(session);
+  const { score: showScore, peak: showPeak } = useMatchPreferences(state => state.values);
   const loading = useCombatStore((state) => state.loading);
   const [orientationReady, setOrientationReady] = React.useState(false);
   const [orientationLocked, setOrientationLocked] = React.useState(false);
@@ -103,21 +109,8 @@ export default function CombatSessionScreen() {
     const tierSets = Array.isArray(assets.competitiveTiers)
       ? assets.competitiveTiers
       : [];
-    const getMaxTier = (tierSet: CompetitiveTierSet) =>
-      (Array.isArray(tierSet?.tiers) ? tierSet.tiers : []).reduce(
-        (highest, tier) => {
-          const tierNumber = Number(tier?.tier);
-          return Number.isFinite(tierNumber) ? Math.max(highest, tierNumber) : highest;
-        },
-        0
-      );
-    const currentTierSet = tierSets.reduce<CompetitiveTierSet | null>(
-      (best, candidate) =>
-        !best || getMaxTier(candidate) >= getMaxTier(best) ? candidate : best,
-      null
-    );
     const map = new Map<number, CompetitiveTierAsset>();
-    (currentTierSet?.tiers || []).forEach((tier) => {
+    currentCompetitiveTiers(tierSets).forEach((tier) => {
       const tierNumber = Number(tier?.tier);
       if (Number.isFinite(tierNumber) && tierNumber > 0) {
         map.set(tierNumber, tier);
@@ -238,10 +231,11 @@ export default function CombatSessionScreen() {
   );
   // Score ownership requires the actual self player's team, never the roster's Blue fallback.
   const selfTeamId = teams.allies.find((player) => player.isCurrentUser)?.teamId;
-  const { performance: matchPerformance, score } = useCombatMatchData(
+  const { performance: matchPerformance, score: verifiedScore } = useCombatMatchData(
     session, playerSubjectKey, matchData?.MatchID,
     snapshot.state === "live", activity, selfTeamId
   );
+  const score = useLiveRounds(session, snapshot, showScore && activity.isActive && snapshot.state === "live", selfTeamId, verifiedScore);
 
   /**
    * getPlayerPresentation – Tổng hợp dữ liệu hiển thị của 1 player:
@@ -442,82 +436,82 @@ export default function CombatSessionScreen() {
         })}: ${presentation.displayName}`}
         onPress={() => setSelectedSubject(player.subject)}
         style={({ pressed }) => [
-          styles.playerRow,
+          combatStyles.playerRow,
           { borderLeftColor: accent },
-          pressed && styles.playerRowPressed,
+          pressed && combatStyles.playerRowPressed,
         ]}
       >
-        <View style={[styles.agentAvatar, { borderColor: `${accent}80` }]}>
+        <View style={[combatStyles.agentAvatar, { borderColor: `${accent}80` }]}>
           {presentation.agent?.displayIcon ? (
             <Image
               cacheId={`agent:${presentation.agent.uuid}:display-icon`}
               source={{ uri: presentation.agent.displayIcon }}
-              style={styles.agentImage}
+              style={combatStyles.agentImage}
               contentFit="contain"
               cachePolicy="memory-disk"
               priority="low"
               recyclingKey={presentation.agent.displayIcon}
             />
           ) : (
-            <AppIcon name="account" size={18} color={TRACKER_COLORS.muted} decorative />
+            <AppIcon name="account" size={18} color={trackerColors.muted} decorative />
           )}
         </View>
 
-        <View style={styles.playerIdentity}>
-          <View style={styles.playerNameLine}>
-            <Text style={styles.playerName} numberOfLines={1}>
+        <View style={combatStyles.playerIdentity}>
+          <View style={combatStyles.playerNameLine}>
+            <Text style={combatStyles.playerName} numberOfLines={1}>
               {presentation.displayName}
             </Text>
             {player.isCurrentUser ? (
-              <View style={[styles.youBadge, { backgroundColor: accent }]}>
-                <Text style={styles.youBadgeText}>
+              <View style={[combatStyles.youBadge, { backgroundColor: accent }]}>
+                <Text style={combatStyles.youBadgeText}>
                   {t("combat_session_page.you", { defaultValue: "YOU" })}
                 </Text>
               </View>
             ) : null}
           </View>
-          <View style={styles.playerMetaLine}>
-            <Text style={styles.agentName} numberOfLines={1}>
+          <View style={combatStyles.playerMetaLine}>
+            <Text style={combatStyles.agentName} numberOfLines={1}>
               {presentation.agent?.displayName ||
                 t("combat_session_page.agent_unselected")}
               {player.level ? ` · LV ${player.level}` : ""}
             </Text>
-            <View style={styles.currentRankInline}>
+            <View style={combatStyles.currentRankInline}>
               {presentation.currentIcon ? (
                 <Image
                   cacheId={`rank:${presentation.currentTier}:${presentation.currentIcon}:current`}
                   source={{ uri: presentation.currentIcon }}
-                  style={styles.currentRankIcon}
+                  style={combatStyles.currentRankIcon}
                   contentFit="contain"
                   cachePolicy="memory-disk"
                   priority="low"
                   recyclingKey={presentation.currentIcon}
                 />
               ) : (
-                <View style={styles.currentRankIconPlaceholder}>
+                <View style={combatStyles.currentRankIconPlaceholder}>
                   {rankLoading ? (
                     <ActivityIndicator
                       size={8}
-                      color={TRACKER_COLORS.cyan}
+                      color={trackerColors.cyan}
                     />
                   ) : null}
                 </View>
               )}
-              <Text style={styles.currentRankText} numberOfLines={1}>
+              <Text style={combatStyles.currentRankText} numberOfLines={1}>
                 {presentation.currentName}
                 {presentation.intel.currentRr !== null
                   ? ` · ${presentation.intel.currentRr} RR`
                   : ""}
               </Text>
             </View>
-            <View style={styles.competitiveMetrics}>
+            <View style={combatStyles.competitiveMetrics}>
               {displayedMetrics.map(([label, value]) => (
-                <View key={label} style={styles.competitiveMetric}>
-                  <Text style={styles.competitiveMetricLabel}>{label}</Text>
+                <View key={label} style={combatStyles.competitiveMetric}>
+                  <Text style={combatStyles.competitiveMetricLabel}>{label}</Text>
                   <Text
                     style={[
-                      styles.competitiveMetricValue,
-                      statsViewMode === "match" && styles.matchMetricValue,
+                      combatStyles.competitiveMetricValue,
+                      statsViewMode === "match" && combatStyles.matchMetricValue,
                     ]}
                   >
                     {value}
@@ -528,16 +522,16 @@ export default function CombatSessionScreen() {
           </View>
         </View>
 
-        <View style={styles.peakRankEnd}>
-          <Text style={styles.peakRankLabel}>
+        {showPeak && <View style={combatStyles.peakRankEnd}>
+          <Text style={combatStyles.peakRankLabel}>
             {t("combat_session_page.peak_short", { defaultValue: "Peak" })}
           </Text>
-          <View style={styles.peakRankLine}>
+          <View style={combatStyles.peakRankLine}>
             {presentation.peakIcon ? (
               <Image
                 cacheId={`rank:${presentation.intel.peakTier}:${presentation.peakIcon}:peak`}
                 source={{ uri: presentation.peakIcon }}
-                style={styles.peakRankIcon}
+                style={combatStyles.peakRankIcon}
                 contentFit="contain"
                 cachePolicy="memory-disk"
                 priority="low"
@@ -547,22 +541,22 @@ export default function CombatSessionScreen() {
               <AppIcon
                 name="peakRank"
                 size={15}
-                color={TRACKER_COLORS.faint}
+                color={trackerColors.faint}
                 decorative
               />
             )}
-            <Text style={styles.peakRankName} numberOfLines={1}>
+            <Text style={combatStyles.peakRankName} numberOfLines={1}>
               {presentation.peakName}
             </Text>
           </View>
-          <Text style={styles.peakRankSeason} numberOfLines={1}>
+          <Text style={combatStyles.peakRankSeason} numberOfLines={1}>
             {presentation.intel.peakSeason
               ? presentation.intel.peakSeason
                   .replace("Episode ", "E")
                   .replace(" – Act ", "–A")
               : "—"}
           </Text>
-        </View>
+        </View>}
       </Pressable>
     );
   };
@@ -585,34 +579,34 @@ export default function CombatSessionScreen() {
   ) => {
     const emptySlots = Math.max(0, MAX_TEAM_SIZE - players.length);
     return (
-      <View style={[styles.teamPanel, { borderTopColor: accent }]}>
-        <View style={[styles.teamHeader, { backgroundColor: accentSoft }]}>
-          <View style={styles.teamTitleGroup}>
-            <View style={[styles.teamDot, { backgroundColor: accent }]} />
-            <Text style={styles.teamTitle}>{label}</Text>
-            <Text style={[styles.sideLabel, { color: accent }]}>{sideLabel}</Text>
+      <View style={[combatStyles.teamPanel, { borderTopColor: accent }]}>
+        <View style={[combatStyles.teamHeader, { backgroundColor: accentSoft }]}>
+          <View style={combatStyles.teamTitleGroup}>
+            <View style={[combatStyles.teamDot, { backgroundColor: accent }]} />
+            <Text style={combatStyles.teamTitle}>{label}</Text>
+            <Text style={[combatStyles.sideLabel, { color: accent }]}>{sideLabel}</Text>
           </View>
-          <Text style={styles.teamCount}>
+          <Text style={combatStyles.teamCount}>
             {players.length}/{MAX_TEAM_SIZE}
           </Text>
         </View>
-        <View style={styles.teamList}>
+        <View style={combatStyles.teamList}>
           {players.map((player) => renderPlayerRow(player, accent))}
           {players.length === 0 ? (
-            <View style={styles.emptyRoster}>
+            <View style={combatStyles.emptyRoster}>
               <AppIcon
                 name="accountGroup"
                 size={22}
-                color={TRACKER_COLORS.faint}
+                color={trackerColors.faint}
                 decorative
               />
-              <Text style={styles.emptyRosterText}>
+              <Text style={combatStyles.emptyRosterText}>
                 {t("combat_session_page.roster_empty")}
               </Text>
             </View>
           ) : (
             Array.from({ length: emptySlots }, (_, index) => (
-              <View key={`empty-${index}`} style={styles.emptyPlayerSlot} />
+              <View key={`empty-${index}`} style={combatStyles.emptyPlayerSlot} />
             ))
           )}
         </View>
@@ -626,9 +620,9 @@ export default function CombatSessionScreen() {
 
   if (!orientationReady || !landscapeViewportReady) {
     return (
-      <SafeAreaView style={styles.orientationLoading}>
+      <SafeAreaView style={combatStyles.orientationLoading}>
         <StatusBar hidden />
-        <ActivityIndicator size="large" color={TRACKER_COLORS.cyan} />
+        <ActivityIndicator size="large" color={trackerColors.cyan} />
       </SafeAreaView>
     );
   }
@@ -642,35 +636,35 @@ export default function CombatSessionScreen() {
         : t("combat_session_page.idle_title");
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={combatStyles.screen}>
       <StatusBar hidden />
       <ScrollView
-        style={styles.sessionScroll}
-        contentContainerStyle={styles.sessionScrollContent}
+        style={combatStyles.sessionScroll}
+        contentContainerStyle={combatStyles.sessionScrollContent}
         refreshControl={
           <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
         alwaysBounceVertical
         showsVerticalScrollIndicator={false}
       >
-      <View style={[styles.landscapeContent, isTight && styles.landscapeContentTight]}>
-        <View style={[styles.trackerHeader, isTight && styles.trackerHeaderTight]}>
+      <View style={[combatStyles.landscapeContent, isTight && combatStyles.landscapeContentTight]}>
+        <View style={[combatStyles.trackerHeader, isTight && combatStyles.trackerHeaderTight]}>
           {/* Header tracker: ảnh map nền + scrim + nhóm điều khiển trái/phải */}
           {mapImage ? (
             <Image
               cacheId={`map:${mapInfo?.uuid || activeMapId}:tracker`}
               source={{ uri: mapImage }}
-              style={styles.headerMapImage}
+              style={combatStyles.headerMapImage}
               contentFit="cover"
               cachePolicy="memory-disk"
               priority="normal"
               recyclingKey={mapImage}
             />
           ) : null}
-          <View style={styles.headerScrim} pointerEvents="none" />
+          <View style={combatStyles.headerScrim} pointerEvents="none" />
 
           {/* Khối trái: nút back + avatar/tên người dùng + rank hiện tại */}
-          <View style={styles.headerPlayer}>
+          <View style={combatStyles.headerPlayer}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("match_ui.actions.back", {
@@ -678,32 +672,32 @@ export default function CombatSessionScreen() {
               })}
               onPress={() => router.back()}
               style={({ pressed }) => [
-                styles.headerAction,
-                pressed && styles.headerActionPressed,
+                combatStyles.headerAction,
+                pressed && combatStyles.headerActionPressed,
               ]}
             >
-              <AppIcon name="back" size={22} color={TRACKER_COLORS.text} decorative />
+              <AppIcon name="back" size={22} color={trackerColors.text} decorative />
             </Pressable>
-            <View style={styles.headerAvatar}>
+            <View style={combatStyles.headerAvatar}>
               {currentPresentation?.agent?.displayIcon ? (
                 <Image
                   cacheId={`agent:${currentPresentation.agent.uuid}:header`}
                   source={{ uri: currentPresentation.agent.displayIcon }}
-                  style={styles.headerAvatarImage}
+                  style={combatStyles.headerAvatarImage}
                   contentFit="contain"
                   cachePolicy="memory-disk"
                   priority="normal"
                   recyclingKey={currentPresentation.agent.displayIcon}
                 />
               ) : (
-                <AppIcon name="account" size={20} color={TRACKER_COLORS.muted} decorative />
+                <AppIcon name="account" size={20} color={trackerColors.muted} decorative />
               )}
             </View>
-            <View style={styles.headerPlayerText}>
-              <Text style={styles.headerPlayerName} numberOfLines={1}>
+            <View style={combatStyles.headerPlayerText}>
+              <Text style={combatStyles.headerPlayerName} numberOfLines={1}>
                 {currentDisplayName}
               </Text>
-              <Text style={styles.headerPlayerMeta} numberOfLines={1}>
+              <Text style={combatStyles.headerPlayerMeta} numberOfLines={1}>
                 {currentPresentation?.currentName || t("combat_session_page.unavailable")}
                 {user.region ? ` · ${user.region.toLocaleUpperCase("en-US")}` : ""}
               </Text>
@@ -711,22 +705,22 @@ export default function CombatSessionScreen() {
           </View>
 
           {/* Khối giữa: score đã xác minh từ match-details, hoặc map khi pregame */}
-          <View style={styles.headerMatch}>
+          <View style={combatStyles.headerMatch}>
             <Text
-              testID={snapshot.state === "live" ? "combat-match-score" : undefined}
-              style={styles.headerMapName}
+              testID={showScore && snapshot.state === "live" ? "combat-match-score" : undefined}
+              style={combatStyles.headerMapName}
               numberOfLines={1}
-              accessibilityLabel={snapshot.state === "live" ? t("combat_session_page.score_label", {
+              accessibilityLabel={showScore && snapshot.state === "live" ? t("combat_session_page.score_label", {
                 defaultValue: "Allies {{ally}} : {{enemy}} enemies",
                 ally: score?.allyRoundsWon ?? "—", enemy: score?.enemyRoundsWon ?? "—",
               }) : undefined}
             >
-              {snapshot.state === "live"
+              {showScore && snapshot.state === "live"
                 ? score ? `${score.allyRoundsWon} : ${score.enemyRoundsWon}` : "— : —"
                 : mapInfo?.displayName || t("combat_session_page.no_map")}
             </Text>
-            <Text style={styles.headerQueue} numberOfLines={snapshot.state === "live" && !score ? 2 : 1}>
-              {snapshot.state === "live"
+            <Text style={combatStyles.headerQueue} numberOfLines={showScore && snapshot.state === "live" && !score ? 2 : 1}>
+              {showScore && snapshot.state === "live"
                 ? score ? `${mapInfo?.displayName || t("combat_session_page.no_map")} · ${queueLabel}`
                   : t("combat_session_page.score_unavailable", {
                     defaultValue: (i18n?.resolvedLanguage || i18n?.language || "").startsWith("vi")
@@ -738,7 +732,7 @@ export default function CombatSessionScreen() {
           </View>
 
           {/* Khối phải: toggle COMP/MATCH + trạng thái live + nút refresh */}
-          <View style={styles.headerActions}>
+          <View style={combatStyles.headerActions}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: statsViewMode === "match" }}
@@ -753,9 +747,9 @@ export default function CombatSessionScreen() {
                 )
               }
               style={({ pressed }) => [
-                styles.statsModeToggle,
-                statsViewMode === "match" && styles.statsModeToggleMatch,
-                pressed && styles.headerActionPressed,
+                combatStyles.statsModeToggle,
+                statsViewMode === "match" && combatStyles.statsModeToggleMatch,
+                pressed && combatStyles.headerActionPressed,
               ]}
             >
               <AppIcon
@@ -767,15 +761,15 @@ export default function CombatSessionScreen() {
                 size={13}
                 color={
                   statsViewMode === "match"
-                    ? TRACKER_COLORS.red
-                    : TRACKER_COLORS.cyan
+                    ? trackerColors.red
+                    : trackerColors.cyan
                 }
                 decorative
               />
               <Text
                 style={[
-                  styles.statsModeToggleText,
-                  statsViewMode === "match" && styles.statsModeToggleTextMatch,
+                  combatStyles.statsModeToggleText,
+                  statsViewMode === "match" && combatStyles.statsModeToggleTextMatch,
                 ]}
               >
                 {statsViewMode === "match"
@@ -787,19 +781,19 @@ export default function CombatSessionScreen() {
                     })}
               </Text>
             </Pressable>
-            <View style={styles.liveState}>
+            <View style={combatStyles.liveState}>
               <View
                 style={[
-                  styles.liveDot,
+                  combatStyles.liveDot,
                   {
                     backgroundColor:
                       snapshot.state === "live"
-                        ? TRACKER_COLORS.success
-                        : TRACKER_COLORS.warning,
+                        ? trackerColors.success
+                        : trackerColors.warning,
                   },
                 ]}
               />
-              <Text style={styles.liveStateText}>{statusLabel}</Text>
+              <Text style={combatStyles.liveStateText}>{statusLabel}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -810,14 +804,14 @@ export default function CombatSessionScreen() {
               disabled={loading || refreshing}
               onPress={onRefresh}
               style={({ pressed }) => [
-                styles.headerAction,
-                pressed && styles.headerActionPressed,
+                combatStyles.headerAction,
+                pressed && combatStyles.headerActionPressed,
               ]}
             >
               <AppIcon
                 name={loading || refreshing ? "loading" : "refresh"}
                 size={19}
-                color={loading || refreshing ? TRACKER_COLORS.cyan : TRACKER_COLORS.text}
+                color={loading || refreshing ? trackerColors.cyan : trackerColors.text}
                 decorative
               />
             </Pressable>
@@ -825,37 +819,37 @@ export default function CombatSessionScreen() {
         </View>
 
         {/* Thanh tóm tắt: số người chơi, map, queue, số người có rank data */}
-        <View style={[styles.summaryBar, isTight && styles.summaryBarTight]}>
-          <View style={styles.summaryItem}>
-            <AppIcon name="accountGroup" size={14} color={TRACKER_COLORS.cyan} decorative />
-            <Text style={styles.summaryValue}>{allPlayers.length}/10</Text>
-            <Text style={styles.summaryLabel}>
+        <View style={[combatStyles.summaryBar, isTight && combatStyles.summaryBarTight]}>
+          <View style={combatStyles.summaryItem}>
+            <AppIcon name="accountGroup" size={14} color={trackerColors.cyan} decorative />
+            <Text style={combatStyles.summaryValue}>{allPlayers.length}/10</Text>
+            <Text style={combatStyles.summaryLabel}>
               {t("combat_session_page.players", { defaultValue: "PLAYERS" })}
             </Text>
           </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <AppIcon name="map" size={14} color={TRACKER_COLORS.muted} decorative />
-            <Text style={styles.summaryValue} numberOfLines={1}>
+          <View style={combatStyles.summaryDivider} />
+          <View style={combatStyles.summaryItem}>
+            <AppIcon name="map" size={14} color={trackerColors.muted} decorative />
+            <Text style={combatStyles.summaryValue} numberOfLines={1}>
               {mapInfo?.displayName || "—"}
             </Text>
           </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <AppIcon name="combatSword" size={14} color={TRACKER_COLORS.muted} decorative />
-            <Text style={styles.summaryValue} numberOfLines={1}>
+          <View style={combatStyles.summaryDivider} />
+          <View style={combatStyles.summaryItem}>
+            <AppIcon name="combatSword" size={14} color={trackerColors.muted} decorative />
+            <Text style={combatStyles.summaryValue} numberOfLines={1}>
               {queueLabel}
             </Text>
           </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <AppIcon name="shield" size={14} color={TRACKER_COLORS.muted} decorative />
-            <Text style={styles.summaryValue}>
+          <View style={combatStyles.summaryDivider} />
+          <View style={combatStyles.summaryItem}>
+            <AppIcon name="shield" size={14} color={trackerColors.muted} decorative />
+            <Text style={combatStyles.summaryValue}>
               {playerSubjectKey ? Object.values(playerIntel).filter(
                 (intel) => intel.status === "ready"
               ).length : 0}
             </Text>
-            <Text style={styles.summaryLabel}>
+            <Text style={combatStyles.summaryLabel}>
               {t("combat_session_page.rank_data", { defaultValue: "RANK DATA" })}
             </Text>
           </View>
@@ -863,37 +857,37 @@ export default function CombatSessionScreen() {
 
         {/* Idle → empty state; còn lại → bảng 2 đội */}
         {snapshot.state === "idle" ? (
-          <View style={styles.emptyState}>
+          <View style={combatStyles.emptyState}>
             {loading ? (
-              <ActivityIndicator size="large" color={TRACKER_COLORS.cyan} />
+              <ActivityIndicator size="large" color={trackerColors.cyan} />
             ) : (
-              <AppIcon name="combatSword" size={38} color={TRACKER_COLORS.faint} decorative />
+              <AppIcon name="combatSword" size={38} color={trackerColors.faint} decorative />
             )}
-            <View style={styles.emptyStateText}>
-              <Text style={styles.emptyStateTitle}>
+            <View style={combatStyles.emptyStateText}>
+              <Text style={combatStyles.emptyStateTitle}>
                 {loading
                   ? t("combat_page.loading", { defaultValue: "Loading" })
                   : t("combat_session_page.empty_title")}
               </Text>
-              <Text style={styles.emptyStateSubtitle} numberOfLines={2}>
+              <Text style={combatStyles.emptyStateSubtitle} numberOfLines={2}>
                 {t("combat_session_page.empty_subtitle")}
               </Text>
             </View>
           </View>
         ) : (
-          <View style={styles.matchBoard}>
+          <View style={combatStyles.matchBoard}>
             {renderTeam(
               teams.allies,
               t("combat_session_page.ally_team"),
-              TRACKER_COLORS.cyan,
-              TRACKER_COLORS.cyanSoft,
+              trackerColors.cyan,
+              trackerColors.cyanSoft,
               snapshot.state === "live" ? "TEAM A" : "ALLY"
             )}
             {renderTeam(
               teams.enemies,
               t("combat_session_page.enemy_team"),
-              TRACKER_COLORS.red,
-              TRACKER_COLORS.redSoft,
+              trackerColors.red,
+              trackerColors.redSoft,
               snapshot.state === "live" ? "TEAM B" : "ENEMY"
             )}
           </View>
@@ -903,7 +897,7 @@ export default function CombatSessionScreen() {
 
       {/* Modal chi tiết người chơi (backdrop bấm để đóng + panel thông tin) */}
       {selectedPlayer && selectedPresentation ? (
-        <View style={styles.modalRoot}>
+        <View style={combatStyles.modalRoot}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("match_ui.actions.close_details", {
@@ -912,38 +906,38 @@ export default function CombatSessionScreen() {
             onPress={() => setSelectedSubject(null)}
             style={StyleSheet.absoluteFill}
           />
-          <View style={styles.playerModal}>
+          <View style={combatStyles.playerModal}>
               {/* Header modal: avatar/tên/agent + switch COMP/MATCH + nút đóng */}
-              <View style={styles.modalHeader}>
-                <View style={styles.modalIdentity}>
-                  <View style={styles.modalAvatar}>
+              <View style={combatStyles.modalHeader}>
+                <View style={combatStyles.modalIdentity}>
+                  <View style={combatStyles.modalAvatar}>
                     {selectedPresentation.agent?.displayIcon ? (
                       <Image
                         cacheId={`agent:${selectedPresentation.agent.uuid}:modal`}
                         source={{ uri: selectedPresentation.agent.displayIcon }}
-                        style={styles.modalAvatarImage}
+                        style={combatStyles.modalAvatarImage}
                         contentFit="contain"
                         cachePolicy="memory-disk"
                         priority="normal"
                         recyclingKey={selectedPresentation.agent.displayIcon}
                       />
                     ) : (
-                      <AppIcon name="account" size={30} color={TRACKER_COLORS.muted} decorative />
+                      <AppIcon name="account" size={30} color={trackerColors.muted} decorative />
                     )}
                   </View>
-                  <View style={styles.modalTitleBlock}>
-                    <Text style={styles.modalTitle} numberOfLines={1}>
+                  <View style={combatStyles.modalTitleBlock}>
+                    <Text style={combatStyles.modalTitle} numberOfLines={1}>
                       {selectedPresentation.displayName}
                     </Text>
-                    <Text style={styles.modalSubtitle} numberOfLines={1}>
+                    <Text style={combatStyles.modalSubtitle} numberOfLines={1}>
                       {selectedPresentation.agent?.displayName ||
                         t("combat_session_page.agent_unselected")}
                       {selectedPlayer.level ? ` · LV ${selectedPlayer.level}` : ""}
                     </Text>
                   </View>
                 </View>
-                <View style={styles.modalHeaderActions}>
-                  <View style={styles.modalModeSwitch}>
+                <View style={combatStyles.modalHeaderActions}>
+                  <View style={combatStyles.modalModeSwitch}>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{
@@ -951,17 +945,17 @@ export default function CombatSessionScreen() {
                       }}
                       onPress={() => setStatsViewMode("competitive")}
                       style={({ pressed }) => [
-                        styles.modalModeButton,
+                        combatStyles.modalModeButton,
                         statsViewMode === "competitive" &&
-                          styles.modalModeButtonCompetitive,
-                        pressed && styles.headerActionPressed,
+                          combatStyles.modalModeButtonCompetitive,
+                        pressed && combatStyles.headerActionPressed,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.modalModeText,
+                          combatStyles.modalModeText,
                           statsViewMode === "competitive" &&
-                            styles.modalModeTextCompetitive,
+                            combatStyles.modalModeTextCompetitive,
                         ]}
                       >
                         {t("combat_session_page.stats_competitive_short", {
@@ -974,15 +968,15 @@ export default function CombatSessionScreen() {
                       accessibilityState={{ selected: statsViewMode === "match" }}
                       onPress={() => setStatsViewMode("match")}
                       style={({ pressed }) => [
-                        styles.modalModeButton,
-                        statsViewMode === "match" && styles.modalModeButtonMatch,
-                        pressed && styles.headerActionPressed,
+                        combatStyles.modalModeButton,
+                        statsViewMode === "match" && combatStyles.modalModeButtonMatch,
+                        pressed && combatStyles.headerActionPressed,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.modalModeText,
-                          statsViewMode === "match" && styles.modalModeTextMatch,
+                          combatStyles.modalModeText,
+                          statsViewMode === "match" && combatStyles.modalModeTextMatch,
                         ]}
                       >
                         {t("combat_session_page.stats_match_short", {
@@ -998,51 +992,51 @@ export default function CombatSessionScreen() {
                     })}
                     onPress={() => setSelectedSubject(null)}
                     style={({ pressed }) => [
-                      styles.modalClose,
-                      pressed && styles.headerActionPressed,
+                      combatStyles.modalClose,
+                      pressed && combatStyles.headerActionPressed,
                     ]}
                   >
-                    <AppIcon name="close" size={20} color={TRACKER_COLORS.text} decorative />
+                    <AppIcon name="close" size={20} color={trackerColors.text} decorative />
                   </Pressable>
                 </View>
               </View>
 
               {/* Grid rank: card rank hiện tại + card peak (icon, tên, RR/season) */}
-              <View style={styles.modalRankGrid}>
-                <View style={styles.modalRankCard}>
+              <View style={combatStyles.modalRankGrid}>
+                <View style={combatStyles.modalRankCard}>
                   {selectedPresentation.currentIcon ? (
                     <Image
                       cacheId={`rank:${selectedPresentation.currentTier}:${selectedPresentation.currentIcon}:modal-current`}
                       source={{ uri: selectedPresentation.currentIcon }}
-                      style={styles.modalRankIcon}
+                      style={combatStyles.modalRankIcon}
                       contentFit="contain"
                       cachePolicy="memory-disk"
                       priority="normal"
                       recyclingKey={selectedPresentation.currentIcon}
                     />
                   ) : (
-                    <AppIcon name="shield" size={34} color={TRACKER_COLORS.faint} decorative />
+                    <AppIcon name="shield" size={34} color={trackerColors.faint} decorative />
                   )}
                   <View>
-                    <Text style={styles.modalCardLabel}>
+                    <Text style={combatStyles.modalCardLabel}>
                       {t("profile_page.current_rank")}
                     </Text>
-                    <Text style={styles.modalCardValue}>
+                    <Text style={combatStyles.modalCardValue}>
                       {selectedPresentation.currentName}
                     </Text>
-                    <Text style={styles.modalCardMeta}>
+                    <Text style={combatStyles.modalCardMeta}>
                       {selectedPresentation.intel.currentRr !== null
                         ? `${selectedPresentation.intel.currentRr} RR`
                         : "—"}
                     </Text>
                   </View>
                 </View>
-                <View style={styles.modalRankCard}>
+                {showPeak && <View style={combatStyles.modalRankCard}>
                   {selectedPresentation.peakIcon ? (
                     <Image
                       cacheId={`rank:${selectedPresentation.intel.peakTier}:${selectedPresentation.peakIcon}:modal-peak`}
                       source={{ uri: selectedPresentation.peakIcon }}
-                      style={styles.modalRankIcon}
+                      style={combatStyles.modalRankIcon}
                       contentFit="contain"
                       cachePolicy="memory-disk"
                       priority="normal"
@@ -1052,30 +1046,30 @@ export default function CombatSessionScreen() {
                     <AppIcon
                       name="peakRank"
                       size={34}
-                      color={TRACKER_COLORS.faint}
+                      color={trackerColors.faint}
                       decorative
                     />
                   )}
                   <View>
-                    <Text style={styles.modalCardLabel}>
+                    <Text style={combatStyles.modalCardLabel}>
                       {t("profile_page.peak_rank")}
                     </Text>
-                    <Text style={styles.modalCardValue}>
+                    <Text style={combatStyles.modalCardValue}>
                       {selectedPresentation.peakName}
                     </Text>
-                    <Text style={styles.modalCardMeta}>
+                    <Text style={combatStyles.modalCardMeta}>
                       {selectedPresentation.intel.peakSeason || "—"}
                     </Text>
                   </View>
-                </View>
+                </View>}
               </View>
 
               {/* Bộ chỉ số theo mode hiện tại (KDA/K-D/WR/ACS/HS) */}
-              <View style={styles.modalStats}>
+              <View style={combatStyles.modalStats}>
                 {selectedModalStats.map(([label, value]) => (
-                  <View key={label} style={styles.modalStat}>
-                    <Text style={styles.modalStatValue}>{value}</Text>
-                    <Text style={styles.modalStatLabel}>{label}</Text>
+                  <View key={label} style={combatStyles.modalStat}>
+                    <Text style={combatStyles.modalStatValue}>{value}</Text>
+                    <Text style={combatStyles.modalStatLabel}>{label}</Text>
                   </View>
                 ))}
               </View>
@@ -1083,15 +1077,15 @@ export default function CombatSessionScreen() {
               {/* Form gần đây (W/L/D + delta RR) — chỉ khi mode competitive & ready */}
               {statsViewMode === "competitive" &&
               selectedPerformance.status === "ready" ? (
-                <View style={styles.modalRecentForm}>
-                  <View style={styles.modalRecentInfo}>
-                    <Text style={styles.modalRecentLabel}>
+                <View style={combatStyles.modalRecentForm}>
+                  <View style={combatStyles.modalRecentInfo}>
+                    <Text style={combatStyles.modalRecentLabel}>
                       {t("history_page.summary.matches", {
                         count: selectedPerformance.matches,
                         defaultValue: `${selectedPerformance.matches} matches`,
                       })}
                     </Text>
-                    <View style={styles.modalResults}>
+                    <View style={combatStyles.modalResults}>
                       {selectedPerformance.recentResults.map(
                         ({ matchId, outcome }) => (
                           <View
@@ -1110,15 +1104,15 @@ export default function CombatSessionScreen() {
                                     })
                             }
                             style={[
-                              styles.modalResultBadge,
+                              combatStyles.modalResultBadge,
                               outcome === "win"
-                                ? styles.modalResultWin
+                                ? combatStyles.modalResultWin
                                 : outcome === "loss"
-                                  ? styles.modalResultLoss
-                                  : styles.modalResultDraw,
+                                  ? combatStyles.modalResultLoss
+                                  : combatStyles.modalResultDraw,
                             ]}
                           >
-                            <Text style={styles.modalResultText}>
+                            <Text style={combatStyles.modalResultText}>
                               {outcome === "win"
                                 ? "W"
                                 : outcome === "loss"
@@ -1132,12 +1126,12 @@ export default function CombatSessionScreen() {
                   </View>
                   <Text
                     style={[
-                      styles.modalRrDelta,
+                      combatStyles.modalRrDelta,
                       (selectedPerformance.rrDelta || 0) > 0
-                        ? styles.modalRrPositive
+                        ? combatStyles.modalRrPositive
                         : (selectedPerformance.rrDelta || 0) < 0
-                          ? styles.modalRrNegative
-                          : styles.modalRrNeutral,
+                          ? combatStyles.modalRrNegative
+                          : combatStyles.modalRrNeutral,
                     ]}
                   >
                     {selectedPerformance.rrDelta === null
@@ -1152,9 +1146,9 @@ export default function CombatSessionScreen() {
               (statsViewMode === "competitive"
                 ? selectedPerformance.status === "loading"
                 : selectedMatchPerformance.status === "loading") ? (
-                <View style={styles.privateNotice}>
-                  <ActivityIndicator size={13} color={TRACKER_COLORS.cyan} />
-                  <Text style={styles.privateNoticeText}>
+                <View style={combatStyles.privateNotice}>
+                  <ActivityIndicator size={13} color={trackerColors.cyan} />
+                  <Text style={combatStyles.privateNoticeText}>
                     {t("combat_session_page.loading_player_data", {
                       defaultValue: "Loading player rank data…",
                     })}
@@ -1163,9 +1157,9 @@ export default function CombatSessionScreen() {
               ) : selectedPresentation.intel.status === "private" ||
                 (statsViewMode === "competitive" &&
                   selectedPerformance.status === "private") ? (
-                <View style={styles.privateNotice}>
-                  <AppIcon name="lockAgent" size={15} color={TRACKER_COLORS.warning} decorative />
-                  <Text style={styles.privateNoticeText}>
+                <View style={combatStyles.privateNotice}>
+                  <AppIcon name="lockAgent" size={15} color={trackerColors.warning} decorative />
+                  <Text style={combatStyles.privateNoticeText}>
                     {t("combat_session_page.private_profile", {
                       defaultValue:
                         "Detailed competitive data is private or unavailable.",

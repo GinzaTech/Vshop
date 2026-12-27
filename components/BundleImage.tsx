@@ -1,3 +1,6 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // 📦 BundleImage.tsx – Wide Bundle preview on a crisp native light surface:
 // hero artwork (tỉ lệ 3.20, ưu tiên displayIcon2) → title + giá thật (base bị
 // gạch khi giảm) → đồng hồ đếm ngược TRƯỚC prefix "Ends in" + số item →
@@ -7,7 +10,6 @@
 import React from "react";
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -29,11 +31,12 @@ import CurrencyIcon from "./CurrencyIcon";
 import AppIcon from "~/components/ui/AppIcon";
 import { useFeatureStore } from "~/hooks/useFeatureStore";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
-import { BUNDLE_SURFACE_BORDER, COLORS, RADIUS, SPACING, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import { FLAT_CARD_STYLE } from "~/components/ui/LiquidGlassSurface";
 import { MOTION_TIMING } from "~/constants/Motion";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 import type { BundleOwnershipMatcher } from "~/utils/bundle-ownership";
+import { getStorefrontDeadline } from "~/utils/storefront-deadlines";
 import {
   BUNDLE_CAROUSEL_CONTENT_PADDING,
   BUNDLE_CAROUSEL_GAP,
@@ -46,6 +49,7 @@ import {
 interface BundleImageProps {
   bundle: BundleShopItem;
   remainingSecs: number;
+  fetchedAt?: number;
   /** Callback ownership của tài khoản hiện tại; mặc định luôn false. */
   isOwned?: BundleOwnershipMatcher;
 }
@@ -70,6 +74,8 @@ function BundleDisclosure({ bundle, itemWidth, isOwned }: {
   itemWidth: number;
   isOwned: BundleOwnershipMatcher;
 }) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const [expanded, setExpanded] = React.useState(false);
   const reducedMotion = useMotionPreference();
@@ -118,26 +124,26 @@ function BundleDisclosure({ bundle, itemWidth, isOwned }: {
 
   return (
     <>
-      <Pressable
+      <SignalPress
         testID="bundle-item-toggle"
         accessibilityRole="button"
         accessibilityLabel={`${bundle.displayName}, ${itemCount}`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((current) => !current)}
-        style={styles.disclosureButton}
+        style={themedStyles.disclosureButton}
       >
-        <Text style={styles.metaText}>{itemCount}</Text>
-        <AppIcon name={expanded ? "chevronUp" : "chevronDown"} size={18} color={COLORS.TEXT_PRIMARY} decorative />
-      </Pressable>
+        <Text style={themedStyles.metaText}>{itemCount}</Text>
+        <AppIcon name={expanded ? "chevronUp" : "chevronDown"} size={18} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
+      </SignalPress>
       <Animated.View
         testID="bundle-item-disclosure"
         pointerEvents={expanded ? "auto" : "none"}
         accessibilityElementsHidden={!expanded}
         importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
-        style={[styles.disclosureClip, revealStyle]}
+        style={[themedStyles.disclosureClip, revealStyle]}
       >
         {/* Absolute content measures its natural height even when the clip is closed. */}
-        <Animated.View testID="bundle-item-measure" onLayout={measureContent} style={[styles.disclosureContent, slideStyle]}>
+        <Animated.View testID="bundle-item-measure" onLayout={measureContent} style={[themedStyles.disclosureContent, slideStyle]}>
           <FlatList
             testID="bundle-item-carousel"
             accessible={false}
@@ -150,8 +156,8 @@ function BundleDisclosure({ bundle, itemWidth, isOwned }: {
             showsHorizontalScrollIndicator={false}
             nestedScrollEnabled
             onContentSizeChange={measureCarousel}
-            contentContainerStyle={styles.carouselContent}
-            style={styles.carousel}
+            contentContainerStyle={themedStyles.carouselContent}
+            style={themedStyles.carousel}
           />
         </Animated.View>
       </Animated.View>
@@ -165,7 +171,9 @@ function BundleDisclosure({ bundle, itemWidth, isOwned }: {
  * @param remainingSecs – Số giây còn lại trước khi bundle hết hạn.
  * @param isOwned – Callback kiểm item đã sở hữu (mặc định luôn false).
  */
-function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImageProps) {
+function BundleImage({ bundle, remainingSecs, fetchedAt, isOwned = NOT_OWNED }: BundleImageProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { width: windowWidth, fontScale } = useAppWindowDimensions();
   const screenshotModeEnabled = useFeatureStore(
@@ -173,10 +181,7 @@ function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImage
   );
 
   // Giữ mốc hết hạn tuyệt đối ổn định khi parent re-render vì balance/store đổi.
-  const timestamp = React.useMemo(
-    () => Date.now() + remainingSecs * 1000,
-    [remainingSecs]
-  );
+  const timestamp = getStorefrontDeadline(fetchedAt, remainingSecs);
   const discounted = hasBundleDiscount(bundle.originalPrice, bundle.price);
   const summaryPriceLength = Math.max(
     formatVp(bundle.price).length,
@@ -226,18 +231,18 @@ function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImage
   ]);
 
   return (
-    <View testID="bundle-card" style={styles.card}>
-      <View testID="bundle-summary" style={styles.summary}>
+    <View testID="bundle-card" style={themedStyles.card}>
+      <View testID="bundle-summary" style={themedStyles.summary}>
       {/* Hero artwork: khung cố định, artwork upstream tự tối — nền khung vẫn sáng */}
       <View
-        style={styles.imageFrame}
+        style={themedStyles.imageFrame}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
         <Image
           cacheId={`bundle:${bundle.uuid}:hero:${heroSource.variant}`}
           source={heroSource.source}
-          style={styles.heroImage}
+          style={themedStyles.heroImage}
           contentFit="cover"
           cachePolicy="memory-disk"
           priority="high"
@@ -246,27 +251,27 @@ function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImage
         />
       </View>
 
-      <View style={styles.content}>
+      <View style={themedStyles.content}>
         {/* Title + cột giá cố định bên phải; title co lại để bảo vệ chữ số giá */}
-        <View style={[styles.titleRow, stackedHeader && styles.stackedHeader]}>
-          <View style={[styles.headerInfo, stackedHeader && styles.stackedHeaderInfo]}>
-          <Text style={styles.title} numberOfLines={2}>
+        <View style={[themedStyles.titleRow, stackedHeader && themedStyles.stackedHeader]}>
+          <View style={[themedStyles.headerInfo, stackedHeader && themedStyles.stackedHeaderInfo]}>
+          <Text style={themedStyles.title} numberOfLines={2}>
             {bundle.displayName}
           </Text>
           </View>
-          <View style={[styles.priceBlock, stackedHeader && styles.stackedPriceBlock]}>
+          <View style={[themedStyles.priceBlock, stackedHeader && themedStyles.stackedPriceBlock]}>
             {discounted && bundle.originalPrice !== undefined ? (
-              <View style={styles.priceValue}>
+              <View style={themedStyles.priceValue}>
                 <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <CurrencyIcon icon="vp" style={[styles.currencyIcon, styles.oldCurrencyIcon]} />
+                  <CurrencyIcon icon="vp" style={[themedStyles.currencyIcon, themedStyles.oldCurrencyIcon]} />
                 </View>
-              <Text style={styles.oldPrice}>
+              <Text style={themedStyles.oldPrice}>
                 {formatVp(bundle.originalPrice)}
               </Text>
               </View>
             ) : null}
             <View
-              style={styles.priceValue}
+              style={themedStyles.priceValue}
               accessible
               accessibilityRole="text"
               accessibilityLabel={`${formatVp(bundle.price)} VP`}
@@ -275,26 +280,26 @@ function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImage
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
               >
-                <CurrencyIcon icon="vp" style={styles.currencyIcon} />
+                <CurrencyIcon icon="vp" style={themedStyles.currencyIcon} />
               </View>
-              <Text style={styles.priceText}>
+              <Text style={themedStyles.priceText}>
                 {formatVp(bundle.price)}
               </Text>
             </View>
           </View>
         </View>
-        <View style={styles.metaRow}>
-          <View style={styles.metaTimeGroup}>
-            <AppIcon name="timer" size={13} color={COLORS.TEXT_SECONDARY} decorative />
+        <View style={themedStyles.metaRow}>
+          <View style={themedStyles.metaTimeGroup}>
+            <AppIcon name="timer" size={13} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
             {remainingSecs > 0 ? (
-              <Text style={styles.metaText}>{t("bundles_page.ends_in")}</Text>
+              <Text style={themedStyles.metaText}>{t("bundles_page.ends_in")}</Text>
             ) : null}
             <Countdown timestamp={timestamp} format="bundle" endedLabel={t("bundles_page.ended")}
-              color={COLORS.TEXT_SECONDARY} showIcon={false} textStyle={styles.metaText} />
+              color={designTheme.COLORS.TEXT_SECONDARY} showIcon={false} textStyle={themedStyles.metaText} />
           </View>
-          <View style={styles.metaCountGroup}>
-            <Text style={styles.metaDivider}>·</Text>
-            <Text style={styles.metaText}>
+          <View style={themedStyles.metaCountGroup}>
+            <Text style={themedStyles.metaDivider}>·</Text>
+            <Text style={themedStyles.metaText}>
               {t("bundles_page.items_count", { count: bundle.items.length })}
             </Text>
           </View>
@@ -310,13 +315,13 @@ function BundleImage({ bundle, remainingSecs, isOwned = NOT_OWNED }: BundleImage
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – toàn bộ dùng token sáng (SURFACE/BACKGROUND/SURFACE_MUTED)
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Native card retains compact geometry and a single crisp outline.
   card: {
-    ...FLAT_CARD_STYLE,
-    borderColor: BUNDLE_SURFACE_BORDER.color,
-    borderWidth: BUNDLE_SURFACE_BORDER.width,
-    borderRadius: MORE_GLASS_MATERIAL.radius,
+    ...resolveThemeValue(FLAT_CARD_STYLE, theme.mode),
+    borderColor: theme.BUNDLE_SURFACE_BORDER.color,
+    borderWidth: theme.BUNDLE_SURFACE_BORDER.width,
+    borderRadius: theme.MORE_GLASS_MATERIAL.radius,
     marginBottom: SPACING.lg,
     overflow: "hidden",
   },
@@ -327,8 +332,8 @@ const styles = StyleSheet.create({
     aspectRatio: HERO_ASPECT_RATIO,
     borderRadius: RADIUS.md,
     overflow: "hidden",
-    backgroundColor: COLORS.SURFACE_MUTED,
-    borderBottomColor: COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
+    borderBottomColor: theme.COLORS.BORDER,
     borderBottomWidth: 1,
   },
   // heroImage – ảnh hero full khung
@@ -339,13 +344,13 @@ const styles = StyleSheet.create({
   // content – vùng thông tin dưới hero
   content: {
     width: "100%",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     paddingHorizontal: 0,
     paddingTop: 0,
   },
   // titleRow – tên bundle + cột giá
   titleRow: {
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderRadius: RADIUS.md,
     flexDirection: "row",
     alignItems: "flex-start",
@@ -357,7 +362,7 @@ const styles = StyleSheet.create({
   stackedHeaderInfo: { flex: 0, width: "100%" },
   // title – tên bundle, co lại khi dài để không đè cột giá
   title: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     flexShrink: 1,
     fontSize: 16,
     fontWeight: "800",
@@ -374,7 +379,7 @@ const styles = StyleSheet.create({
   // oldPrice – giá base bị gạch ngang, chỉ render khi > giá hiện tại
   oldPrice: {
     flexShrink: 1, minWidth: 0,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 15,
@@ -391,13 +396,13 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     marginRight: 4,
-    tintColor: COLORS.TEXT_PRIMARY,
+    tintColor: theme.COLORS.TEXT_PRIMARY,
   },
-  oldCurrencyIcon: { tintColor: COLORS.TEXT_SECONDARY },
+  oldCurrencyIcon: { tintColor: theme.COLORS.TEXT_SECONDARY },
   // priceText – giá VP hiện tại
   priceText: {
     flexShrink: 1, minWidth: 0,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "900",
   },
@@ -424,13 +429,13 @@ const styles = StyleSheet.create({
   },
   // metaText – chữ meta phụ
   metaText: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     fontWeight: "600",
   },
   // metaDivider – dấu phân cách meta
   metaDivider: {
-    color: COLORS.TEXT_TERTIARY,
+    color: theme.COLORS.TEXT_TERTIARY,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -441,11 +446,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   disclosureClip: {
     overflow: "hidden",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   disclosureContent: {
     position: "absolute",
@@ -463,6 +468,6 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm,
   },
-});
+})));
 
 export default BundleImage;

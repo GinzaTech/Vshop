@@ -6,7 +6,9 @@ import TestRenderer, { act } from "react-test-renderer";
 import RankSplitGroup from "~/components/profile/RankSplitGroup";
 import { ProfileHeroCard } from "~/features/profile/ProfileHeroCard";
 import { GlassClip, RefractiveGlassCard } from "~/components/ui/refractive-glass";
-import { COLORS, SPACING } from "~/constants/DesignSystem";
+import { CompactPlayerProfileCard } from "~/components/profile/CompactPlayerProfileCard";
+import { useThemeStore } from "~/hooks/useThemeStore";
+import { COLORS, DESIGN_THEMES, SPACING } from "~/constants/DesignSystem";
 import { styles as heroStyles } from "~/features/profile/profile-screen.styles";
 
 jest.mock("~/components/CachedImage", () => ({ CachedImage: () => null }));
@@ -45,12 +47,38 @@ function expectCompactRankLayout(rank: TestRenderer.ReactTestInstance) {
   });
   expect(StyleSheet.flatten(value.props.style)).toMatchObject({
     marginLeft: 0, fontSize: 13, lineHeight: 16,
-    minWidth: 0, flexShrink: 1, color: COLORS.PURE_WHITE,
+    minWidth: 0, flexShrink: 1, color: COLORS.TEXT_PRIMARY,
   });
   expect(value.props).toMatchObject({
     numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.85,
   });
 }
+
+it("keeps compact identity, tag and avatar readable across appearance changes", () => {
+  let renderer!: TestRenderer.ReactTestRenderer;
+  const original = useThemeStore.getState().mode;
+  act(() => {
+    renderer = TestRenderer.create(
+      <CompactPlayerProfileCard level={247} name="Player" regionLabel="AP" synced tag="#DEV" />
+    );
+  });
+  try {
+    for (const mode of ["dark", "light"] as const) {
+      act(() => useThemeStore.setState({ mode }));
+      const c = DESIGN_THEMES[mode].COLORS;
+      const text = (value: string) => renderer.root.findByProps({ children: value });
+      expect(StyleSheet.flatten(text("Player").props.style).color).toBe(c.TEXT_PRIMARY);
+      expect(StyleSheet.flatten(text("AP").props.style).color).toBe(c.TEXT_PRIMARY);
+      expect(StyleSheet.flatten(text("#DEV").props.style).color).toBe(c.ON_SELECTED);
+      expect(StyleSheet.flatten(text("P").props.style).color).toBe(c.ON_SELECTED);
+    }
+  } finally {
+    act(() => {
+      renderer.unmount();
+      useThemeStore.setState({ mode: original });
+    });
+  }
+});
 
 describe("Profile rank cards", () => {
   it.each(["Kim Cương 3", "Bất Diệt 3", "Chưa có xếp hạng"])(
@@ -91,12 +119,12 @@ describe("Profile rank cards", () => {
       const balanceMaterial = StyleSheet.flatten(heroStyles.heroStatCard);
       for (const material of [rankMaterial]) {
         expect(material).toMatchObject({
-          backgroundColor: COLORS.ON_DARK_BORDER,
-          borderColor: COLORS.ON_DARK_BORDER,
+          backgroundColor: COLORS.SURFACE_MUTED,
+          borderColor: COLORS.BORDER,
           borderWidth: 1,
         });
       }
-      expect(balanceMaterial).toMatchObject({ backgroundColor: COLORS.ON_DARK_BORDER, borderColor: COLORS.ON_DARK_BORDER, borderWidth: 1 });
+      expect(balanceMaterial).toMatchObject({ backgroundColor: COLORS.SURFACE_MUTED, borderColor: COLORS.BORDER, borderWidth: 1 });
       act(() => renderer!.unmount());
     },
   );

@@ -20,10 +20,13 @@ describe("transition-aware tab preload", () => {
       } } satisfies TabTransitionNavigation,
     }]));
     let pause!: (key: string) => void;
+    let cancel!: () => void;
     const preload = jest.fn();
     function Harness({ activeKey, enabled = true, immediateTransition = false }: { activeKey: string; enabled?: boolean; immediateTransition?: boolean }) {
-      pause = usePrimaryTabPreload({ routes, activeKey, enabled,
+      const control = usePrimaryTabPreload({ routes, activeKey, enabled,
         preload: (name) => preload(name), descriptors: { ...descriptors } });
+      pause = control.pause;
+      cancel = control.cancel;
       React.useLayoutEffect(() => {
         if (!immediateTransition) return;
         for (const type of ["transitionStart", "transitionEnd"]) {
@@ -39,6 +42,7 @@ describe("transition-aware tab preload", () => {
     });
     return { preload, listeners, renderer, emit,
       pause: (key: string) => act(() => pause(key)),
+      cancel: () => act(() => cancel()),
       update: (activeKey: string, enabled = true) => act(() => {
         renderer.update(<Harness activeKey={activeKey} enabled={enabled} />);
       }),
@@ -105,6 +109,16 @@ describe("transition-aware tab preload", () => {
     act(() => jest.runAllTimers());
     expect(h.preload.mock.calls).toEqual([["b"], ["c"]]);
     act(() => h.renderer.unmount());
+  });
+
+  it("resumes idle preloads when a changing tab list retires an undispatched intent", () => {
+    const h = setup();
+    h.pause("b");
+    h.cancel();
+    act(() => jest.runAllTimers());
+    expect(h.preload.mock.calls).toEqual([["b"], ["c"]]);
+    act(() => h.renderer.unmount());
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it("resumes remaining preloads when secondary return ends in the commit layout phase", () => {

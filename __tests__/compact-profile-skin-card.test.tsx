@@ -40,8 +40,18 @@ describe("compact equipped skin crisp presentation", () => {
     });
     expect(root.findAllByType(LiquidGlassDecoration)).toHaveLength(0);
     const image = root.findByType(CachedImage);
-    expect(image.props).toMatchObject({ cacheId: "skin-image:chroma:display", source: { uri: weapon.image }, contentFit: "contain", recyclingKey: weapon.skinId });
-    expect(StyleSheet.flatten(image.parent!.props.style).aspectRatio).toBe(2.25);
+    expect(image.props).toMatchObject({ cacheId: "skin-image:chroma:profile-card-v2", source: { uri: weapon.image }, contentFit: "contain", recyclingKey: weapon.skinId });
+    expect(StyleSheet.flatten(image.parent!.props.style)).toMatchObject({ flex: 1, width: "100%", overflow: "hidden" });
+    let visualFrame = image.parent;
+    while (visualFrame && StyleSheet.flatten(visualFrame.props.style)?.aspectRatio === undefined) visualFrame = visualFrame.parent;
+    const visual = StyleSheet.flatten(visualFrame!.props.style);
+    expect(visual).toMatchObject({ aspectRatio: 2.25, width: "100%", maxWidth: "100%", alignSelf: "center" });
+    expect(image.props.contentPosition).toBe("center");
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: "86%", height: "86%", alignSelf: "center" });
+    expect(visual.minHeight).toBeGreaterThanOrEqual(96);
+    const badgeRow = visualFrame!.findAllByType(View).find(node => StyleSheet.flatten(node.props.style)?.justifyContent === "space-between")!;
+    expect(StyleSheet.flatten(badgeRow.props.style)).toMatchObject({ flexDirection: "row" });
+    expect(StyleSheet.flatten(badgeRow.props.style).position).not.toBe("absolute");
     expect(root.findAllByType(Text).map((node) => node.props.children)).toEqual(["PREMIUM", "2/4", weapon.weaponName, weapon.skinName]);
   });
 
@@ -63,17 +73,17 @@ describe("compact equipped skin crisp presentation", () => {
     expect(root.findAllByType(TouchableOpacity)).toHaveLength(0);
     const summary = root.findAllByType(View).find((node) => node.props.accessibilityLabel === `${weapon.weaponName}, ${weapon.skinName}`);
     expect(summary?.props.accessible).toBe(true);
-    expect(root.findByType(CachedImage).props).toMatchObject({ source: FALLBACK_IMAGE, cacheId: "skin-image:skin:display" });
+    expect(root.findByType(CachedImage).props).toMatchObject({ source: FALLBACK_IMAGE, cacheId: "skin-image:skin:profile-card-v2" });
     expect(root.findAllByType(Text).map((node) => node.props.children)).not.toContain("2/4");
   });
 
   it("delivers visible collection artwork at high priority without changing URI, cache ID, sizing or labels", () => {
     const root = renderCard({ imagePriority: "high" }).root;
     expect(root.findByType(CachedImage).props).toMatchObject({
-      priority: "high", cachePolicy: "memory-disk", cacheId: "skin-image:chroma:display",
+      priority: "high", cachePolicy: "memory-disk", cacheId: "skin-image:chroma:profile-card-v2",
       source: { uri: weapon.image }, contentFit: "contain",
     });
-    expect(StyleSheet.flatten(root.findByType(CachedImage).parent!.props.style).aspectRatio).toBe(2.25);
+    expect(StyleSheet.flatten(root.findByType(CachedImage).parent!.props.style)).toMatchObject({ flex: 1, width: "100%" });
     expect(root.findAllByType(Text).at(-1)!.props.children).toBe(weapon.skinName);
   });
 });

@@ -1,31 +1,18 @@
-// ===== combat-session.styles.ts – Styles màn Combat Session (dark tracker) =====
-// TRACKER_COLORS: palette riêng nền tối kiểu in-game tracker (cyan/red).
-// styles: nhóm theo vùng — header tracker, summary bar, bảng 2 đội,
-// hàng người chơi, empty state và modal chi tiết người chơi.
 import { StyleSheet } from "react-native";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
+/** Combat keeps team semantics while following the app appearance. */
+export const TRACKER_COLORS = createThemeValue(({ COLORS, dark }) => ({
+  background: COLORS.BACKGROUND, panel: COLORS.SURFACE, panelStrong: COLORS.SURFACE_MUTED,
+  border: COLORS.BORDER, borderSoft: COLORS.BORDER, text: COLORS.TEXT_PRIMARY,
+  muted: COLORS.TEXT_SECONDARY, faint: COLORS.TEXT_TERTIARY,
+  cyan: COLORS.STATUS_INFO, cyanSoft: dark ? "#202B38" : "#DDE6EF",
+  red: COLORS.WARNING, redSoft: COLORS.WARNING_SURFACE, success: COLORS.SUCCESS, warning: COLORS.STATUS_AWAY,
+}));
 
-/** TRACKER_COLORS – Bảng màu tracker: nền navy đậm, cyan (đội mình), đỏ (đối thủ). */
-export const TRACKER_COLORS = {
-  background: "#07101D",
-  panel: "#0C1828",
-  panelStrong: "#101F32",
-  border: "#20344A",
-  borderSoft: "rgba(111, 143, 174, 0.2)",
-  text: "#F2F7FC",
-  muted: "#8496AA",
-  faint: "#51657A",
-  cyan: "#36D5ED",
-  cyanSoft: "rgba(54, 213, 237, 0.12)",
-  red: "#FF5E69",
-  redSoft: "rgba(255, 94, 105, 0.12)",
-  success: "#52D99B",
-  warning: "#F5C66A",
-};
-
-export const styles = StyleSheet.create({
+export const styles = createThemeValue((theme) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: TRACKER_COLORS.background,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).background,
   },
   sessionScroll: {
     flex: 1,
@@ -49,8 +36,8 @@ export const styles = StyleSheet.create({
     height: 50,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
-    backgroundColor: TRACKER_COLORS.panelStrong,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panelStrong,
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
@@ -84,7 +71,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(9, 20, 34, 0.82)",
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
   },
   headerActionPressed: {
     opacity: 0.7,
@@ -97,9 +84,9 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.cyan,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).cyan,
   },
   headerAvatarImage: {
     width: 31,
@@ -110,13 +97,13 @@ export const styles = StyleSheet.create({
     minWidth: 0,
   },
   headerPlayerName: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 12,
     fontWeight: "800",
   },
   headerPlayerMeta: {
     marginTop: 2,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 9,
     fontWeight: "600",
   },
@@ -128,7 +115,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   headerMapName: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 17,
     fontWeight: "900",
     letterSpacing: 0.4,
@@ -136,7 +123,7 @@ export const styles = StyleSheet.create({
   },
   headerQueue: {
     marginTop: 1,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 9,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -160,22 +147,22 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: TRACKER_COLORS.cyanSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).cyanSoft,
     borderWidth: 1,
     borderColor: "rgba(54, 213, 237, 0.42)",
   },
   statsModeToggleMatch: {
-    backgroundColor: TRACKER_COLORS.redSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).redSoft,
     borderColor: "rgba(255, 94, 105, 0.46)",
   },
   statsModeToggleText: {
-    color: TRACKER_COLORS.cyan,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).cyan,
     fontSize: 8,
     fontWeight: "900",
     letterSpacing: 0.35,
   },
   statsModeToggleTextMatch: {
-    color: TRACKER_COLORS.red,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).red,
   },
   // Nhãn trạng thái phiên (LIVE/PREGAME/IDLE) + chấm màu
   liveState: {
@@ -188,7 +175,7 @@ export const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: "rgba(9, 20, 34, 0.82)",
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.borderSoft,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   liveDot: {
     width: 7,
@@ -197,7 +184,7 @@ export const styles = StyleSheet.create({
   },
   liveStateText: {
     flexShrink: 1,
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 9,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -207,8 +194,8 @@ export const styles = StyleSheet.create({
     height: 34,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.borderSoft,
-    backgroundColor: TRACKER_COLORS.panel,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
@@ -227,16 +214,16 @@ export const styles = StyleSheet.create({
   summaryDivider: {
     width: 1,
     height: 15,
-    backgroundColor: TRACKER_COLORS.borderSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   summaryValue: {
     maxWidth: "68%",
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 10,
     fontWeight: "800",
   },
   summaryLabel: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 7,
     fontWeight: "800",
   },
@@ -253,10 +240,10 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
     borderTopWidth: 2,
     overflow: "hidden",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
   },
   teamHeader: {
     height: 29,
@@ -265,7 +252,7 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 9,
     borderBottomWidth: 1,
-    borderBottomColor: TRACKER_COLORS.borderSoft,
+    borderBottomColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   teamTitleGroup: {
     flex: 1,
@@ -281,7 +268,7 @@ export const styles = StyleSheet.create({
   },
   teamTitle: {
     maxWidth: "60%",
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -291,7 +278,7 @@ export const styles = StyleSheet.create({
     fontWeight: "900",
   },
   teamCount: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 9,
     fontWeight: "800",
   },
@@ -311,7 +298,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     borderLeftWidth: 2,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: TRACKER_COLORS.borderSoft,
+    borderBottomColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
     backgroundColor: "rgba(255, 255, 255, 0.012)",
   },
   playerRowPressed: {
@@ -321,7 +308,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: TRACKER_COLORS.borderSoft,
+    borderBottomColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   agentAvatar: {
     width: 36,
@@ -331,7 +318,7 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TRACKER_COLORS.panelStrong,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panelStrong,
     borderWidth: 1,
   },
   agentImage: {
@@ -350,7 +337,7 @@ export const styles = StyleSheet.create({
   },
   playerName: {
     flexShrink: 1,
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 10,
     fontWeight: "800",
   },
@@ -360,14 +347,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   youBadgeText: {
-    color: TRACKER_COLORS.background,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).background,
     fontSize: 6,
     fontWeight: "900",
   },
   agentName: {
     maxWidth: 50,
     flexShrink: 1,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 7,
     fontWeight: "600",
   },
@@ -387,7 +374,7 @@ export const styles = StyleSheet.create({
     gap: 2,
     paddingLeft: 3,
     borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: TRACKER_COLORS.border,
+    borderLeftColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
   },
   currentRankIcon: {
     width: 12,
@@ -402,7 +389,7 @@ export const styles = StyleSheet.create({
   },
   currentRankText: {
     flex: 1,
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 7,
     fontWeight: "700",
   },
@@ -419,17 +406,17 @@ export const styles = StyleSheet.create({
     gap: 2,
   },
   competitiveMetricLabel: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 7,
     fontWeight: "800",
   },
   competitiveMetricValue: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 9,
     fontWeight: "900",
   },
   matchMetricValue: {
-    color: TRACKER_COLORS.red,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).red,
   },
   // Khối peak rank ở mép phải hàng
   peakRankEnd: {
@@ -440,10 +427,10 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     paddingLeft: 5,
     borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: TRACKER_COLORS.borderSoft,
+    borderLeftColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   peakRankLabel: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 6,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -463,13 +450,13 @@ export const styles = StyleSheet.create({
   },
   peakRankName: {
     flexShrink: 1,
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 7,
     fontWeight: "800",
   },
   peakRankSeason: {
     maxWidth: "100%",
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 6,
     fontWeight: "600",
   },
@@ -483,7 +470,7 @@ export const styles = StyleSheet.create({
   emptyRosterText: {
     maxWidth: 180,
     textAlign: "center",
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 10,
   },
   // Empty state khi không có phiên nào
@@ -492,8 +479,8 @@ export const styles = StyleSheet.create({
     minHeight: 0,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
-    backgroundColor: TRACKER_COLORS.panel,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
@@ -503,13 +490,13 @@ export const styles = StyleSheet.create({
     maxWidth: 430,
   },
   emptyStateTitle: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 16,
     fontWeight: "900",
   },
   emptyStateSubtitle: {
     marginTop: 4,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 11,
     lineHeight: 15,
   },
@@ -518,7 +505,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TRACKER_COLORS.background,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).background,
   },
   // ── Modal chi tiết người chơi ──
   modalRoot: {
@@ -537,8 +524,8 @@ export const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
-    backgroundColor: TRACKER_COLORS.panelStrong,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panelStrong,
   },
   modalHeader: {
     flexDirection: "row",
@@ -556,9 +543,9 @@ export const styles = StyleSheet.create({
     padding: 2,
     borderRadius: 8,
     flexDirection: "row",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
   },
   modalModeButton: {
     minWidth: 47,
@@ -569,26 +556,26 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   modalModeButtonCompetitive: {
-    backgroundColor: TRACKER_COLORS.cyanSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).cyanSoft,
     borderWidth: 1,
     borderColor: "rgba(54, 213, 237, 0.42)",
   },
   modalModeButtonMatch: {
-    backgroundColor: TRACKER_COLORS.redSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).redSoft,
     borderWidth: 1,
     borderColor: "rgba(255, 94, 105, 0.46)",
   },
   modalModeText: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 8,
     fontWeight: "900",
     letterSpacing: 0.3,
   },
   modalModeTextCompetitive: {
-    color: TRACKER_COLORS.cyan,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).cyan,
   },
   modalModeTextMatch: {
-    color: TRACKER_COLORS.red,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).red,
   },
   // Định danh trong modal (avatar + tên)
   modalIdentity: {
@@ -605,9 +592,9 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.cyan,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).cyan,
   },
   modalAvatarImage: {
     width: 46,
@@ -618,13 +605,13 @@ export const styles = StyleSheet.create({
     minWidth: 0,
   },
   modalTitle: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 17,
     fontWeight: "900",
   },
   modalSubtitle: {
     marginTop: 3,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 10,
     fontWeight: "600",
   },
@@ -634,9 +621,9 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.border,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
   },
   // Grid 2 card rank (current + peak)
   modalRankGrid: {
@@ -653,29 +640,29 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.borderSoft,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   modalRankIcon: {
     width: 38,
     height: 38,
   },
   modalCardLabel: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 8,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   modalCardValue: {
     marginTop: 2,
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 13,
     fontWeight: "900",
   },
   modalCardMeta: {
     marginTop: 2,
-    color: TRACKER_COLORS.cyan,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).cyan,
     fontSize: 9,
     fontWeight: "700",
   },
@@ -684,25 +671,25 @@ export const styles = StyleSheet.create({
     marginTop: 8,
     borderRadius: 10,
     flexDirection: "row",
-    backgroundColor: TRACKER_COLORS.panel,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).panel,
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.borderSoft,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   modalStat: {
     flex: 1,
     alignItems: "center",
     paddingVertical: 8,
     borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: TRACKER_COLORS.border,
+    borderRightColor: resolveThemeValue(TRACKER_COLORS, theme.mode).border,
   },
   modalStatValue: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 13,
     fontWeight: "900",
   },
   modalStatLabel: {
     marginTop: 2,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 7,
     fontWeight: "800",
   },
@@ -718,7 +705,7 @@ export const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: "rgba(9, 20, 34, 0.72)",
     borderWidth: 1,
-    borderColor: TRACKER_COLORS.borderSoft,
+    borderColor: resolveThemeValue(TRACKER_COLORS, theme.mode).borderSoft,
   },
   modalRecentInfo: {
     flex: 1,
@@ -728,7 +715,7 @@ export const styles = StyleSheet.create({
     gap: 9,
   },
   modalRecentLabel: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 8,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -752,7 +739,7 @@ export const styles = StyleSheet.create({
     borderColor: "rgba(82, 217, 155, 0.42)",
   },
   modalResultLoss: {
-    backgroundColor: TRACKER_COLORS.redSoft,
+    backgroundColor: resolveThemeValue(TRACKER_COLORS, theme.mode).redSoft,
     borderColor: "rgba(255, 94, 105, 0.42)",
   },
   modalResultDraw: {
@@ -760,7 +747,7 @@ export const styles = StyleSheet.create({
     borderColor: "rgba(132, 150, 170, 0.3)",
   },
   modalResultText: {
-    color: TRACKER_COLORS.text,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).text,
     fontSize: 8,
     fontWeight: "900",
   },
@@ -769,13 +756,13 @@ export const styles = StyleSheet.create({
     fontWeight: "900",
   },
   modalRrPositive: {
-    color: TRACKER_COLORS.success,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).success,
   },
   modalRrNegative: {
-    color: TRACKER_COLORS.red,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).red,
   },
   modalRrNeutral: {
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
   },
   // Thông báo loading/hồ sơ riêng tư
   privateNotice: {
@@ -792,8 +779,8 @@ export const styles = StyleSheet.create({
   },
   privateNoticeText: {
     flex: 1,
-    color: TRACKER_COLORS.muted,
+    color: resolveThemeValue(TRACKER_COLORS, theme.mode).muted,
     fontSize: 9,
     fontWeight: "600",
   },
-});
+}));

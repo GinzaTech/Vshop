@@ -1,3 +1,7 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import SignalTab from "~/components/ui/SignalTab";
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,7 +21,7 @@ import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import { getContentTierVisual } from "~/utils/content-tier";
 import { getPublicContentTierIconUri } from "~/services/valorant/public-api";
 
-import { COLORS, RADIUS, SHADOWS, SKIN_PREVIEW_MATERIAL, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SHADOWS, SPACING } from "~/constants/DesignSystem";
 
 /**
  * MediaVideoProps – Props của MediaVideo.
@@ -32,13 +36,14 @@ interface MediaVideoProps {
 }
 
 function ContentTierIcon({ uuid, color }: { uuid: string; color: string }) {
+  const themedStyles = useThemeValue(styles);
   const uri = getPublicContentTierIconUri(uuid);
   const [failed, setFailed] = useState(false);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   return uri && !failed ? <Image testID="media-preview-tier-icon" cacheId={`content-tier:${uuid}:display`}
     source={{ uri }} contentFit="contain" cachePolicy="memory-disk" priority="high" recyclingKey={uri}
-    transition={0} style={styles.tierIcon} accessible={false} accessibilityElementsHidden
+    transition={0} style={themedStyles.tierIcon} accessible={false} accessibilityElementsHidden
     onError={() => { if (alive.current) setFailed(true); }} />
     : <AppIcon name="skin" size={24} color={color} decorative />;
 }
@@ -80,6 +85,7 @@ export interface MediaPopupEntry {
  * tự động bởi useVideoPlayer khi unmount.
  */
 function MediaVideo({ onLoad, onError, uri }: MediaVideoProps) {
+  const themedStyles = useThemeValue(styles);
   const player = useVideoPlayer(uri, (nextPlayer) => {
     nextPlayer.loop = true;
     nextPlayer.muted = false;
@@ -99,7 +105,7 @@ function MediaVideo({ onLoad, onError, uri }: MediaVideoProps) {
       nativeControls={false}
       onFirstFrameRender={onLoad}
       player={player}
-      style={styles.mediaFill}
+      style={themedStyles.mediaFill}
     />
   );
 }
@@ -156,6 +162,8 @@ export const useMediaPopupStore = create<IStore>((set) => ({
 
 /** One preview lifetime per selection; an old decoder cannot finish a new load. */
 function MediaFrame({ entry, backgroundColor }: { entry: MediaPopupEntry; backgroundColor: string }) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const alive = useRef(true);
@@ -166,14 +174,14 @@ function MediaFrame({ entry, backgroundColor }: { entry: MediaPopupEntry; backgr
     if (alive.current) { setLoading(false); setFailed(true); }
   }, []);
   return (
-    <View testID="media-preview-frame" style={[styles.mediaFrame, { backgroundColor }]}>
+    <View testID="media-preview-frame" style={[themedStyles.mediaFrame, { backgroundColor }]}>
       {entry.kind === "image" ? (
-        <Image testID="media-preview-artwork" cacheId={entry.cacheId} style={styles.mediaFill} contentFit="contain" transition={0}
+        <Image testID="media-preview-artwork" cacheId={entry.cacheId} style={themedStyles.mediaFill} contentFit="contain" transition={0}
           source={entry.uri ? { uri: entry.uri } : require("~/assets/images/noimage.png")} cachePolicy="memory-disk" priority="high" recyclingKey={entry.uri}
           onLoadStart={() => { if (alive.current) setLoading(true); }} onLoad={onLoad} onError={onError} />
       ) : <MediaVideo uri={entry.uri} onLoad={onLoad} onError={onError} />}
-      {loading ? <View pointerEvents="none" style={styles.loadingOverlay}><ActivityIndicator color={COLORS.ACCENT_DEEP} /></View> : null}
-      {failed ? <Text testID="media-popup-error" accessibilityLiveRegion="polite" style={styles.mediaError}>
+      {loading ? <View pointerEvents="none" style={themedStyles.loadingOverlay}><ActivityIndicator color={designTheme.COLORS.ACCENT_DEEP} /></View> : null}
+      {failed ? <Text testID="media-popup-error" accessibilityLiveRegion="polite" style={themedStyles.mediaError}>
         {t("common.media_load_failed", { defaultValue: "Could not load preview. Select another item to retry." })}
       </Text> : null}
     </View>
@@ -207,6 +215,8 @@ function MediaFrame({ entry, backgroundColor }: { entry: MediaPopupEntry; backgr
  * entries/selectedIndex đổi. Không có timer/subscription riêng.
  */
 function MediaPopup() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const entries = useMediaPopupStore((state) => state.entries);
   const text = useMediaPopupStore((state) => state.text);
   const selectedIndex = useMediaPopupStore((state) => state.selectedIndex);
@@ -270,93 +280,95 @@ function MediaPopup() {
         visible
         onDismiss={dismiss}
         overlayAccessibilityLabel={t("common.close")}
-        style={styles.modal}
-        contentContainerStyle={[styles.modalContainer, { maxHeight }]}
-        theme={{ colors: { backdrop: SKIN_PREVIEW_MATERIAL.backdrop } }}
+        style={themedStyles.modal}
+        contentContainerStyle={[themedStyles.modalContainer, { maxHeight }]}
+        theme={{ colors: { backdrop: designTheme.SKIN_PREVIEW_MATERIAL.backdrop } }}
       >
         <View
           accessibilityViewIsModal
           testID="media-popup-dialog"
-          style={[styles.sheet, { maxHeight }]}
+          style={[themedStyles.sheet, { maxHeight }]}
         >
-            <View testID="media-preview-header" style={styles.titleRow}>
+            <View testID="media-preview-header" style={themedStyles.titleRow}>
               {activeEntry?.contentTierUuid ? <ContentTierIcon key={activeEntry.contentTierUuid} uuid={activeEntry.contentTierUuid} color={tier.accent} /> : null}
               <Text
                 numberOfLines={2}
                 adjustsFontSizeToFit minimumFontScale={0.85}
-                style={styles.title}
+                style={themedStyles.title}
               >
                 {text}
               </Text>
-              <Pressable
+              <SignalPress
                 accessibilityRole="button"
                 accessibilityLabel="Close media viewer"
                 hitSlop={8}
                 onPress={dismiss}
                 style={({ pressed }) => [
-                  styles.closeButton,
-                  pressed && styles.closeButtonPressed,
+                  themedStyles.closeButton,
+                  pressed && themedStyles.closeButtonPressed,
                 ]}
               >
                 <AppIcon
                   name="close"
                   size={22}
-                  color={COLORS.TEXT_PRIMARY}
+                  color={designTheme.COLORS.TEXT_PRIMARY}
                   decorative
                 />
-              </Pressable>
+              </SignalPress>
             </View>
-          <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, SPACING.md) }} showsVerticalScrollIndicator={false}>
-            <View style={styles.mediaHero}>
-            {displayedEntry ? <MediaFrame key={revision} entry={displayedEntry} backgroundColor={activeEntry?.contentTierUuid ? tier.cardBackground : COLORS.SURFACE_MUTED} /> : null}
-              {richPreview && activeEntry && videoUri ? <Pressable testID="media-video-toggle" accessibilityRole="button"
+          <ScrollView style={themedStyles.body} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, SPACING.md) }} showsVerticalScrollIndicator={false}>
+            <View style={themedStyles.mediaHero}>
+            {displayedEntry ? <MediaFrame key={revision} entry={displayedEntry} backgroundColor={activeEntry?.contentTierUuid ? tier.cardBackground : designTheme.COLORS.SURFACE_MUTED} /> : null}
+              {richPreview && activeEntry && videoUri ? <SignalPress testID="media-video-toggle" accessibilityRole="button"
                 accessibilityLabel={`${t(videoMode ? "skin_preview.image" : "skin_preview.video", { defaultValue: videoMode ? "Image" : "Video" })}, ${activeEntry.label}`}
                 accessibilityState={{ selected: videoMode }}
                 onPress={() => { if (ownsViewer()) setVideoMode(!videoMode); }}
-                style={({ pressed }) => [styles.videoToggle, pressed && styles.tabButtonPressed]}>
-                <AppIcon name={videoMode ? "imageGrid" : "mediaPlay"} size={18} color={COLORS.TEXT_PRIMARY} decorative />
-                <Text style={styles.videoToggleLabel}>{t(videoMode ? "skin_preview.image" : "skin_preview.video", { defaultValue: videoMode ? "Image" : "Video" })}</Text>
-              </Pressable> : null}
+                style={({ pressed }) => [themedStyles.videoToggle, pressed && themedStyles.tabButtonPressed]}>
+                <AppIcon name={videoMode ? "imageGrid" : "mediaPlay"} size={18} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
+                <Text style={themedStyles.videoToggleLabel}>{t(videoMode ? "skin_preview.image" : "skin_preview.video", { defaultValue: videoMode ? "Image" : "Video" })}</Text>
+              </SignalPress> : null}
             </View>
-            <View style={styles.sections}>
+            <View style={themedStyles.sections}>
               {sections.map((section) => (
-                <View key={section.group} style={styles.section}>
-                  <Text style={styles.sectionLabel}>{section.label}</Text>
+                <View key={section.group} style={themedStyles.section}>
+                  <Text style={themedStyles.sectionLabel}>{section.label}</Text>
                   <ScrollView
                     accessibilityRole="tablist"
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     testID={`media-tablist-${section.group}`}
-                    contentContainerStyle={[styles.tabs, section.group === "level" && styles.levelRail]}
+                    contentContainerStyle={[themedStyles.tabs, section.group === "level" && themedStyles.levelRail]}
                   >
                     {section.items.map(({ entry, index }, sectionIndex) => {
                       const active = index === selectedIndex;
                       return (
-                        <View key={entry.cacheId} style={styles.tabWrap}>
-                          <Pressable
-                            testID={`media-tab-${section.group}-${sectionIndex}`}
-                            accessibilityRole="tab"
-                            accessibilityLabel={`${section.label} ${sectionIndex + 1}: ${entry.label}`}
-                            accessibilityState={{ selected: active }}
-                            onPress={() => { if (ownsViewer()) setSelectedIndex(index); }}
-                            style={({ pressed }) => [
-                              styles.tabButton,
-                              section.group === "chroma" && styles.swatchButton,
-                              active && (section.group === "level" ? styles.tabButtonActive : styles.swatchButtonActive),
-                              pressed && styles.tabButtonPressed,
-                            ]}
-                          >
-                            {section.group === "chroma" && entry.swatchUri ? <Image testID={`media-variant-swatch-${sectionIndex}`}
-                              cacheId={`${entry.cacheId}:swatch`} source={{ uri: entry.swatchUri }} contentFit="cover"
-                              recyclingKey={entry.swatchUri} style={styles.swatchImage} cachePolicy="memory-disk" transition={0} /> : <Text
-                              style={[
-                                styles.tabButtonLabel,
-                                active && styles.tabButtonLabelActive,
+                        <View key={entry.cacheId} style={themedStyles.tabWrap}>
+                          <SignalTab>
+                            <Pressable
+                              testID={`media-tab-${section.group}-${sectionIndex}`}
+                              accessibilityRole="tab"
+                              accessibilityLabel={`${section.label} ${sectionIndex + 1}: ${entry.label}`}
+                              accessibilityState={{ selected: active }}
+                              onPress={() => { if (ownsViewer()) setSelectedIndex(index); }}
+                              style={({ pressed }) => [
+                                themedStyles.tabButton,
+                                section.group === "chroma" && themedStyles.swatchButton,
+                                active && (section.group === "level" ? themedStyles.tabButtonActive : themedStyles.swatchButtonActive),
+                                pressed && themedStyles.tabButtonPressed,
                               ]}
                             >
-                              {section.group === "level" ? `${t("level")} ${entry.levelNumber ?? sectionIndex + 1}` : sectionIndex + 1}
-                            </Text>}
-                          </Pressable>
+                              {section.group === "chroma" && entry.swatchUri ? <Image testID={`media-variant-swatch-${sectionIndex}`}
+                                cacheId={`${entry.cacheId}:swatch`} source={{ uri: entry.swatchUri }} contentFit="cover"
+                                recyclingKey={entry.swatchUri} style={themedStyles.swatchImage} cachePolicy="memory-disk" transition={0} /> : <Text
+                                style={[
+                                  themedStyles.tabButtonLabel,
+                                  active && themedStyles.tabButtonLabelActive,
+                                ]}
+                              >
+                                {section.group === "level" ? `${t("level")} ${entry.levelNumber ?? sectionIndex + 1}` : sectionIndex + 1}
+                              </Text>}
+                            </Pressable>
+                          </SignalTab>
                         </View>
                       );
                     })}
@@ -372,7 +384,7 @@ function MediaPopup() {
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   modal: {
     justifyContent: "center",
   },
@@ -388,10 +400,10 @@ const styles = StyleSheet.create({
   sheet: {
     width: "100%",
     borderRadius: RADIUS.screen,
-    backgroundColor: SKIN_PREVIEW_MATERIAL.surface,
+    backgroundColor: theme.SKIN_PREVIEW_MATERIAL.surface,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -399,7 +411,7 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     width: "100%",
     borderRadius: RADIUS.card,
-    backgroundColor: SKIN_PREVIEW_MATERIAL.frameFallback,
+    backgroundColor: theme.SKIN_PREVIEW_MATERIAL.frameFallback,
     overflow: "hidden",
   },
   mediaFill: {
@@ -407,8 +419,8 @@ const styles = StyleSheet.create({
   },
   mediaError: {
     margin: SPACING.md,
-    color: COLORS.TEXT_PRIMARY,
-    backgroundColor: COLORS.SURFACE,
+    color: theme.COLORS.TEXT_PRIMARY,
+    backgroundColor: theme.COLORS.SURFACE,
     padding: SPACING.sm,
   },
   loadingOverlay: {
@@ -432,7 +444,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     minWidth: 0,
     paddingEnd: SPACING.xxs,
     flex: 1,
@@ -444,7 +456,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   closeButtonPressed: {
     opacity: 0.7,
@@ -457,7 +469,7 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   sectionLabel: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 16,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -481,28 +493,28 @@ const styles = StyleSheet.create({
   },
   // tabButtonActive: nền đen, border đen khi active
   tabButtonActive: {
-    backgroundColor: SKIN_PREVIEW_MATERIAL.activeLevel,
+    backgroundColor: theme.SKIN_PREVIEW_MATERIAL.activeLevel,
   },
   tabButtonPressed: {
     opacity: 0.85,
   },
   // tabButtonLabel: text tab, primary, bold 700
   tabButtonLabel: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontWeight: "700",
   },
   // tabButtonLabelActive: text tab khi active, màu trắng
   tabButtonLabelActive: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
   },
-  levelRail: { backgroundColor: COLORS.SURFACE_MUTED, borderRadius: RADIUS.chip, padding: SPACING.xxs },
-  swatchButton: { width: 56, height: 56, minWidth: 56, borderRadius: RADIUS.md, paddingHorizontal: 0, overflow: "hidden", borderWidth: 1, borderColor: COLORS.BORDER_STRONG },
-  swatchButtonActive: { borderWidth: 2, borderColor: SKIN_PREVIEW_MATERIAL.activeLevel },
+  levelRail: { backgroundColor: theme.COLORS.SURFACE_MUTED, borderRadius: RADIUS.chip, padding: SPACING.xxs },
+  swatchButton: { width: 56, height: 56, minWidth: 56, borderRadius: RADIUS.md, paddingHorizontal: 0, overflow: "hidden", borderWidth: 1, borderColor: theme.COLORS.BORDER_STRONG },
+  swatchButtonActive: { borderWidth: 2, borderColor: theme.SKIN_PREVIEW_MATERIAL.activeLevel },
   swatchImage: { width: "100%", height: "100%" },
   videoToggle: { position: "absolute", bottom: SPACING.sm, right: SPACING.sm, minHeight: 48, minWidth: 100,
     borderRadius: RADIUS.chip, paddingHorizontal: SPACING.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.xs,
-    backgroundColor: COLORS.GLASS_WHITE, borderWidth: 1, borderColor: COLORS.PURE_WHITE, ...SHADOWS.xs },
-  videoToggleLabel: { color: COLORS.TEXT_PRIMARY, fontSize: 14, fontWeight: "700" },
-});
+    backgroundColor: theme.COLORS.GLASS_WHITE, borderWidth: 1, borderColor: theme.COLORS.PURE_WHITE, ...SHADOWS.xs },
+  videoToggleLabel: { color: theme.COLORS.TEXT_PRIMARY, fontSize: 14, fontWeight: "700" },
+})));
 
 export default MediaPopup;

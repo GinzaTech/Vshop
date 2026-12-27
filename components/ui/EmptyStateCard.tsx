@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ====== EmptyStateCard – Thẻ hiển thị trạng thái rỗng (danh sách trống, chưa có dữ liệu) ======
 // Dùng để thông báo cho người dùng biết rằng không có dữ liệu nào được tìm thấy,
 // kèm theo tiêu đề, mô tả phụ và biểu tượng tuỳ chọn.
@@ -11,7 +13,7 @@ import {
   ViewStyle,
 } from "react-native";
 
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { FLAT_CARD_STYLE, LIQUID_GLASS_CARD_STYLE, LiquidGlassDecoration } from "./LiquidGlassSurface";
 
 /**
@@ -52,17 +54,19 @@ export default function EmptyStateCard({
   style,
   variant = "glass",
 }: EmptyStateCardProps) {
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
   return (
     // Chọn container dựa trên prop centered
-    <View style={[centered ? styles.centeredContainer : styles.inlineContainer, style,
-      variant === "flat" && FLAT_CARD_STYLE]}>
+    <View style={[centered ? themedStyles.centeredContainer : themedStyles.inlineContainer, style,
+      variant === "flat" && themedFLAT_CARD_STYLE]}>
       {!centered && variant !== "flat" && <LiquidGlassDecoration radius={RADIUS.screen} />}
       {/* Nếu có icon, render trong iconBadge (hình tròn) */}
-      {icon ? <View style={styles.iconBadge}>{icon}</View> : null}
+      {icon ? <View style={themedStyles.iconBadge}>{icon}</View> : null}
       {/* Tiêu đề chính */}
-      <Text style={styles.title}>{title}</Text>
+      <Text style={themedStyles.title}>{title}</Text>
       {/* Subtitle – chỉ render khi có giá trị */}
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={themedStyles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }
@@ -89,9 +93,9 @@ export default function EmptyStateCard({
  * subtitle:
  *   - MarginTop 8px, căn giữa, màu TEXT_SECONDARY (xám).
  */
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   inlineContainer: {
-    ...LIQUID_GLASS_CARD_STYLE,
+    ...resolveThemeValue(LIQUID_GLASS_CARD_STYLE, theme.mode),
     padding: 24,
     borderRadius: RADIUS.screen,
     borderWidth: 1,
@@ -101,28 +105,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   iconBadge: {
     width: 76,
     height: 76,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     marginBottom: 18,
   },
   title: {
     fontSize: 20,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     textAlign: "center",
   },
   subtitle: {
     marginTop: 8,
     textAlign: "center",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
-});
+})));

@@ -1,8 +1,9 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 import React from "react";
 import { AppState, View, type ViewProps, type LayoutChangeEvent } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useAnimatedScrollHandler, useSharedValue, type ScrollHandlerProcessed } from "react-native-reanimated";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useNativeGlassPreferences } from "~/components/ui/liquid-glass-native-policy";
 import type { MoreGlassRects } from "./more-glass-model";
 import { buildMoreGlassSceneUniforms, composeMoreGlassSceneRects, updateMoreGlassSceneRect, MORE_GLASS_SCENE_CARD_COUNT, type MoreGlassPoint } from "./more-glass-scene-model";
@@ -22,6 +23,7 @@ export type MoreGlassSceneProps = Omit<ViewProps, "children"> & {
   children: (api: MoreGlassSceneApi) => React.ReactNode;
 };
 export function MoreGlassScene({ children, enabled, wallpaperSource = MORE_WHITE_WALLPAPER, onLayout, ...props }: MoreGlassSceneProps) {
+  const designTheme = useDesignSystem();
   const focused = useIsFocused();
   const [foreground, setForeground] = React.useState(AppState.currentState === "active");
   const [size, setSize] = React.useState({ width: 0, height: 0 });
@@ -35,7 +37,7 @@ export function MoreGlassScene({ children, enabled, wallpaperSource = MORE_WHITE
   const active = (enabled ?? focused) && foreground;
   const preference = useNativeGlassPreferences(active);
   const geometry = React.useMemo(() => buildMoreGlassSceneUniforms(size.width, size.height, rects), [size, rects]);
-  const eligible = active && !preference.reduceTransparency && geometry.ready;
+  const eligible = !designTheme.NAV_GLASS_MATERIAL.opaque && active && !preference.reduceTransparency && geometry.ready;
   const key = React.useMemo(() => ({ eligible, size, rects, wallpaperSource }), [eligible, size, rects, wallpaperSource]);
   const committed = React.useRef(key);
   const alive = React.useRef(false);
@@ -67,7 +69,7 @@ export function MoreGlassScene({ children, enabled, wallpaperSource = MORE_WHITE
   const mode = preference.reduceTransparency ? "opaque" : nativeReady ? "gpu" : "fallback";
   return <MoreGlassContext.Provider value={mode}>
     <View {...props} testID={props.testID ?? `more-glass-scene-${mode}`}
-      style={[props.style, { flex: 1, backgroundColor: COLORS.BACKGROUND }]} onLayout={(event) => {
+      style={[props.style, { flex: 1, backgroundColor: designTheme.COLORS.BACKGROUND }]} onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         setSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
         onLayout?.(event);

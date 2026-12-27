@@ -1,3 +1,4 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 // ===== ProfileEquipmentSections.tsx – Các section trang bị của màn Profile =====
 // Gồm: IdentitySection (player card + title + cấp tài khoản) và
 // ExpressionSection (graffiti/flex đã trang bị, fallback spray legacy).
@@ -15,7 +16,7 @@ import {
   type EquippedSpray,
   type IdentityDetails,
 } from "~/components/GalleryProfile";
-import { COLORS } from "~/constants/DesignSystem";
+
 import type { EquippedExpression } from "~/features/profile/profile-loadout";
 import { styles } from "~/features/profile/profile-screen.styles";
 import { expressionStyles } from "~/features/profile/profile-expression.styles";
@@ -61,6 +62,9 @@ export function ProfileExpressionSection({
   | "sprayDetails"
   | "t"
 >) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedExpressionStyles = useThemeValue(expressionStyles);
   const hasExpressionSlots = expressionDetails.length > 0;
   if (!hasExpressionSlots && sprayDetails.length === 0) return null;
 
@@ -100,11 +104,11 @@ export function ProfileExpressionSection({
       ));
 
   return (
-    <View style={styles.section}>
+    <View style={themedStyles.section}>
       <Text
         style={[
-          styles.sectionTitle,
-          { color: COLORS.TEXT_PRIMARY, marginTop: 12 },
+          themedStyles.sectionTitle,
+          { color: designTheme.COLORS.TEXT_PRIMARY, marginTop: 12 },
         ]}
       >
         {t("equip_page.expressions.equipped_title", {
@@ -116,14 +120,14 @@ export function ProfileExpressionSection({
           testID="profile-expression-row"
           horizontal
           contentContainerStyle={[
-            expressionStyles.row,
-            expressionStyles.overflowRow,
+            themedExpressionStyles.row,
+            themedExpressionStyles.overflowRow,
           ]}
         >
           {cells}
         </ScrollView>
       ) : (
-        <View testID="profile-expression-row" style={expressionStyles.row}>
+        <View testID="profile-expression-row" style={themedExpressionStyles.row}>
           {cells}
         </View>
       )}
@@ -147,26 +151,27 @@ function ProfileExpressionCell({
   overflow: boolean;
   onPress: () => void;
 }) {
+  const themedExpressionStyles = useThemeValue(expressionStyles);
   return (
     <ContentCardTouchable
       accessible
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${kind}, ${slot}`}
       onPress={onPress}
-      style={[expressionStyles.card, overflow && expressionStyles.overflowCard]}
+      style={[themedExpressionStyles.card, overflow && themedExpressionStyles.overflowCard]}
     >
       <Image
         accessible={false}
         cacheId={cacheId}
         source={icon ? { uri: icon } : FALLBACK_IMAGE}
-        style={expressionStyles.image}
+        style={themedExpressionStyles.image}
         contentFit="contain"
         cachePolicy="memory-disk"
         priority="normal"
         recyclingKey={icon}
       />
-      <Text style={expressionStyles.kind}>{kind}</Text>
-      <Text style={expressionStyles.slot}>{slot}</Text>
+      <Text style={themedExpressionStyles.kind}>{kind}</Text>
+      <Text style={themedExpressionStyles.slot}>{slot}</Text>
     </ContentCardTouchable>
   );
 }

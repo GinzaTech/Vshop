@@ -1,6 +1,11 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { RADIUS } from "~/constants/DesignSystem";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useState } from "react";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import {
+  ActivityIndicator,
   Linking,
   StyleSheet,
   Text,
@@ -11,7 +16,7 @@ import WebView from "react-native-webview";
 import type { LoginWebViewProps } from "./LoginWebView.types";
 import Loading from "./Loading";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useRiotInteractiveLogin } from "~/hooks/useRiotInteractiveLogin";
 import {
   isAllowedRiotAuthNavigation,
@@ -27,8 +32,11 @@ export default function LoginWebView({
   style,
   expectedAccountId,
 }: LoginWebViewProps) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { height } = useAppWindowDimensions();
+  const [pageLoading, setPageLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [webIssue, setWebIssue] = useState<string | null>(null);
   const {
     authReady,
@@ -42,7 +50,7 @@ export default function LoginWebView({
   if (!authReady || !loginUrl) {
     if (completionIssue) {
       return (
-        <Text accessibilityRole="alert" style={styles.issueText}>
+        <Text accessibilityRole="alert" style={themedStyles.issueText}>
           {t(completionIssue)}
         </Text>
       );
@@ -54,11 +62,15 @@ export default function LoginWebView({
 
   return (
     <View
-      style={[styles.container, { minHeight: resolvedMinHeight }, style]}
+      style={[themedStyles.container, { minHeight: resolvedMinHeight }, style]}
       renderToHardwareTextureAndroid
     >
       <WebView
-        style={styles.webView}
+        key={attempt}
+        style={themedStyles.webView}
+        nestedScrollEnabled
+        keyboardDisplayRequiresUserAction
+        automaticallyAdjustContentInsets={false}
         userAgent="Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Mobile Safari/537.36"
         originWhitelist={[
           "https://*.riotgames.com",
@@ -92,8 +104,8 @@ export default function LoginWebView({
             void completeCallback(state.url);
           }
         }}
-        onLoadStart={() => setWebIssue(null)}
-        onLoadEnd={() => setWebIssue(null)}
+        onLoadStart={() => { setWebIssue(null); setPageLoading(true); }}
+        onLoadEnd={() => setPageLoading(false)}
         onError={(event) => {
           if (isRiotAuthCallbackUrl(event.nativeEvent.url || "")) {
             setWebIssue(null);
@@ -133,7 +145,18 @@ export default function LoginWebView({
           deleteCookieBanner();
         })();`}
       />
-      {renderedIssue ? <Text style={styles.issueText}>{renderedIssue}</Text> : null}
+      {pageLoading && !renderedIssue && !loading ? (
+        <View pointerEvents="none" style={themedStyles.progress}>
+          <ActivityIndicator size="small" color={themedStyles.retryText.color} />
+        </View>
+      ) : null}
+      {renderedIssue ? <View style={themedStyles.errorRow}>
+        <Text accessibilityRole="alert" style={[themedStyles.issueText, { flex: 1 }]}>{renderedIssue}</Text>
+        {webIssue && !loading ? <SignalPress testID="retry-login-page" accessibilityRole="button" style={themedStyles.retry}
+          onPress={() => { setWebIssue(null); setAttempt(value => value + 1); }}>
+          <Text style={themedStyles.retryText}>{t("friends_page.retry")}</Text>
+        </SignalPress> : null}
+      </View> : null}
       {loading ? (
         <View style={StyleSheet.absoluteFill} accessibilityLiveRegion="polite">
           <Loading msg={loading} />
@@ -143,25 +166,29 @@ export default function LoginWebView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flex: 1,
     alignSelf: "stretch",
-    borderRadius: 24,
+    borderRadius: RADIUS.card,
     overflow: "hidden",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   webView: {
     flex: 1,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
   },
+  progress: { position: "absolute", right: 12, top: 12 },
+  errorRow: { flexDirection: "row", alignItems: "center", backgroundColor: theme.COLORS.SURFACE },
+  retry: { minHeight: 48, minWidth: 48, justifyContent: "center", paddingHorizontal: 12 },
+  retryText: { color: theme.COLORS.SIGNAL_TEXT, fontWeight: "700" },
   issueText: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     borderTopWidth: 1,
-    borderTopColor: COLORS.BORDER,
-    backgroundColor: COLORS.SURFACE,
+    borderTopColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE,
   },
-});
+})));

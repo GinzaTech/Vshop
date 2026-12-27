@@ -230,6 +230,17 @@ export async function buildAuthenticatedUser(
   seedUser?: typeof defaultUser,
   idToken = seedUser?.idToken ?? ""
 ) {
+  return (await buildAuthenticatedUserWithOutcomes(accessToken, region, seedUser, idToken)).user;
+}
+
+/** Source outcomes stay outside the persisted user snapshot. A seed fallback
+ * is displayable cached data, not proof that its endpoint just succeeded. */
+export async function buildAuthenticatedUserWithOutcomes(
+  accessToken: string,
+  region: string,
+  seedUser?: typeof defaultUser,
+  idToken = seedUser?.idToken ?? ""
+) {
   const userId = getUserId(accessToken);
   // Lấy entitlements token + region live song song với assets/agents.
   // LƯU Ý: assets/agents là dữ liệu công khai (valorant-api.com) — nếu
@@ -256,9 +267,9 @@ export async function buildAuthenticatedUser(
     liveRegion
   );
   const [shop, progress, balances] = await Promise.all([
-    getShop(accessToken, entitlementsToken, liveRegion, userId).catch(
-      () => null
-    ),
+    getShop(accessToken, entitlementsToken, liveRegion, userId)
+      .then((data) => data ? { data, receivedAt: Date.now() } : null)
+      .catch(() => null),
     getProgress(accessToken, entitlementsToken, liveRegion, userId).catch(
       () => null
     ),
@@ -270,10 +281,10 @@ export async function buildAuthenticatedUser(
   // Parse shop nếu fetch thành công; nếu fail → giữ nguyên shops cũ từ
   // seedUser (hoặc mặc định) để UI vẫn render được từ cache.
   const shops = shop
-    ? await parseShop(shop, seedUser?.shops.bundles)
+    ? await parseShop(shop.data, seedUser?.shops.bundles, shop.receivedAt)
     : seedUser?.shops ?? defaultUser.shops;
 
-  return {
+  const user = {
     ...defaultUser,
     ...seedUser,
     id: userId,
@@ -286,5 +297,9 @@ export async function buildAuthenticatedUser(
     accessToken,
     idToken,
     entitlementsToken,
+  };
+  return {
+    user,
+    refreshed: { shop: shop !== null, progress: progress !== null, balances: balances !== null },
   };
 }

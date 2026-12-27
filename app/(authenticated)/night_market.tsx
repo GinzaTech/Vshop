@@ -1,8 +1,11 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📦 night_market.tsx – Màn hình Chợ đêm (Night Market) Valorant
 // Hiển thị các skin giảm giá đặc biệt trong sự kiện Night Market,
 // kèm đếm ngược thời gian còn lại
 
 import React from "react";
+import { getStorefrontDeadline } from "~/utils/storefront-deadlines";
 import {
   ScrollView,
   StyleSheet,
@@ -18,7 +21,8 @@ import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import Countdown from "~/components/Countdown";
 import NightMarketItem from "~/components/NightMarketItem";
 import { useUserStore } from "~/hooks/useUserStore";
-import { COLORS } from "~/constants/DesignSystem";
+import { useBundleOwnership } from "~/hooks/useBundleOwnership";
+
 import EmptyStateCard from "~/components/ui/EmptyStateCard";
 import AppRefreshControl from "~/components/ui/AppRefreshControl";
 import { useAsyncRefresh } from "~/hooks/useAsyncRefresh";
@@ -36,26 +40,23 @@ import {
  * Gồm header, countdown, danh sách item dạng grid (2-3 cột), và info note
  */
 function NightMarket() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   // Kích thước màn hình để tính số cột và chiều rộng card
   const { width, fontScale = 1 } = useAppWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   // Thông tin user từ store
   const user = useUserStore(({ user }) => user);
+  const { isOwned, reload: reloadOwnership } = useBundleOwnership("skins");
   // refreshShop: pull-to-refresh làm mới night market + balances (force = true)
   const refreshShop = React.useCallback(
-    () => refreshShopAndBalances(true),
-    []
+    async () => { await Promise.all([refreshShopAndBalances(true), reloadOwnership()]); },
+    [reloadOwnership]
   );
   const { refreshing, onRefresh } = useAsyncRefresh(refreshShop);
-  // Timestamp kết thúc Night Market (hiện tại + số giây còn lại)
-  // FIX (L10): useMemo — trước đây tính `Date.now() + remaining` mỗi render nên
-  // bất kỳ re-render nào (wishlist đổi, parent tick) cũng trượt mốc đếm ngược
-  // tiến về phía trước thay vì giảm dần đều.
-  const timestamp = React.useMemo(
-    () => new Date().getTime() + user.shops.remainingSecs.nightMarket * 1000,
-    [user.shops.remainingSecs.nightMarket]
-  );
+  // Receipt-based expiry survives rerenders, retained scenes and persisted caches.
+  const timestamp = getStorefrontDeadline(user.shops.fetchedAt, user.shops.remainingSecs.nightMarket);
   const [viewport, setViewport] = React.useState({ width: 0, height: 0 });
   const [gridPosition, setGridPosition] = React.useState({ width: 0, fontScale: 0, top: 0 });
   const [footer, setFooter] = React.useState({ width: 0, fontScale: 0, height: 0 });
@@ -83,8 +84,8 @@ function NightMarket() {
   return (
     <ScrollView
       onLayout={measureViewport}
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: bottomClearance }]}
+      style={themedStyles.screen}
+      contentContainerStyle={[themedStyles.content, { paddingBottom: bottomClearance }]}
       refreshControl={
         <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
@@ -94,59 +95,59 @@ function NightMarket() {
       {user.shops.nightMarket.length === 0 ? (
         <EmptyStateCard
           centered
-          icon={<AppIcon name="nightMarket" size={36} color={COLORS.TEXT_PRIMARY} decorative />}
+          icon={<AppIcon name="nightMarket" size={36} color={designTheme.COLORS.TEXT_PRIMARY} decorative />}
           title={t("night_market_page.empty_title")}
           subtitle={t("night_market_page.empty_subtitle")}
         />
       ) : (
         <>
       {/* Premium Custom Header: logo + badge + balance + avatar */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>Vshop</Text>
-          <View style={styles.marketBadge}>
+      <View style={themedStyles.headerRow}>
+        <View style={themedStyles.headerLeft}>
+          <Text style={themedStyles.headerTitle}>Vshop</Text>
+          <View style={themedStyles.marketBadge}>
             <View style={{ marginRight: 4 }}>
-              <AppIcon name="nightMarket" size={10} color="#ff4655" decorative />
+              <AppIcon name="nightMarket" size={10} color={designTheme.COLORS.SIGNAL_TEXT} decorative />
             </View>
-            <Text style={styles.marketBadgeText}>{t("night_market_page.badge")}</Text>
+            <Text style={themedStyles.marketBadgeText}>{t("night_market_page.badge")}</Text>
           </View>
         </View>
-        <View style={styles.headerRight}>
-          <View style={styles.headerBalance}>
-            <Text style={styles.headerBalanceText}>{user.balances.vp} {t("vp")}</Text>
+        <View style={themedStyles.headerRight}>
+          <View style={themedStyles.headerBalance}>
+            <Text style={themedStyles.headerBalanceText}>{user.balances.vp} {t("vp")}</Text>
             {/* FIX (L15): bỏ hardcode handle dev, fallback trung tính */}
-            <Text style={styles.headerBalanceSubText}>{user.name || "Player"}</Text>
+            <Text style={themedStyles.headerBalanceSubText}>{user.name || "Player"}</Text>
           </View>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(user.name || "V").slice(0, 1).toUpperCase()}</Text>
+          <View style={themedStyles.avatar}>
+            <Text style={themedStyles.avatarText}>{(user.name || "V").slice(0, 1).toUpperCase()}</Text>
           </View>
         </View>
       </View>
 
       {/* Black Countdown Pill Banner: đếm ngược thời gian */}
-      <View style={styles.countdownContainer}>
-        <View style={styles.countdownPill}>
+      <View style={themedStyles.countdownContainer}>
+        <View style={themedStyles.countdownPill}>
           <View style={{ marginRight: 6 }}>
-            <AppIcon name="clock" size={16} color={COLORS.PURE_WHITE} decorative />
+            <AppIcon name="clock" size={16} color={designTheme.COLORS.PURE_WHITE} decorative />
           </View>
-          <Text style={styles.countdownPillLabel}>{t("night_market_page.ends_in")}</Text>
-          <Countdown timestamp={timestamp} textStyle={{ color: COLORS.PURE_WHITE, fontWeight: "700" }} />
+          <Text style={themedStyles.countdownPillLabel}>{t("night_market_page.ends_in")}</Text>
+          <Countdown timestamp={timestamp} textStyle={{ color: designTheme.COLORS.PURE_WHITE, fontWeight: "700" }} />
         </View>
       </View>
 
       {/* Items List: grid các item Night Market */}
-      <View testID="night-market-grid" onLayout={measureGrid} style={styles.list}>
+      <View testID="night-market-grid" onLayout={measureGrid} style={themedStyles.list}>
         {user.shops.nightMarket.map((item) => (
-          <NightMarketItem item={item} key={item.uuid} width={cardWidth} cardHeight={cardHeight} />
+          <NightMarketItem item={item} key={item.uuid} width={cardWidth} cardHeight={cardHeight} owned={isOwned(item)} />
         ))}
       </View>
 
       {/* Bottom Info Note: thông tin phụ */}
-      <View testID="night-market-info" onLayout={measureFooter} style={styles.infoNoteCard}>
+      <View testID="night-market-info" onLayout={measureFooter} style={themedStyles.infoNoteCard}>
         <View style={{ marginRight: 12 }}>
-          <AppIcon name="info" size={20} color={COLORS.TEXT_SECONDARY} decorative />
+          <AppIcon name="info" size={20} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
         </View>
-        <Text style={styles.infoNoteText}>
+        <Text style={themedStyles.infoNoteText}>
           {t("night_market_page.info_note")}
         </Text>
       </View>
@@ -159,11 +160,11 @@ function NightMarket() {
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – Định nghĩa styles cho màn hình Night Market
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // screen – Container chính full màn hình
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   // content – Padding cho ScrollView
   content: {
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 32,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     letterSpacing: -0.5,
   },
   // marketBadge – Badge "NIGHT MARKET" màu đỏ nhạt
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   marketBadgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#ff4655",
+    color: theme.COLORS.SIGNAL_TEXT,
     letterSpacing: 1,
   },
   // headerRight – Bên phải header (balance + avatar)
@@ -221,12 +222,12 @@ const styles = StyleSheet.create({
   headerBalanceText: {
     fontSize: 15,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // headerBalanceSubText – Tên người dùng
   headerBalanceSubText: {
     fontSize: 11,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginTop: 1,
   },
   // avatar – Vòng tròn avatar người dùng
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 14,
     fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
   },
   // countdownContainer – Container cho pill countdown
   countdownContainer: {
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   countdownPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -274,10 +275,10 @@ const styles = StyleSheet.create({
   // infoNoteCard – Card thông tin phụ cuối trang
   infoNoteCard: {
     flexDirection: "row",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     padding: 12,
     borderRadius: 16,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     borderWidth: 1,
     alignItems: "flex-start",
   },
@@ -285,9 +286,9 @@ const styles = StyleSheet.create({
   infoNoteText: {
     flex: 1,
     fontSize: 12,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     lineHeight: 16,
   },
-});
+})));
 
 export default NightMarket;

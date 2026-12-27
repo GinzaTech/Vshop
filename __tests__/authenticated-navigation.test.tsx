@@ -8,7 +8,7 @@ import {
   getPrimaryTabNavigatorPolicy,
   PRIMARY_TAB_REDUCED_MOTION_OPTIONS,
 } from "~/utils/primary-tab-motion";
-import { COLORS, GLASS_MATERIAL, GLASS_TAB_BAR, NAV_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { COLORS, GLASS_TAB_BAR, NAV_GLASS_MATERIAL } from "~/constants/DesignSystem";
 import { useSystemChromeStore } from "~/hooks/useSystemChromeStore";
 import { withSpring, withTiming } from "react-native-reanimated";
 import { runOnUISync } from "react-native-worklets";
@@ -20,10 +20,11 @@ import { NavigationBarBackdrop } from "~/features/navigation/NavigationBarBackdr
 import PressFeedback from "~/components/ui/PressFeedback";
 import { LiquidNavigationShell, type LiquidNavigationShellProps } from "~/features/navigation/LiquidNavigationShell";
 import type { PrimaryRouteName } from "~/features/navigation/navigation-model";
+import { withoutNightMarketHistory } from "~/features/navigation/navigation-model";
 import { useLiquidLens } from "~/features/navigation/useLiquidLens";
 
 let mockReduceMotion = false;
-let mockNightMarket: object[] = [];
+let mockNightMarket: object[] = [{}];
 let mockSceneFocused = true;
 let mockDeferredUi = false;
 const mockUiWorklets: (() => void)[] = [];
@@ -35,6 +36,7 @@ let latestTabsProps: Record<string, unknown> | null = null;
 const mockMorphSet = jest.fn();
 const mockMorphUnmount = jest.fn();
 const mockHaptic = jest.fn(() => Promise.resolve());
+jest.mock("~/components/ui/MatrixWave", () => ({ MatrixWave: "MatrixWave" }));
 jest.mock("expo-haptics", () => ({ selectionAsync: () => mockHaptic() }));
 jest.mock("expo-blur", () => {
   const ReactModule = require("react") as typeof React;
@@ -198,7 +200,7 @@ describe("FloatingTabBar", () => {
     jest.clearAllMocks();
     useSystemChromeStore.getState().setPrimaryNavigationAccessibilityHidden(false);
     mockReduceMotion = false;
-    mockNightMarket = [];
+    mockNightMarket = [{}];
     mockSceneFocused = true;
     mockMediaPopupOpen = false;
     mockViewportWidth = 360;
@@ -405,15 +407,15 @@ describe("FloatingTabBar", () => {
     expect(whiteStrokes).toHaveLength(0);
   });
 
-  it("uses the opaque white fallback with dark readable text until a page target is ready", () => {
+  it("uses the Signal surface with readable text before a page target is ready", () => {
     const { renderer } = renderTabBar();
     expect(renderer.root.findAllByType(BlurView)).toHaveLength(0);
     const veil = renderer.root.findByProps({ testID: "primary-tab-glass-veil" });
-    expect(StyleSheet.flatten(veil.props.style).backgroundColor).toBe(COLORS.PURE_WHITE);
-    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: "primary-tab-capsule" }).props.style).backgroundColor).toBe(COLORS.PURE_WHITE);
+    expect(StyleSheet.flatten(veil.props.style).backgroundColor).toBe(COLORS.SURFACE);
+    expect(StyleSheet.flatten(renderer.root.findByProps({ testID: "primary-tab-capsule" }).props.style).backgroundColor).toBe(COLORS.SURFACE);
     const labels = renderer.root.findByProps({ testID: "primary-tab-base-row" }).findAllByType(Text);
     expect(labels).toHaveLength(5);
-    labels.forEach(label => expect(StyleSheet.flatten(label.props.style).color).toBe(COLORS.TEXT_PRIMARY));
+    labels.forEach(label => expect(StyleSheet.flatten(label.props.style).color).toBe(NAV_GLASS_MATERIAL.text));
   });
 
   it("keeps the active glyph mounted through morph then settles its native shape", () => {
@@ -638,6 +640,34 @@ describe("FloatingTabBar", () => {
     expect(navigation.navigate).toHaveBeenCalledWith(route);
   });
 
+  it("restarts the native matrix on repeated presses and clears the overlay", () => {
+    jest.useFakeTimers();
+    try {
+      const { renderer, navigation } = renderTabBar();
+      const overlay = () => renderer.root.findByProps({ testID: "tab-dot-scope" });
+      act(() => getTab(renderer, "shop").props.onPress());
+      const first = overlay();
+      expect(first.props.pointerEvents).toBe("none");
+      act(() => jest.advanceTimersByTime(200));
+      act(() => getTab(renderer, "shop").props.onPress());
+      expect(overlay()).not.toBe(first);
+      expect(navigation.emit).toHaveBeenCalledTimes(2);
+      expect(navigation.navigate).toHaveBeenCalledTimes(1);
+      act(() => jest.advanceTimersByTime(600));
+      expect(renderer.root.findAllByProps({ testID: "tab-dot-scope" })).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keeps navigation without the matrix when reduced motion is on", () => {
+    mockReduceMotion = true;
+    const { renderer, navigation } = renderTabBar();
+    act(() => getTab(renderer, "shop").props.onPress());
+    expect(navigation.navigate).toHaveBeenCalledWith("shop");
+    expect(renderer.root.findAllByProps({ testID: "tab-dot-scope" })).toHaveLength(0);
+  });
+
   it("coalesces duplicate presses but accepts another destination immediately", () => {
     const { navigation, renderer } = renderTabBar();
     const shopButton = getTab(renderer, "shop");
@@ -716,6 +746,39 @@ describe("FloatingTabBar", () => {
       act(() => { mockRnCallbacks.splice(0).forEach((callback) => callback()); });
       expect(navigation.navigate.mock.calls).toEqual([["bundles"]]);
       expect(renderer.root.findByProps({ testID: "primary-tab-active-icon" }).props.name).toBe("navStore");
+    });
+
+    it("retires queued and stale Night Market presses when offers disappear", () => {
+      const { navigation, renderer } = renderTabBar();
+      const oldPress = getTab(renderer, "night_market").props.onPress;
+      mockDeferredUi = true;
+      act(() => oldPress());
+      act(() => { mockUiWorklets.splice(0).forEach((callback) => callback()); });
+      expect(navigation.navigate).not.toHaveBeenCalled();
+      mockNightMarket = [];
+      act(() => renderer.update(<FloatingTabBar state={{ index: 2, routes }} descriptors={descriptors} navigation={navigation} />));
+      act(() => { mockRnCallbacks.splice(0).forEach((callback) => callback()); });
+      act(() => oldPress());
+      act(() => { mockUiWorklets.splice(0).forEach((callback) => callback()); });
+      act(() => { mockRnCallbacks.splice(0).forEach((callback) => callback()); });
+      expect(navigation.navigate).not.toHaveBeenCalled();
+      expect(getTab(renderer, "profile").props.accessibilityState.selected).toBe(true);
+    });
+
+    it("does not strand a pending More intent when the slot count changes", () => {
+      const { navigation, renderer } = renderTabBar();
+      mockDeferredUi = true;
+      act(() => getTab(renderer, "settings").props.onPress());
+      mockNightMarket = [];
+      act(() => renderer.update(<FloatingTabBar state={{ index: 2, routes }} descriptors={descriptors} navigation={navigation} />));
+      act(() => { mockUiWorklets.splice(0).forEach((callback) => callback()); });
+      act(() => { mockRnCallbacks.splice(0).forEach((callback) => callback()); });
+      expect(getTab(renderer, "profile").props.accessibilityState.selected).toBe(true);
+      expect(navigation.navigate).not.toHaveBeenCalled();
+      act(() => getTab(renderer, "settings").props.onPress());
+      act(() => { mockUiWorklets.splice(0).forEach((callback) => callback()); });
+      act(() => { mockRnCallbacks.splice(0).forEach((callback) => callback()); });
+      expect(navigation.navigate).toHaveBeenCalledWith("settings");
     });
 
     it("does not queue a UI kickoff or navigation when the press is prevented", () => {
@@ -1074,12 +1137,65 @@ describe("FloatingTabBar", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("shop");
   });
 
-  it("keeps five stable tabs even when Night Market is empty", () => {
+  it("hides an empty Night Market and restores its slot when offers arrive", () => {
+    mockNightMarket = [];
     const { navigation, renderer } = renderTabBar();
+    expect(renderer.root.findAllByProps({ testID: "primary-tab-night_market" })).toHaveLength(0);
+    expect(new Set(renderer.root.findAll((node) => node.props.accessibilityRole === "tab").map((node) => node.props.testID)).size).toBe(4);
+    act(() => getTab(renderer, "settings").props.onPress());
+    expect(navigation.navigate).toHaveBeenCalledWith("settings");
+    const indicator = () => StyleSheet.flatten(renderer.root.findByProps({ testID: "primary-tab-indicator" }).props.style);
+    expect(indicator().transform[0].translateX).toBeCloseTo((332 - GLASS_TAB_BAR.insetHorizontal * 2) / 4 * 3.5 - indicator().width / 2);
+    mockNightMarket = [{}];
+    act(() => renderer.update(<FloatingTabBar state={{ index: 4, routes }} descriptors={descriptors} navigation={navigation} />));
     expect(new Set(renderer.root.findAll((node) => node.props.accessibilityRole === "tab").map((node) => node.props.testID)).size).toBe(5);
     act(() => getTab(renderer, "night_market").props.onPress());
     expect(navigation.navigate).toHaveBeenCalledWith("night_market");
     expect(getTab(renderer, "settings").props.delayLongPress).toBe(500);
+  });
+
+  it("returns an active Night Market to Store when its offers disappear", () => {
+    const { navigation, renderer } = renderTabBar();
+    act(() => renderer.update(<FloatingTabBar state={{ index: 3, routes }} descriptors={descriptors} navigation={navigation} />));
+    mockNightMarket = [];
+    act(() => renderer.update(<FloatingTabBar state={{ index: 3, routes }} descriptors={descriptors} navigation={navigation} />));
+    expect(navigation.navigate).toHaveBeenCalledWith("shop");
+    expect(getTab(renderer, "shop").props.accessibilityState.selected).toBe(true);
+    expect(renderer.root.findAllByProps({ testID: "primary-tab-night_market" })).toHaveLength(0);
+  });
+
+  it("prunes an unavailable Night Market from real TabRouter history so Back does not loop", () => {
+    const { TabRouter, CommonActions } = jest.requireActual<typeof import("expo-router/react-navigation")>("expo-router/build/react-navigation/routers");
+    const router = TabRouter({ initialRouteName: "profile", backBehavior: "history" });
+    const options = { routeNames: routes.map((route) => route.name), routeParamList: {}, routeGetIdList: {} };
+    let state = router.getInitialState(options);
+    const apply = (action: Parameters<typeof router.getStateForAction>[1]) => {
+      const next = router.getStateForAction(state, action, options);
+      if (!next || next.stale !== false) throw new Error("Expected a complete TabRouter state");
+      state = next;
+    };
+    for (const name of ["bundles", "profile", "night_market"]) apply(CommonActions.navigate(name));
+    const originalKeys = state.routes.map((route) => route.key);
+    mockNightMarket = [];
+    const navigation = { emit: jest.fn(() => ({ defaultPrevented: false })), navigate: jest.fn(), reset: jest.fn() };
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => { renderer = TestRenderer.create(<FloatingTabBar state={state} descriptors={{}} navigation={navigation} />); });
+    renderers.push(renderer);
+    expect(navigation.reset).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    apply(CommonActions.reset(navigation.reset.mock.calls[0][0]));
+    expect(state.routes[state.index].name).toBe("shop");
+    expect(state.routes.map((route) => route.key)).toEqual(originalKeys);
+    apply(CommonActions.goBack());
+    expect(state.routes[state.index].name).toBe("profile");
+    apply(CommonActions.goBack());
+    expect(state.routes[state.index].name).toBe("bundles");
+    expect(withoutNightMarketHistory(state)).toBeNull();
+    apply(CommonActions.navigate("night_market"));
+    apply(CommonActions.navigate("settings"));
+    const pruned = withoutNightMarketHistory(state)!;
+    expect(pruned.index).toBe(state.index);
+    expect(pruned.history.some((entry) => entry.key === state.routes.find((route) => route.name === "night_market")!.key)).toBe(false);
   });
 
   it("collapses on a 500ms Settings hold, preserves the glyph, and never navigates on release", () => {
@@ -1186,22 +1302,19 @@ describe("FloatingTabBar", () => {
     expect(mockHaptic).toHaveBeenCalledTimes(Platform.OS === "web" ? 0 : 1);
   });
 
-  it("keeps white glass on the committed page target through rapid retarget", () => {
+  it("keeps the opaque Signal surface and stable glyph through rapid retarget", () => {
     Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
     const blurTarget = { current: {} as View };
     const { navigation, renderer } = renderTabBar({ blurTarget });
     const capsule = renderer.root.findAllByProps({ testID: "primary-tab-capsule" }).at(-1)!;
     expect(capsule.children.indexOf(capsule.findByType(NavigationBarBackdrop))).toBe(0);
-    expect(renderer.root.findAllByType(BlurView)).toHaveLength(1);
-    const blur = renderer.root.findByType(BlurView);
-    expect(blur.props.blurTarget).toBe(blurTarget);
-    expect(blur.props.tint).toBe("systemUltraThinMaterialLight");
-    expect(StyleSheet.flatten(capsule.props.style)).toMatchObject({ overflow: "hidden", backgroundColor: GLASS_MATERIAL.clear });
+    expect(renderer.root.findAllByType(BlurView)).toHaveLength(0);
+    expect(StyleSheet.flatten(capsule.props.style)).toMatchObject({ overflow: "hidden", backgroundColor: NAV_GLASS_MATERIAL.fallback });
     const expectDarkLabels = () => {
       for (const rowId of ["primary-tab-base-row", "primary-tab-magnified-row"]) {
         const labels = renderer.root.findByProps({ testID: rowId }).findAllByType(Text);
         expect(labels).toHaveLength(5);
-        labels.forEach(label => expect(StyleSheet.flatten(label.props.style).color).toBe(COLORS.TEXT_PRIMARY));
+        labels.forEach(label => expect(StyleSheet.flatten(label.props.style).color).toBe(rowId === "primary-tab-base-row" ? NAV_GLASS_MATERIAL.text : NAV_GLASS_MATERIAL.selectedText));
       }
     };
     expectDarkLabels();
@@ -1210,11 +1323,8 @@ describe("FloatingTabBar", () => {
       getTab(renderer, "shop").props.onPress();
       getTab(renderer, "settings").props.onPress();
     });
-    expect(renderer.root.findAllByType(BlurView)).toHaveLength(1);
-    expect(renderer.root.findByType(BlurView)).toBe(blur);
-    expect(blur.props.blurTarget).toBe(blurTarget);
-    expect(blur.props.tint).toBe("systemUltraThinMaterialLight");
-    expect(StyleSheet.flatten(capsule.props.style).backgroundColor).toBe(GLASS_MATERIAL.clear);
+    expect(renderer.root.findAllByType(BlurView)).toHaveLength(0);
+    expect(StyleSheet.flatten(capsule.props.style).backgroundColor).toBe(NAV_GLASS_MATERIAL.fallback);
     expectDarkLabels();
     expect(renderer.root.findAllByType(AppIcon).find((icon) => icon.props.testID === "primary-tab-active-icon") === glyph).toBe(true);
     expect(glyph?.props.name).toBe("navMore");

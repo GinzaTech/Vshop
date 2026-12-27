@@ -1,3 +1,4 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
 import React from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "~/hooks/useAppTranslation";
@@ -14,13 +15,14 @@ type Props = {
 };
 
 export default function PartyTeamPanel({ members, disabled, busy, onReady }: Props) {
+  const themedS = useThemeValue(s);
   const { t } = useTranslation();
-  return <GlassCard testID="party-team-panel" variant="flat" style={s.card} contentStyle={s.teamContent}>
-    <Text style={s.teamHeading} accessibilityRole="header">{t("party_page.members", { defaultValue: "Members" })}</Text>
+  return <GlassCard testID="party-team-panel" variant="flat" style={themedS.card} contentStyle={themedS.teamContent}>
+    <Text style={themedS.teamHeading} accessibilityRole="header">{t("party_page.members", { defaultValue: "Members" })}</Text>
     {members.length === 0
-      ? <Text style={s.teamEmpty}>{t("party_page.members_unavailable", { defaultValue: "Members unavailable" })}</Text>
+      ? <Text style={themedS.teamEmpty}>{t("party_page.members_unavailable", { defaultValue: "Members unavailable" })}</Text>
       : members.map((member, index) => <React.Fragment key={member.id}>
-        {index > 0 && <View style={s.divider} />}
+        {index > 0 && <View style={themedS.divider} />}
         <PartyMemberCard member={member} disabled={disabled} busy={busy} onReady={onReady} />
       </React.Fragment>)}
   </GlassCard>;

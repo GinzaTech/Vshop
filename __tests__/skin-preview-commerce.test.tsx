@@ -4,6 +4,7 @@ import TestRenderer, { act } from "react-test-renderer";
 import BundleItem from "~/components/BundleItem";
 import NightMarketCard from "~/components/NightMarketItem";
 import SkinShowcaseCard from "~/components/SkinShowcaseCard";
+import ShopItem from "~/components/ShopItem";
 import { CachedImage } from "~/components/CachedImage";
 import { MORE_GLASS_MATERIAL, SPACING } from "~/constants/DesignSystem";
 import { buildSkinPreviewMedia } from "~/utils/skin-preview";
@@ -11,6 +12,7 @@ import type { MediaPopupEntry } from "~/components/popups/MediaPopup";
 
 const mockPreview = jest.fn<void, [MediaPopupEntry[], string]>();
 const mockToggle = jest.fn();
+let mockSaved: string[] = [];
 
 jest.mock("react-native", () => {
   const actual = jest.requireActual("react-native");
@@ -40,7 +42,7 @@ jest.mock("~/components/popups/MediaPopup", () => ({
 }));
 jest.mock("~/hooks/useWishlistStore", () => ({
   useWishlistStore: <T,>(selector: (state: { skinIds: string[]; toggleSkin: typeof mockToggle }) => T) =>
-    selector({ skinIds: [], toggleSkin: mockToggle }),
+    selector({ skinIds: mockSaved, toggleSkin: mockToggle }),
 }));
 jest.mock("~/hooks/useFeatureStore", () => ({
   useFeatureStore: <T,>(selector: (state: { screenshotModeEnabled: boolean }) => T) =>
@@ -90,10 +92,51 @@ function mountSource(source: "store" | "night" | "bundle", item = skin) {
   return render(<BundleItem item={item} width={84} owned />);
 }
 
-beforeEach(() => { jest.useFakeTimers(); mockPreview.mockClear(); mockToggle.mockClear(); });
+beforeEach(() => { jest.useFakeTimers(); mockPreview.mockClear(); mockToggle.mockClear(); mockSaved = []; });
 afterEach(() => {
   act(() => renderers.splice(0).forEach((renderer) => renderer.unmount()));
   jest.useRealTimers();
+});
+
+it("exposes a named wishlist action and current saved state without opening the preview", () => {
+  const renderer = render(<SkinShowcaseCard item={skin} />);
+  const target = () => buttons(renderer.root)[0];
+  expect(target().props.accessibilityActions).toEqual([{ name: "toggleWishlist", label: "wishlist.add" }]);
+  expect(target().props.accessibilityState).toMatchObject({ selected: false });
+  expect(target().props.accessibilityLabel).toContain("1775");
+  act(() => {
+    target().props.onPress(); // A queued pointer preview must not survive the accessibility action.
+    target().props.onAccessibilityAction({ nativeEvent: { actionName: "toggleWishlist" } });
+    jest.advanceTimersByTime(220);
+  });
+  expect(mockToggle).toHaveBeenCalledWith("commerce-level");
+  expect(mockPreview).not.toHaveBeenCalled();
+  mockSaved = ["commerce-level"];
+  act(() => renderer.update(<SkinShowcaseCard item={{ ...skin }} />));
+  expect(target().props.accessibilityState).toMatchObject({ selected: true });
+  expect(target().props.accessibilityActions).toEqual([{ name: "toggleWishlist", label: "wishlist.remove" }]);
+});
+
+it.each(["store", "night"] as const)("%s fades purchased artwork without changing prices or blocking preview", (source) => {
+  const element = (owned: boolean) => source === "store"
+    ? <ShopItem item={skin} owned={owned} />
+    : <NightMarketCard item={{ ...skin, discountedPrice: 1000, discountPercent: 35 }} width={180} owned={owned} />;
+  const renderer = render(element(false));
+  const originalText = texts(renderer.root);
+  expect(renderer.root.findAllByProps({ testID: "owned-item-overlay" })).toHaveLength(0);
+  act(() => renderer.update(element(true)));
+  expect(buttons(renderer.root)[0].props.accessibilityLabel).toContain("bundles_page.purchased");
+  for (const id of ["owned-item-overlay", "owned-item-check"]) {
+    const node = renderer.root.findAllByType(View).find((view) => view.props.testID === id);
+    expect(node?.props).toMatchObject({ pointerEvents: "none", accessibilityElementsHidden: true });
+  }
+  expect(texts(renderer.root)).toEqual(originalText);
+  act(() => buttons(renderer.root)[0].props.onPress());
+  act(() => jest.advanceTimersByTime(220));
+  expect(mockPreview).toHaveBeenCalledWith(buildSkinPreviewMedia(skin), skin.displayName);
+  act(() => renderer.update(element(false)));
+  expect(renderer.root.findAllByProps({ testID: "owned-item-overlay" })).toHaveLength(0);
+  expect(buttons(renderer.root)[0].props.accessibilityLabel).not.toContain("bundles_page.purchased");
 });
 
 it.each(["store", "night", "bundle"] as const)("%s hands off real still/video/swatch/tier metadata with the unchanged two-argument API", (source) => {

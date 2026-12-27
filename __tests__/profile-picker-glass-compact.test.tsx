@@ -224,3 +224,6 @@ describe("Profile picker original surfaces and compact native content", () => {
     expect(equip).toHaveBeenCalledWith(weapon, { ...skin, chromaId: "blue", chromaName: "Blue variant", image: skin.image, selected: false });
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

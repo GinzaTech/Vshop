@@ -90,16 +90,18 @@ export const CONTENT_TIER_VISUALS: Record<string, ContentTierVisual> = {
  * @returns ContentTierVisual - Bảng màu tương ứng
  */
 export const getContentTierVisual = (
-  contentTierUuid?: string,
+  contentTierUuid?: string | null,
   contentTierName?: string
 ) => {
-  if (contentTierUuid && CONTENT_TIER_VISUALS[contentTierUuid]) {
-    return CONTENT_TIER_VISUALS[contentTierUuid];
+  const id = typeof contentTierUuid === "string" ? contentTierUuid.trim().toLowerCase() : "";
+  if (Object.prototype.hasOwnProperty.call(CONTENT_TIER_VISUALS, id)) {
+    return CONTENT_TIER_VISUALS[id];
   }
 
-  if (contentTierName) {
+  if (typeof contentTierName === "string") {
+    const name = contentTierName.trim().toLowerCase().replace(/\s+edition$/, "");
     const matchedTier = Object.values(CONTENT_TIER_VISUALS).find(
-      (tier) => tier.label.toLowerCase() === contentTierName.toLowerCase()
+      (tier) => tier.label.toLowerCase() === name
     );
 
     if (matchedTier) {

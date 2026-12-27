@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import React from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
 import { MatchCard } from "~/components/matches/MatchCard";
 import { MATCH_COLORS } from "~/constants/MatchTheme";
@@ -66,6 +66,38 @@ describe("match result card", () => {
       }
       act(() => button.props.onPress());
       expect(open).toHaveBeenCalledWith("match");
+    } finally { act(() => renderer.unmount()); }
+  });
+
+  it.each([
+    [undefined, null], [0, "0 RR"], [18, "+18 RR"], [-16, "-16 RR"],
+  ] as const)("shows RR %s only when provided and keeps one copy of each metric", (rrChange, rrLabel) => {
+    let renderer!: TestRenderer.ReactTestRenderer;
+    const match = { ...makeMatch("win"), kills: 21, deaths: 12, assists: 4, rrChange };
+    act(() => { renderer = TestRenderer.create(<MatchCard match={match} locale="vi" onPress={jest.fn()} />); });
+    try {
+      const texts = renderer.root.findAllByType(Text).map(node => React.Children.toArray(node.props.children).join(""));
+      for (const label of ["kd", "acs", "kda", "adr", "hs"]) {
+        expect(texts.filter(text => text === `match_ui.metrics.${label}`)).toHaveLength(1);
+      }
+      expect(texts).not.toContain("match_ui.metrics.trs");
+      expect(texts).toContain("#1");
+      expect(texts).toContain("Agent · session_labels.queue.competitive");
+      expect(texts.filter(text => text.endsWith(" RR"))).toEqual(rrLabel ? [rrLabel] : []);
+      const button = renderer.root.findAll(node => node.props.accessibilityRole === "button")[0];
+      expect(button.props.accessibilityLabel).toContain("match_ui.metrics.kda");
+      expect(button.props.accessibilityLabel).toContain("Agent");
+      expect(button.props.accessibilityLabel).not.toMatch(/kills|deaths|assists/);
+    } finally { act(() => renderer.unmount()); }
+  });
+
+  it("keeps a reported zero TRS instead of treating it as unavailable", () => {
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => { renderer = TestRenderer.create(<MatchCard match={{ ...makeMatch("draw"), trs: 0 }} locale="en" onPress={jest.fn()} />); });
+    try {
+      const texts = renderer.root.findAllByType(Text).map(node => node.props.children);
+      expect(texts).toContain("match_ui.metrics.trs");
+      expect(texts).toContain("0");
     } finally { act(() => renderer.unmount()); }
   });
 

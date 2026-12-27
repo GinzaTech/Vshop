@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ====== PageIntro – Phần giới thiệu đầu trang (tiêu đề + mô tả + tuỳ chọn) ======
 // Thường dùng ở đầu mỗi màn hình / section để hiển thị tiêu đề chính,
 // mô tả phụ và một thành phần phụ (nút hành động, icon, v.v.) bên phải.
@@ -11,7 +13,7 @@ import {
   ViewStyle,
 } from "react-native";
 
-import { COLORS } from "~/constants/DesignSystem";
+
 
 /**
  * Định nghĩa props cho PageIntro.
@@ -47,14 +49,15 @@ export default function PageIntro({
   style,
   contentStyle,
 }: PageIntroProps) {
+  const themedStyles = useThemeValue(styles);
   return (
     // Container chính: dạng hàng ngang, căn giữa, space-between
-    <View style={[styles.container, style]}>
+    <View style={[themedStyles.container, style]}>
       {/* Vùng bên trái: title + subtitle */}
-      <View style={[styles.content, contentStyle]}>
-        <Text style={styles.title}>{title}</Text>
+      <View style={[themedStyles.content, contentStyle]}>
+        <Text accessibilityRole="header" style={themedStyles.title}>{title}</Text>
         {/* Chỉ render subtitle khi có giá trị */}
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        {subtitle ? <Text style={themedStyles.subtitle}>{subtitle}</Text> : null}
       </View>
       {/* Vùng bên phải: accessory (nút, icon, v.v.) */}
       {accessory}
@@ -81,25 +84,31 @@ export default function PageIntro({
  *   - marginTop 6px, fontSize 15px, lineHeight 22, màu TEXT_SECONDARY
  *   - Văn bản nhỏ hơn, màu xám nhạt hơn
  */
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.COLORS.BORDER,
   },
   content: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     fontSize: 28,
+    fontFamily: "SignalDisplay",
+    letterSpacing: -0.5,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 15,
     lineHeight: 22,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
-});
+})));

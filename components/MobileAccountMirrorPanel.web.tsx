@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useEffect, useMemo } from "react";
 import { useRouter } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
@@ -6,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useMobileAccountMirror } from "~/hooks/useMobileAccountMirror";
 import { getPentestCompanionClient } from "~/services/pentest-companion/client.web";
 import { createTransferredSessionDependencies } from "~/services/accounts/transferred-session.runtime";
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
+import { RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
 
 type Props = Readonly<{ mode: "import" | "accounts" }>;
 
@@ -31,6 +33,7 @@ const mirrorErrorKey = (errorCode: string | null) =>
   (errorCode && MIRROR_ERROR_KEYS[errorCode]) || "mobile_mirror.error";
 
 export default function MobileAccountMirrorPanel({ mode }: Props) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const runtime = useMemo(() => {
     try {
@@ -44,8 +47,8 @@ export default function MobileAccountMirrorPanel({ mode }: Props) {
   }, []);
   if (!runtime) {
     return (
-      <View style={styles.panel}>
-        <Text accessibilityRole="alert" style={styles.error}>
+      <View style={themedStyles.panel}>
+        <Text accessibilityRole="alert" style={themedStyles.error}>
           {t("mobile_mirror.unavailable")}
         </Text>
       </View>
@@ -62,6 +65,7 @@ function ConnectedMobileAccountMirrorPanel({
   client: ReturnType<typeof getPentestCompanionClient>;
   dependencies: ReturnType<typeof createTransferredSessionDependencies>;
 }>) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const router = useRouter();
   const mirror = useMobileAccountMirror({ client, dependencies });
@@ -79,16 +83,16 @@ function ConnectedMobileAccountMirrorPanel({
   if (mode === "accounts") {
     if (!mirror.manifest) return null;
     return (
-      <View style={styles.panel} testID="mobile-mirror-accounts">
-        <View style={styles.headingRow}>
-          <Text accessibilityRole="header" style={styles.title}>
+      <View style={themedStyles.panel} testID="mobile-mirror-accounts">
+        <View style={themedStyles.headingRow}>
+          <Text accessibilityRole="header" style={themedStyles.title}>
             {t("mobile_mirror.accounts_title")}
           </Text>
-          <Text style={styles.badge}>
+          <Text style={themedStyles.badge}>
             {t("mobile_mirror.account_count", { count: mirror.manifest.accounts.length })}
           </Text>
         </View>
-        <Text style={styles.description}>{t("mobile_mirror.accounts_description")}</Text>
+        <Text style={themedStyles.description}>{t("mobile_mirror.accounts_description")}</Text>
         {mirror.manifest.accounts.map((account) => {
           const selected = account.handle === mirror.activeHandle;
           const disabled = selected || mirror.status === "activating" ||
@@ -105,25 +109,25 @@ function ConnectedMobileAccountMirrorPanel({
               disabled={disabled}
               key={account.handle}
               onPress={() => { void mirror.activate(account.handle).catch(() => undefined); }}
-              style={[styles.accountRow, selected && styles.accountSelected]}
+              style={[themedStyles.accountRow, selected && themedStyles.accountSelected]}
               testID={`mobile-mirror-account-${account.handle}`}
             >
-              <View style={styles.accountCopy}>
-                <Text style={styles.accountName}>{account.name}#{account.tagLine}</Text>
-                <Text style={styles.accountMeta}>
+              <View style={themedStyles.accountCopy}>
+                <Text style={themedStyles.accountName}>{account.name}#{account.tagLine}</Text>
+                <Text style={themedStyles.accountMeta}>
                   {account.region.toUpperCase()} · {account.tokenStatus === "ready"
                     ? t("mobile_mirror.ready")
                     : t("mobile_mirror.needs_reauth")}
                 </Text>
               </View>
-              <Text style={styles.accountState}>
+              <Text style={themedStyles.accountState}>
                 {selected ? t("mobile_mirror.current") : t("mobile_mirror.switch")}
               </Text>
             </Pressable>
           );
         })}
         {mirror.status === "error" ? (
-          <Text accessibilityRole="alert" style={styles.error}>
+          <Text accessibilityRole="alert" style={themedStyles.error}>
             {t(mirrorErrorKey(mirror.errorCode))}
           </Text>
         ) : null}
@@ -141,43 +145,43 @@ function ConnectedMobileAccountMirrorPanel({
   };
 
   return (
-    <View style={styles.panel} testID="mobile-mirror-import">
-      <Text style={styles.eyebrow}>{t("mobile_mirror.eyebrow")}</Text>
-      <Text style={styles.title}>{t("mobile_mirror.title")}</Text>
-      <Text style={styles.description}>{t("mobile_mirror.description")}</Text>
+    <View style={themedStyles.panel} testID="mobile-mirror-import">
+      <Text style={themedStyles.eyebrow}>{t("mobile_mirror.eyebrow")}</Text>
+      <Text style={themedStyles.title}>{t("mobile_mirror.title")}</Text>
+      <Text style={themedStyles.description}>{t("mobile_mirror.description")}</Text>
       {mirror.status === "waiting_for_phone" ? (
-        <Text accessibilityLiveRegion="polite" style={styles.status}>
+        <Text accessibilityLiveRegion="polite" style={themedStyles.status}>
           {t("mobile_mirror.waiting")}
         </Text>
       ) : busy ? (
-        <Text accessibilityLiveRegion="polite" style={styles.status}>
+        <Text accessibilityLiveRegion="polite" style={themedStyles.status}>
           {t("mobile_mirror.working")}
         </Text>
       ) : null}
       {mirror.status === "error" ? (
-        <Text accessibilityRole="alert" style={styles.error}>
+        <Text accessibilityRole="alert" style={themedStyles.error}>
           {t(mirrorErrorKey(mirror.errorCode))}
         </Text>
       ) : null}
-      <View style={styles.actions}>
+      <View style={themedStyles.actions}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: busy, busy }}
           disabled={busy}
           onPress={() => { void start(); }}
-          style={[styles.primaryButton, busy && styles.disabled]}
+          style={[themedStyles.primaryButton, busy && themedStyles.disabled]}
           testID="mobile-mirror-start"
         >
-          <Text style={styles.primaryText}>{t("mobile_mirror.start")}</Text>
+          <Text style={themedStyles.primaryText}>{t("mobile_mirror.start")}</Text>
         </Pressable>
         {cancellable ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => { void mirror.cancel(); }}
-            style={styles.secondaryButton}
+            style={themedStyles.secondaryButton}
             testID="mobile-mirror-cancel"
           >
-            <Text style={styles.secondaryText}>{t("mobile_mirror.cancel")}</Text>
+            <Text style={themedStyles.secondaryText}>{t("mobile_mirror.cancel")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -185,10 +189,10 @@ function ConnectedMobileAccountMirrorPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   panel: {
-    backgroundColor: COLORS.SURFACE,
-    borderColor: COLORS.BORDER_STRONG,
+    backgroundColor: theme.COLORS.SURFACE,
+    borderColor: theme.COLORS.BORDER_STRONG,
     borderRadius: RADIUS.card,
     borderWidth: 1,
     gap: SPACING.sm,
@@ -196,22 +200,22 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   headingRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  eyebrow: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
-  title: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.titleSmall, fontWeight: "900" },
-  description: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.bodySmall, lineHeight: 20 },
-  status: { color: COLORS.STATUS_INFO, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
-  error: { color: COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
-  badge: { backgroundColor: COLORS.SURFACE_MUTED, borderRadius: RADIUS.chip, color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800", paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xxs },
+  eyebrow: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
+  title: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.titleSmall, fontWeight: "900" },
+  description: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.bodySmall, lineHeight: 20 },
+  status: { color: theme.COLORS.STATUS_INFO, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
+  error: { color: theme.COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
+  badge: { backgroundColor: theme.COLORS.SURFACE_MUTED, borderRadius: RADIUS.chip, color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800", paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xxs },
   actions: { flexDirection: "row", gap: SPACING.sm },
-  primaryButton: { alignItems: "center", backgroundColor: COLORS.PURE_BLACK, borderRadius: RADIUS.button, flex: 1, justifyContent: "center", minHeight: 48, paddingHorizontal: SPACING.md },
-  secondaryButton: { alignItems: "center", borderColor: COLORS.BORDER_STRONG, borderRadius: RADIUS.button, borderWidth: 1, justifyContent: "center", minHeight: 48, paddingHorizontal: SPACING.md },
-  primaryText: { color: COLORS.PURE_WHITE, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "800" },
-  secondaryText: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "800" },
+  primaryButton: { alignItems: "center", backgroundColor: theme.COLORS.PURE_BLACK, borderRadius: RADIUS.button, flex: 1, justifyContent: "center", minHeight: 48, paddingHorizontal: SPACING.md },
+  secondaryButton: { alignItems: "center", borderColor: theme.COLORS.BORDER_STRONG, borderRadius: RADIUS.button, borderWidth: 1, justifyContent: "center", minHeight: 48, paddingHorizontal: SPACING.md },
+  primaryText: { color: theme.COLORS.PURE_WHITE, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "800" },
+  secondaryText: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "800" },
   disabled: { opacity: 0.45 },
-  accountRow: { alignItems: "center", borderColor: COLORS.BORDER, borderRadius: RADIUS.md, borderWidth: 1, flexDirection: "row", gap: SPACING.sm, minHeight: 58, padding: SPACING.sm },
-  accountSelected: { borderColor: COLORS.SUCCESS, backgroundColor: COLORS.SURFACE_MUTED },
+  accountRow: { alignItems: "center", borderColor: theme.COLORS.BORDER, borderRadius: RADIUS.md, borderWidth: 1, flexDirection: "row", gap: SPACING.sm, minHeight: 58, padding: SPACING.sm },
+  accountSelected: { borderColor: theme.COLORS.SUCCESS, backgroundColor: theme.COLORS.SURFACE_MUTED },
   accountCopy: { flex: 1, minWidth: 0 },
-  accountName: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
-  accountMeta: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption },
-  accountState: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
-});
+  accountName: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
+  accountMeta: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption },
+  accountState: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
+})));

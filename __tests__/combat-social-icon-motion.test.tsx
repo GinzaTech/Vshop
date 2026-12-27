@@ -1,6 +1,8 @@
 import React from "react";
 import {
   AppState,
+  StyleSheet,
+  Text,
   TextInput,
   TouchableOpacity,
   Switch,
@@ -10,6 +12,8 @@ import TestRenderer, { act } from "react-test-renderer";
 
 import { PartyChatPanel } from "~/features/party/PartyChatPanel";
 import PartyMemberCard from "~/features/party/PartyMemberCard";
+import { DESIGN_THEMES } from "~/constants/DesignSystem";
+import { useThemeStore } from "~/hooks/useThemeStore";
 import FriendsScreen from "~/app/(authenticated)/friends";
 import SettingsScreen from "~/app/(authenticated)/settings";
 import ChatScreen from "~/app/chat/[friendId]";
@@ -46,8 +50,6 @@ let mockUser = createUser();
 const mockResetUser = jest.fn();
 const mockRemoveAccount = jest.fn();
 const mockTogglePartyReadyState = jest.fn();
-const mockLoadSessionSnapshot = jest.fn();
-let mockCombatHookState = createCombatHookState(false);
 
 const mockChatActions = {
   addPartyMessage: jest.fn(),
@@ -228,11 +230,6 @@ jest.mock("~/hooks/useWishlistStore", () => ({
   }) => unknown) =>
     selector({ notificationEnabled: false, setNotificationEnabled: jest.fn() }),
 }));
-jest.mock("~/components/Combat", () => ({
-  __esModule: true,
-  default: () => mockCombatHookState,
-}));
-
 jest.mock("~/utils/chat-store", () => {
   const useChatStore = Object.assign(
     (selector: (state: typeof mockChatState) => unknown) =>
@@ -350,35 +347,6 @@ function createCombatSessionSnapshot() {
   };
 }
 
-function createCombatHookState(isReady: boolean) {
-  return {
-    currentPartyMember: { IsReady: isReady },
-    filteredAgents: [],
-    filterByRole: jest.fn(),
-    handleAgentPress: jest.fn(),
-    handleAgentSelect: jest.fn(),
-    handleCancel: jest.fn(),
-    loadSessionSnapshot: mockLoadSessionSnapshot,
-    locking: false,
-    selectedAgent: null,
-    selectedRole: "All",
-    sessionLoading: false,
-    sessionSnapshot: {
-      currentGameMatch: null,
-      party: {
-        CustomGameData: null,
-        InviteCode: null,
-        MUCName: null,
-        Members: [{ Subject: "user-one" }],
-      },
-      partyId: "party-one",
-      pregameMatch: null,
-      state: "idle" as const,
-    },
-    togglePartyReadyState: mockTogglePartyReadyState,
-  };
-}
-
 function createChatState(show: string) {
   return {
     currentPartyId: null,
@@ -426,13 +394,11 @@ describe("Combat semantic icon motion", () => {
   beforeEach(() => {
     mockCombatStoreLoading = false;
     mockCombatSnapshot = createCombatSessionSnapshot();
-    mockCombatHookState = createCombatHookState(false);
     mockFetchSession.mockReset().mockResolvedValue(mockCombatSnapshot);
     mockMatchDetails.mockReset().mockResolvedValue(null);
     mockCompetitive.mockReset().mockResolvedValue({});
     mockContent.mockReset().mockResolvedValue({ Seasons: [] });
     mockMMR.mockReset().mockResolvedValue(null);
-    mockLoadSessionSnapshot.mockReset().mockResolvedValue(mockCombatHookState.sessionSnapshot);
     mockTogglePartyReadyState.mockReset();
     mockJoinPartyXmppChat.mockReset().mockResolvedValue(undefined);
     mockWatchOwnPartyPresence.mockReset().mockResolvedValue(undefined);
@@ -550,6 +516,24 @@ describe("Combat semantic icon motion", () => {
 });
 
 describe("Friends semantic icon motion", () => {
+  it.each(["light", "dark"] as const)("uses the Signal retry pair after a failed request in %s", async mode => {
+    const previous = useThemeStore.getState().mode;
+    useThemeStore.setState({ mode });
+    Reflect.deleteProperty(mockChatState.friends, "friend-1");
+    mockRefreshFriendsRoster.mockRejectedValueOnce(new Error("offline"));
+    let screen: TestRenderer.ReactTestRenderer | undefined;
+    try {
+      await act(async () => { screen = TestRenderer.create(<FriendsScreen />); });
+      const retry = screen!.root.findByProps({ testID: "friends-retry-button" });
+      const colors = DESIGN_THEMES[mode].COLORS;
+      expect(StyleSheet.flatten(retry.props.style({ pressed: false })).backgroundColor).toBe(colors.SIGNAL);
+      expect(StyleSheet.flatten(retry.findByType(Text).props.style).color).toBe(colors.ON_SIGNAL);
+    } finally {
+      act(() => screen?.unmount());
+      useThemeStore.setState({ mode: previous });
+    }
+  });
+
   it("labels an explicit online presence as connected", async () => {
     mockChatState = createChatState("online");
     let renderer!: TestRenderer.ReactTestRenderer;

@@ -40,13 +40,13 @@ jest.mock("~/hooks/useUserStore", () => ({ useUserStore: Object.assign(
 jest.mock("~/hooks/useMatchStore", () => ({ useMatchStore: Object.assign(
   (selector: (state: typeof mockCache) => unknown) => selector(mockCache), { getState: () => mockCache },
 ) }));
-jest.mock("~/utils/valorant-api", () => ({ getPlayerNames: (...args: unknown[]) => mockNames(...args) }));
+jest.mock("~/utils/valorant-api", () => ({ getCompetitiveMMR: jest.fn(async () => ({})), getPlayerNames: (...args: unknown[]) => mockNames(...args) }));
 jest.mock("~/utils/match-ui", () => ({ buildMatchDetailViewModel: (details: MatchDetailsData) => ({
   match: { id: details.matchInfo.matchId, mapName: "map", teamAScore: 13, teamBScore: 10 },
   players: details.players.map((player) => ({ playerId: player.subject, name: details.playerIdentities?.find((item) => item.Subject === player.subject)?.GameName ?? "unresolved" })),
   currentPlayerId: details.players[0]?.subject, rounds: [], economy: [], playerPerformance: {},
 }) }));
-jest.mock("~/mocks/match-ui", () => ({ mockMatchDetail: { match: { id: "demo" }, players: [], rounds: [], economy: [], playerPerformance: {} } }));
+jest.mock("~/mocks/match-ui", () => ({ getMockMatchDetail: () => ({ match: { id: "demo" }, players: [], rounds: [], economy: [], playerPerformance: {} }) }));
 jest.mock("~/components/match-detail/EconomyChart", () => ({ EconomyChart: "EconomyChart" }));
 jest.mock("~/components/match-detail/MatchDetailHeader", () => ({ MatchDetailHeader: "MatchDetailHeader" }));
 jest.mock("~/components/match-detail/MatchDetailTabs", () => ({ MatchDetailTabs: "MatchDetailTabs" }));

@@ -3,6 +3,7 @@ import { TouchableOpacity } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import TestRenderer, { act } from "react-test-renderer";
 
+import { COLORS } from "~/constants/DesignSystem";
 import { ProfileHeroCard } from "~/features/profile/ProfileHeroCard";
 import { ProfilePickerModal } from "~/features/profile/ProfilePickerModal";
 
@@ -280,7 +281,7 @@ describe("Profile semantic icon state motion", () => {
     const root = renderer!.root.children[0];
     const initialIcons = renderer!.root
       .findAllByType(MockAppIcon)
-      .filter((icon) => icon.props.color === "#ff4655");
+      .filter((icon) => icon.props.color === COLORS.SIGNAL_TEXT);
     expect(initialIcons.map((icon) => icon.props.name)).toEqual([
       "peakRank",
       "unknown",
@@ -292,7 +293,7 @@ describe("Profile semantic icon state motion", () => {
 
     const updatedIcons = renderer!.root
       .findAllByType(MockAppIcon)
-      .filter((icon) => icon.props.color === "#ff4655");
+      .filter((icon) => icon.props.color === COLORS.SIGNAL_TEXT);
     expect(renderer!.root.children[0]).toBe(root);
     expect(updatedIcons[0]).toBe(initialIcons[0]);
     expect(updatedIcons[1]).toBe(initialIcons[1]);
@@ -312,3 +313,6 @@ jest.mock("~/components/ui/refractive-glass", () => {
     GlassScrollView: ReactModule.forwardRef((props: Record<string, unknown>, ref: React.Ref<import("react-native").ScrollView>) => ReactModule.createElement(Native.ScrollView, { ...props, ref })),
   };
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

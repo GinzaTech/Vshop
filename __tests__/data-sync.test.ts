@@ -5,6 +5,7 @@ import { defaultUser } from "~/utils/valorant-user";
 import { setStoredItem } from "~/utils/storage";
 
 const mockBuildUser = jest.fn();
+let mockRefreshed = { shop: true, balances: true, progress: true };
 const mockFetchProfile = jest.fn();
 const mockConfig = jest.fn();
 const mockMarkReady = jest.fn();
@@ -17,7 +18,10 @@ const mockMatchState = {
   authKey: "ap|account-a", matches: [] as { MatchID: string }[], error: null as string | null, lastUpdated: 1, totalMatches: 0, fetchMatches: jest.fn(),
 };
 
-jest.mock("~/utils/auth-session", () => ({ buildAuthenticatedUser: (...args: unknown[]) => mockBuildUser(...args) }));
+jest.mock("~/utils/auth-session", () => ({
+  buildAuthenticatedUser: (...args: unknown[]) => mockBuildUser(...args),
+  buildAuthenticatedUserWithOutcomes: async (...args: unknown[]) => ({ user: await mockBuildUser(...args), refreshed: mockRefreshed }),
+}));
 jest.mock("~/utils/profile-cache", () => ({ fetchProfileWarmCache: (...args: unknown[]) => mockFetchProfile(...args) }));
 jest.mock("~/hooks/useUserStore", () => ({ useUserStore: { getState: () => mockUserState } }));
 jest.mock("~/hooks/useMatchStore", () => ({ useMatchStore: { getState: () => mockMatchState } }));
@@ -51,10 +55,11 @@ const bundle: BundleShopItem = {
 
 describe("core synchronization request ownership", () => {
   beforeEach(() => {
+    mockRefreshed = { shop: true, balances: true, progress: true };
     mockUserState.user = user;
     mockUserState.setUser.mockImplementation((next: typeof defaultUser) => { mockUserState.user = next; });
     mockBuildUser.mockResolvedValue({ ...user, entitlementsToken: "fresh-entitlement" });
-    mockFetchProfile.mockResolvedValue({ authKey: "ap|account-a" });
+    mockFetchProfile.mockResolvedValue({ authKey: "ap|account-a", updatedAt: 1 });
     mockConfig.mockResolvedValue({});
     // Contract mới (M2): fetchMatches trả boolean — true = fetch thành công
     mockMatchState.fetchMatches.mockResolvedValue(true);
@@ -93,7 +98,7 @@ describe("core synchronization request ownership", () => {
       expect(mockConfig).toHaveBeenCalledWith(user.accessToken, "fresh-entitlement");
       expect(mockMatchState.fetchMatches).toHaveBeenCalledTimes(1);
       expect(mockFetchProfile).toHaveBeenCalledTimes(1);
-      expect(mockSetProfile).toHaveBeenCalledWith({ authKey: "ap|account-a" });
+      expect(mockSetProfile).toHaveBeenCalledWith({ authKey: "ap|account-a", updatedAt: 1 });
       expect(endFullSync).toHaveBeenCalledTimes(1);
     } finally {
       marker.resolve(true);
@@ -187,7 +192,7 @@ describe("core synchronization request ownership", () => {
       expect(endFullSync).not.toHaveBeenCalled();
     } finally {
       core.resolve(source === "authentication" ? { ...user, entitlementsToken: "fresh-entitlement" }
-        : source === "profile" ? { authKey: "ap|account-a" }
+        : source === "profile" ? { authKey: "ap|account-a", updatedAt: 1 }
           : source === "history" ? true : {});
       await request;
     }
@@ -211,6 +216,37 @@ describe("core synchronization request ownership", () => {
     const report = await syncAllData(user, "ap");
     expect(report.matchesChanged).toBe(false);
     expect(markSynced).not.toHaveBeenCalledWith(["matches"], expect.anything());
+  });
+
+  it.each(["shop", "balances"] as const)("does not stamp a failed %s source or overwrite its newer live cache", async (failed) => {
+    const preparation = deferred<typeof user>();
+    mockBuildUser.mockReturnValueOnce(preparation.promise);
+    mockRefreshed = { shop: failed !== "shop", balances: failed !== "balances", progress: true };
+    const request = syncAllData(user, "ap");
+    const latestShops = { ...user.shops, main: [{ uuid: "newest-shop" }] };
+    const latestBalances = { ...user.balances, vp: 250 };
+    mockUserState.user = { ...user, shops: latestShops as typeof user.shops, balances: latestBalances };
+    preparation.resolve({ ...user, entitlementsToken: "fresh-entitlement" });
+    await request;
+    expect(markSynced).not.toHaveBeenCalledWith(expect.arrayContaining([failed]), expect.anything());
+    expect(markSynced).toHaveBeenCalledWith([failed === "shop" ? "balances" : "shop"], expect.anything());
+    if (failed === "shop") expect(mockUserState.user.shops).toBe(latestShops);
+    else expect(mockUserState.user.balances).toBe(latestBalances);
+  });
+
+  it("rejects a first profile wave where every component failed without certifying startup", async () => {
+    mockFetchProfile.mockResolvedValueOnce({ authKey: "ap|account-a", updatedAt: 0,
+      componentUpdatedAt: { loadout: 0, rank: 0, ownership: [0, 0, 0, 0, 0, 0] } });
+    await expect(syncAllData(user, "ap")).rejects.toThrow("Profile warm cache is unavailable");
+    expect(mockMarkReady).not.toHaveBeenCalled();
+  });
+
+  it("allows a partially successful profile wave while leaving its failed components stale", async () => {
+    const partial = { authKey: "ap|account-a", updatedAt: 0,
+      componentUpdatedAt: { loadout: 1, rank: 0, ownership: [0, 0, 0, 0, 0, 0] } };
+    mockFetchProfile.mockResolvedValueOnce(partial);
+    await expect(syncAllData(user, "ap")).resolves.toMatchObject({ clientConfigLoaded: true });
+    expect(mockSetProfile).toHaveBeenCalledWith(partial);
   });
 
   it("does not expose another account's match snapshot during a switch", () => {

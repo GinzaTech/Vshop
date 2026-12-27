@@ -1,15 +1,21 @@
 import React from "react";
-import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View, type LayoutChangeEvent } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
 import Settings from "~/app/(authenticated)/settings";
 import GlassCard from "~/components/ui/GlassCard";
 import { LiquidGlassDecoration } from "~/components/ui/LiquidGlassSurface";
 import { MoreGlassCard } from "~/components/ui/more-glass/MoreGlassCard";
 import { MoreGlassScene } from "~/components/ui/more-glass/MoreGlassScene";
+import { MoreGlassSceneRenderer } from "~/components/ui/more-glass/MoreGlassSceneRenderer";
 import { COLORS } from "~/constants/DesignSystem";
 import { defaultUser } from "~/utils/valorant-user";
 import { toSavedAccount } from "~/utils/saved-accounts";
 
+let mockSettingsScale = 1;
+jest.mock("~/components/ui/AppViewport", () => ({
+  ...jest.requireActual("~/components/ui/AppViewport"),
+  useAppWindowDimensions: () => ({ width: 320, height: 640, fontScale: mockSettingsScale }),
+}));
 const mockUser = { ...defaultUser, id: "current", name: "Current", accessToken: "test-session" };
 const mockAccounts = [toSavedAccount(mockUser, 2), toSavedAccount({ ...mockUser, id: "other", name: "Other" }, 1)];
 const mockRemoveAccount = jest.fn();
@@ -61,18 +67,52 @@ jest.mock("expo-notifications", () => ({ getPermissionsAsync: jest.fn(), request
 describe("More white glass scene and all card groups", () => {
   let renderer: TestRenderer.ReactTestRenderer;
   beforeEach(() => {
+    mockSettingsScale = 1;
     jest.clearAllMocks();
     act(() => { renderer = TestRenderer.create(<Settings />); });
   });
   afterEach(() => { act(() => renderer?.unmount()); });
 
-  it("renders all fourteen More cards as glass instead of leaving the lower groups opaque", () => {
+  it("places the current account before appearance and exposes all five match switches", () => {
+    const controls = renderer.root.findAllByType(TouchableOpacity);
+    const switches = controls.filter(node => node.props.testID?.startsWith("match-setting-"));
+    expect(switches.map(node => node.props.testID)).toEqual([
+      "match-setting-detect", "match-setting-autoOpen", "match-setting-score",
+      "match-setting-peak", "match-setting-activity",
+    ]);
+    const ids = renderer.root.findAll(node => ["settings-account-count", "theme-light"].includes(node.props.testID));
+    expect(ids[0].props.testID).toBe("settings-account-count");
+    expect(ids.some(node => node.props.testID === "theme-light")).toBe(true);
+    expect(switches.every(node => node.props.accessibilityRole === "switch")).toBe(true);
+  });
+
+  it("registers all four lower layout callbacks without overwriting shortcut slot ten", () => {
+    const shortcuts = renderer.root.findAllByType(TouchableOpacity).filter((node) =>
+      typeof node.props.testID === "string" && node.props.testID.startsWith("settings-shortcut-"));
+    const lowerCards = renderer.root.findAllByType(MoreGlassCard).filter(card => card.props.index >= 11);
+    const grid = renderer.root.findAllByType(View).find((node) =>
+      StyleSheet.flatten(node.props.style)?.flexWrap === "wrap" && typeof node.props.onLayout === "function")!;
+    const layoutEvent = (x: number, y: number, width: number, height: number) =>
+      ({ nativeEvent: { layout: { x, y, width, height } } }) as LayoutChangeEvent;
+    act(() => {
+      grid.props.onLayout(layoutEvent(20, 120, 320, 722));
+      shortcuts[10].props.onLayout(layoutEvent(0, 610, 150, 112));
+      lowerCards.forEach((card, offset) => card.props.onLayout(layoutEvent(20, 900 + offset * 260, 310, 240)));
+    });
+    const rects = renderer.root.findByType(MoreGlassSceneRenderer).props.rects;
+    expect(rects).toHaveLength(15);
+    expect(rects[10]).toEqual({ x: 20, y: 730, width: 150, height: 112 });
+    expect(rects.slice(11)).toEqual(Array.from({ length: 4 }, (_, offset) =>
+      ({ x: 20, y: 900 + offset * 260, width: 310, height: 240 })));
+  });
+
+  it("renders all fifteen More cards with distinct shortcut and lower-group slots", () => {
     const cards = renderer.root.findAllByType(MoreGlassCard);
-    expect(cards).toHaveLength(14);
+    expect(cards).toHaveLength(15);
     expect(renderer.root.findAllByType(MoreGlassScene)).toHaveLength(1);
     expect(renderer.root.findAllByType(GlassCard)).toHaveLength(0);
-    expect(cards.map((card) => card.props.index)).toEqual(Array.from({ length: 14 }, (_, index) => index));
-    for (const card of cards.slice(10)) {
+    expect(cards.map((card) => card.props.index).sort((a, b) => a - b)).toEqual(Array.from({ length: 15 }, (_, index) => index));
+    for (const card of cards.filter(card => card.props.index >= 11)) {
       expect(card.props.onLayout).toEqual(expect.any(Function));
       expect(StyleSheet.flatten(card.props.style)).toMatchObject({ marginBottom: 20 });
       expect(StyleSheet.flatten(card.props.contentStyle)).toMatchObject({ padding: 16 });
@@ -87,23 +127,33 @@ describe("More white glass scene and all card groups", () => {
     ]));
   });
 
-  it("renders ten measured refractive shortcut cards instead of the former white glass wrappers", () => {
+  it("stacks all shortcuts at large font sizes", () => {
+    mockSettingsScale = 1.6;
+    act(() => renderer.update(<Settings />));
+    const shortcuts = renderer.root.findAllByType(TouchableOpacity).filter(node =>
+      node.props.testID?.startsWith("settings-shortcut-"));
+    expect(shortcuts).toHaveLength(11);
+    for (const shortcut of shortcuts) expect(StyleSheet.flatten(shortcut.props.style).width).toBe("100%");
+  });
+
+  it("renders ten compact shortcuts and a full-width update row", () => {
     const cards = renderer.root.findAllByType(GlassCard);
-    expect(renderer.root.findAllByType(MoreGlassCard)).toHaveLength(14);
+    expect(renderer.root.findAllByType(MoreGlassCard)).toHaveLength(15);
     expect(cards).toHaveLength(0);
     const shortcuts = renderer.root.findAllByType(TouchableOpacity).filter((node) =>
       typeof node.props.testID === "string" && node.props.testID.startsWith("settings-shortcut-"));
-    expect(shortcuts).toHaveLength(10);
+    expect(shortcuts).toHaveLength(11);
     for (const shortcut of shortcuts) {
       expect(shortcut.props).toMatchObject({ accessibilityRole: "button", activeOpacity: 1 });
       expect(StyleSheet.flatten(shortcut.props.style)).toMatchObject({
-        width: "48%", minHeight: 112, marginBottom: 10,
+        width: shortcut.props.testID === "settings-shortcut-update" ? "100%" : "48%",
+        minHeight: shortcut.props.testID === "settings-shortcut-update" ? 58 : 96, marginBottom: 10,
         padding: 0, borderWidth: 0, backgroundColor: "transparent",
       });
       expect(shortcut.props.onLayout).toEqual(expect.any(Function));
       const card = shortcut.findByType(MoreGlassCard);
       expect(card.props.index).toBe(shortcuts.indexOf(shortcut));
-      expect(StyleSheet.flatten(card.props.contentStyle)).toMatchObject({ padding: 14 });
+      expect(StyleSheet.flatten(card.props.contentStyle)).toMatchObject({ padding: 12 });
       expect(card.findAllByType(GlassCard)).toHaveLength(0);
       expect(card.findAllByType(LiquidGlassDecoration)).toHaveLength(0);
       expect(card.findAllByType(TouchableOpacity)).toHaveLength(0);
@@ -122,20 +172,23 @@ describe("More white glass scene and all card groups", () => {
     expect(scroll.findAllByType(View).filter((node) => StyleSheet.flatten(node.props.style)?.padding === 20)).toHaveLength(1);
   });
 
-  it("keeps the nine route shortcuts and Update callback on their outer buttons", async () => {
+  it("keeps the ten route shortcuts including Battle Pass and the Update callback on their outer buttons", async () => {
     const routes = ["equip", "accessories", "gallery", "agent", "combat", "history", "crosshair", "leaderboard", "friends"];
     for (const route of routes) {
       const button = renderer.root.findAllByType(TouchableOpacity).find((node) => node.props.testID === `settings-shortcut-${route}`)!;
       act(() => { button.props.onPress(); });
       expect(mockRouter.push).toHaveBeenLastCalledWith(`/${route}`);
     }
-    expect(mockRouter.push).toHaveBeenCalledTimes(9);
+    const battlePass = renderer.root.findAllByType(TouchableOpacity).find((node) => node.props.testID === "settings-shortcut-battle-pass")!;
+    act(() => { battlePass.props.onPress(); });
+    expect(mockRouter.push).toHaveBeenLastCalledWith("/battle_pass");
+    expect(mockRouter.push).toHaveBeenCalledTimes(10);
     const update = renderer.root.findAllByType(TouchableOpacity).find((node) => node.props.testID === "settings-shortcut-update")!;
     await act(async () => { update.props.onPress(); });
     expect(mockCheckUpdate).toHaveBeenCalledTimes(1);
     expect(renderer.root.findByType("UpdatePopup" as never).props.visible).toBe(true);
     expect(renderer.root.findByType("UpdatePopup" as never).props.checking).toBe(false);
-    expect(mockRouter.push).toHaveBeenCalledTimes(9);
+    expect(mockRouter.push).toHaveBeenCalledTimes(10);
   });
 
   it("retains switch callbacks and language/link actions inside the glass groups", () => {

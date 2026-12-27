@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== GalleryEquip.tsx =====
 // Component hiển thị một item trong thư viện equipment (phụ kiện).
 // Hỗ trợ 4 loại: buddies (vật phẩm treo vũ khí), sprays (hình xăm), cards (thẻ người chơi), titles (danh hiệu).
@@ -9,7 +11,7 @@ import {
   getEquipmentImage,
   type EquipmentSectionKey,
 } from "./popups/equipHelpers";
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { CachedImage as Image } from "~/components/CachedImage";
 import AppIcon from "~/components/ui/AppIcon";
 import type { AppIconName } from "~/components/ui/app-icon-registry";
@@ -77,6 +79,8 @@ const GalleryEquipComponent = ({
   data: EquipmentDisplayItem;
   screenshotModeEnabled: boolean;
 }) => {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
 
   const visual = getSectionVisual(data.section);
@@ -103,28 +107,28 @@ const GalleryEquipComponent = ({
   }, [data, screenshotModeEnabled]);
 
   return (
-    <View style={styles.container}>
+    <View style={themedStyles.container}>
       <View
-        style={styles.card}
+        style={themedStyles.card}
         accessible
         accessibilityLabel={`${categoryLabel}: ${displayName}`}
       >
         <View
           style={[
-            styles.visualFrame,
-            data.section === "cards" && styles.cardVisualFrame,
-            isTitle && styles.titleVisualFrame,
+            themedStyles.visualFrame,
+            data.section === "cards" && themedStyles.cardVisualFrame,
+            isTitle && themedStyles.titleVisualFrame,
           ]}
         >
           {isTitle ? (
-            <Text style={styles.titleArtwork} numberOfLines={3}>
+            <Text style={themedStyles.titleArtwork} numberOfLines={3}>
               {subtitle || displayName}
             </Text>
           ) : (
             <Image
               cacheId={`equipment:${data.section}:${data.id}:display`}
               source={imageSource}
-              style={styles.cover}
+              style={themedStyles.cover}
               contentFit={data.section === "cards" ? "cover" : "contain"}
               cachePolicy="memory-disk"
               priority="low"
@@ -133,17 +137,17 @@ const GalleryEquipComponent = ({
             />
           )}
 
-          <View style={styles.categoryChip}>
+          <View style={themedStyles.categoryChip}>
             <AppIcon
               name={visual.icon}
               size={13}
-              color={COLORS.PURE_WHITE}
+              color={designTheme.COLORS.PURE_WHITE}
               decorative
             />
             <Text
               style={[
-                styles.categoryLabel,
-                data.section === "cards" && styles.categoryLabelCompact,
+                themedStyles.categoryLabel,
+                data.section === "cards" && themedStyles.categoryLabelCompact,
               ]}
               numberOfLines={1}
             >
@@ -152,16 +156,16 @@ const GalleryEquipComponent = ({
           </View>
         </View>
 
-        <View style={styles.content}>
-          <Text style={styles.eyebrow} numberOfLines={1}>
+        <View style={themedStyles.content}>
+          <Text style={themedStyles.eyebrow} numberOfLines={1}>
             {categoryLabel}
           </Text>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={themedStyles.title} numberOfLines={2}>
             {displayName}
           </Text>
           {subtitle ? (
-            <View style={styles.metaRow}>
-              <Text style={styles.subtitle} numberOfLines={1}>
+            <View style={themedStyles.metaRow}>
+              <Text style={themedStyles.subtitle} numberOfLines={1}>
                 {subtitle}
               </Text>
             </View>
@@ -173,13 +177,13 @@ const GalleryEquipComponent = ({
 };
 
 // StyleSheet: Định nghĩa các style cho GalleryEquip
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flex: 1,          // Chiếm không gian có sẵn
     margin: 6,        // Khoảng cách giữa các card
   },
   card: {
-    ...FLAT_CARD_STYLE,
+    ...resolveThemeValue(FLAT_CARD_STYLE, theme.mode),
     flex: 1,
     borderRadius: RADIUS.sm,
     borderWidth: 1,
@@ -193,8 +197,8 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 1.45,
     borderBottomWidth: 1,
-    borderColor: COLORS.BORDER,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
     alignItems: "center",
     justifyContent: "center",
     padding: 12,
@@ -204,12 +208,12 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   titleVisualFrame: {
-    backgroundColor: COLORS.ACCENT_DEEP,
+    backgroundColor: theme.COLORS.ACCENT_DEEP,
     paddingHorizontal: 18,
     paddingTop: 34,
   },
   titleArtwork: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 23,
@@ -225,12 +229,12 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 6,
     paddingVertical: 4,
-    borderRadius: 4,
-    backgroundColor: COLORS.PURE_BLACK,
+    borderRadius: RADIUS.sm,
+    backgroundColor: theme.COLORS.PURE_BLACK,
   },
   categoryLabel: {
     flexShrink: 1,
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 9,
     fontWeight: "900",
   },
@@ -245,14 +249,14 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginBottom: 3,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 10,
     fontWeight: "600",
   },
   title: {
     minHeight: 34,
     marginBottom: 8,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 13,
     fontWeight: "800",
     lineHeight: 17,
@@ -262,17 +266,17 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     borderRadius: RADIUS.chip,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
   subtitle: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 11,
     fontWeight: "700",
   },
-});
+})));
 
 /**
  * GalleryEquip – Export memo hoá của GalleryEquipComponent với comparator tùy chỉnh.

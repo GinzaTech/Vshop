@@ -1,3 +1,6 @@
+import { MatchPeak } from "~/components/match-detail/MatchPeak";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // 📦 [id].tsx – Màn hình chi tiết trận đấu (Match Details)
 // Hiển thị thông tin đầy đủ của một trận đấu: bảng điểm (scoreboard), hiệu suất (performance),
 // biểu đồ kinh tế, và cho phép share kết quả
@@ -41,7 +44,7 @@ import {
 } from "~/constants/MatchTheme";
 import { useMatchDetailsData } from "~/hooks/useMatchDetailsData";
 import { useUserStore } from "~/hooks/useUserStore";
-import { mockMatchDetail } from "~/mocks/match-ui";
+import { getMockMatchDetail } from "~/mocks/match-ui";
 import type {
   MatchDetailViewModel,
 } from "~/types/match-ui";
@@ -71,6 +74,7 @@ const isTruthyParam = (value: string | string[] | undefined) => {
  * Load dữ liệu match theo ID, hiển thị scoreboard/performance tabs, economy chart, share bar
  */
 export default function MatchDetailsScreen() {
+  const themedStyles = useThemeValue(styles);
   const { t, i18n } = useTranslation();
   const router = useRouter();
   // Lấy params từ URL: id (matchId), tab (tab mặc định), demo (chế độ demo)
@@ -88,9 +92,9 @@ export default function MatchDetailsScreen() {
   const { details, loading, error, loadDetails } = useMatchDetailsData(
     matchId, isDemo, t("match_ui.states.error_body")
   );
-  // State: tab đang active (scoreboard hoặc performance)
+  // State: tab đang hiển thị
   const [activeTab, setActiveTab] = React.useState<MatchDetailTab>(
-    requestedTab === "performance" ? "performance" : "scoreboard"
+    requestedTab === "performance" || requestedTab === "economy" ? requestedTab : "scoreboard"
   );
   // State: ID người chơi đang được chọn (để xem performance)
   const [selectedPlayerId, setSelectedPlayerId] = React.useState("");
@@ -156,13 +160,13 @@ export default function MatchDetailsScreen() {
 
   /**
    * viewModel – Dữ liệu đã được transform để render UI
-   * Nếu isDemo thì dùng mockMatchDetail; nếu không thì build từ details
+   * Nếu isDemo thì dùng getMockMatchDetail; nếu không thì build từ details
    */
   const viewModel = React.useMemo<MatchDetailViewModel | null>(() => {
-    if (isDemo) return mockMatchDetail;
+    if (isDemo) return getMockMatchDetail(matchId);
     if (!details) return null;
     return buildMatchDetailViewModel(details, user.id);
-  }, [details, isDemo, user.id]);
+  }, [details, isDemo, matchId, user.id]);
 
   // Effect: Khi viewModel thay đổi, cập nhật selectedPlayerId và selectedRoundNumber nếu cần
   React.useEffect(() => {
@@ -246,7 +250,7 @@ export default function MatchDetailsScreen() {
   // Hiển thị skeleton loading khi đang tải
   if (loading && !viewModel) {
     return (
-      <SafeAreaView style={styles.screen} edges={[]}>
+      <SafeAreaView style={themedStyles.screen} edges={[]}>
         <MatchDetailSkeleton />
       </SafeAreaView>
     );
@@ -255,7 +259,7 @@ export default function MatchDetailsScreen() {
   // A transient refresh failure must not replace usable cached details.
   if (!viewModel) {
     return (
-      <SafeAreaView style={styles.screen} edges={["bottom"]}>
+      <SafeAreaView style={themedStyles.screen} edges={["bottom"]}>
         <MatchStatePanel
           icon="alert-circle-outline"
           title={t("match_ui.states.error_title")}
@@ -270,21 +274,23 @@ export default function MatchDetailsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
+    <SafeAreaView style={themedStyles.screen} edges={[]}>
       {/* Header: thông tin match + nút đóng */}
       <MatchDetailHeader
         match={viewModel.match}
+        ownTeam={viewModel.players.find(player => player.isCurrentUser)?.team}
+        rounds={viewModel.rounds}
         locale={i18n.language || "en"}
         onClose={() => router.back()}
       />
-      {/* Tabs: Scoreboard / Performance */}
+      {/* Tabs: Scoreboard / Performance / Economy */}
       <MatchDetailTabs activeTab={activeTab} onChange={changeTab} />
       {/* Nội dung cuộn với animation opacity khi chuyển tab */}
-      <Animated.View style={[styles.scrollShell, contentAnimatedStyle]}>
+      <Animated.View style={[themedStyles.scrollShell, contentAnimatedStyle]}>
         <ScrollView
           ref={scrollRef}
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          style={themedStyles.scroll}
+          contentContainerStyle={themedStyles.scrollContent}
           refreshControl={
             <AppRefreshControl
               refreshing={refreshing}
@@ -298,30 +304,30 @@ export default function MatchDetailsScreen() {
           directionalLockEnabled
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.contentWidth}>
+          <View style={themedStyles.contentWidth}>
             {error ? (
               <Text
                 accessibilityLiveRegion="polite"
                 testID="match-detail-refresh-error"
-                style={styles.refreshError}
+                style={themedStyles.refreshError}
               >
                 {error}
               </Text>
             ) : null}
             {activeTab === "scoreboard" ? (
-              <>
-                <EconomyChart points={viewModel.economy} />
-                <ScoreboardTable
-                  players={viewModel.players}
-                  onSelectPlayer={selectScoreboardPlayer}
-                />
-              </>
+              <ScoreboardTable
+                players={viewModel.players}
+                onSelectPlayer={selectScoreboardPlayer}
+              />
+            ) : activeTab === "economy" ? (
+              <EconomyChart points={viewModel.economy} />
             ) : (
               <View
                 key={`${matchId}:${user.id}:${user.region}:${selectedPlayerId}`}
                 onLayout={handlePerformanceLayout}
                 testID="match-detail-performance-content"
               >
+                {!isDemo && viewModel.playerPerformance[selectedPlayerId] && <MatchPeak subject={selectedPlayerId} />}
                 <PerformanceTab
                   data={viewModel}
                   selectedPlayerId={selectedPlayerId}
@@ -344,11 +350,11 @@ export default function MatchDetailsScreen() {
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – Định nghĩa styles cho màn hình Match Details
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // screen – Container SafeAreaView, nền appBackground từ MatchTheme
   screen: {
     flex: 1,
-    backgroundColor: MATCH_COLORS.appBackground,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).appBackground,
   },
   // scrollShell – View bọc ScrollView, chiếm toàn bộ không gian còn lại
   scrollShell: {
@@ -369,8 +375,8 @@ const styles = StyleSheet.create({
     paddingBottom: MATCH_SPACING.lg,
   },
   refreshError: {
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     paddingHorizontal: MATCH_SPACING.lg,
     paddingVertical: MATCH_SPACING.md,
   },
-});
+})));

@@ -1,3 +1,5 @@
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/_layout.tsx — Root Layout (layout gốc của toàn bộ app)
 // Đây là component đầu tiên được mount.
 // Nhiệm vụ:
@@ -10,6 +12,8 @@
 //     language, chat/[friendId], (authenticated).
 
 import "~/utils/polyfills";
+import { useThemeStore } from "~/hooks/useThemeStore";
+import { useFonts } from "expo-font";
 import {
   Stack,
   useGlobalSearchParams,
@@ -40,20 +44,16 @@ import {
 } from "react-native";
 import * as SystemUI from "expo-system-ui";
 import Animated, {
-  interpolateColor,
   ReduceMotion,
   ReducedMotionConfig,
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SplashScreen } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import { initBackgroundFetch, stopBackgroundFetch } from "~/utils/wishlist";
 import { useWishlistStore } from "~/hooks/useWishlistStore";
 import PlausibleProvider from "~/components/PlausibleProvider";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useAccountStore } from "~/hooks/useAccountStore";
 import { useUserStore } from "~/hooks/useUserStore";
 import {
@@ -66,12 +66,14 @@ import { useCombatStore } from "~/hooks/useCombatStore";
 import { useFeatureStore } from "~/hooks/useFeatureStore";
 import { useMatchStore } from "~/hooks/useMatchStore";
 import { useProfileCacheStore } from "~/hooks/useProfileCacheStore";
-import { useSystemChromeStore } from "~/hooks/useSystemChromeStore";
 import { ErrorBoundary } from "~/components/ErrorBoundary";
 import LoadingScreen from "~/components/LoadingScreen";
 import AppViewport from "~/components/ui/AppViewport";
 import PaperIcon, { PaperBackIcon } from "~/components/ui/PaperIcon";
 import { syncAllData } from "~/utils/data-sync";
+import { useSessionHydrationStore } from "~/hooks/useSessionHydrationStore";
+import { retryFailedSessionHydration } from "~/utils/session-hydration";
+import { resolveStartupRegion } from "~/utils/startup-region";
 import {
   getScreenOrientationForPathname,
   lockScreenOrientation,
@@ -80,7 +82,7 @@ import {
   isRiotAuthenticationError,
   isTransientNetworkError,
 } from "~/utils/session-events";
-import { MOTION_DURATION, MOTION_TIMING } from "~/constants/Motion";
+import { MOTION_DURATION } from "~/constants/Motion";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 import { markAppInteractive } from "~/utils/startup-performance";
 import { useStartupRecoveryWatchdog } from "~/hooks/useStartupRecoveryWatchdog";
@@ -93,6 +95,7 @@ import { renewSavedAccountSession } from "~/services/accounts/session";
 import { isSessionChangedError } from "~/utils/session-operations";
 import {
   captureRootBootstrapRoute,
+  resolveDevelopmentStartupHandoff,
   resolveRootBootstrapHandoffPath,
   type RootBootstrapRouteSnapshot,
 } from "~/utils/root-bootstrap-route";
@@ -123,32 +126,38 @@ const HIDDEN_STARTUP_RECOVERY: StartupRecoveryState = {
  * CombinedAppTheme — Theme tổng hợp từ react-native-paper và @react-navigation/native.
  * Ghi đè các màu sắc bằng Design System tokens (COLORS).
  *
- * - dark: false (luôn là light theme tùy chỉnh).
- * - colors.primary: ACCENT_DEEP.
- * - colors.background: BACKGROUND (xám đen).
+ * - dark và màu sắc theo lựa chọn Signal sáng/tối.
+ * - colors.primary: SIGNAL_TEXT (đủ tương phản trên nền).
+ * - colors.background: BACKGROUND.
  * - colors.surface/card: SURFACE.
- * - colors.text: TEXT_PRIMARY (gần trắng).
- * - colors.placeholder: TEXT_SECONDARY (xám nhạt).
+ * - colors.text: TEXT_PRIMARY.
+ * - colors.placeholder: TEXT_SECONDARY.
  * - colors.backdrop: OVERLAY.
  * - colors.outlineVariant: BORDER.
  */
-export const CombinedAppTheme = {
+export const CombinedAppTheme = createThemeValue((theme) => ({
   ...merge(PaperTheme, NavigationTheme),
-  dark: false,
+  dark: theme.dark,
   colors: {
     ...merge(PaperTheme.colors, NavigationTheme.colors),
-    primary: COLORS.ACCENT_DEEP,
-    accent: COLORS.ACCENT,
-    background: COLORS.BACKGROUND,
-    surface: COLORS.SURFACE,
-    card: COLORS.SURFACE,
-    text: COLORS.TEXT_PRIMARY,
-    placeholder: COLORS.TEXT_SECONDARY,
-    backdrop: COLORS.OVERLAY,
-    outlineVariant: COLORS.BORDER,
-    onPrimary: "#ffffff",
+    primary: theme.COLORS.SIGNAL_TEXT,
+    accent: theme.COLORS.ACCENT,
+    background: theme.COLORS.BACKGROUND,
+    surface: theme.COLORS.SURFACE,
+    card: theme.COLORS.SURFACE,
+    text: theme.COLORS.TEXT_PRIMARY,
+    placeholder: theme.COLORS.TEXT_SECONDARY,
+    backdrop: theme.COLORS.OVERLAY,
+    outlineVariant: theme.COLORS.BORDER,
+    onPrimary: theme.dark ? theme.COLORS.PURE_BLACK : theme.COLORS.PURE_WHITE,
+    onSurface: theme.COLORS.TEXT_PRIMARY, onSurfaceVariant: theme.COLORS.TEXT_SECONDARY,
+    onBackground: theme.COLORS.TEXT_PRIMARY, outline: theme.COLORS.BORDER_STRONG,
+    surfaceVariant: theme.COLORS.SURFACE_MUTED, secondaryContainer: theme.COLORS.SELECTED,
+    onSecondaryContainer: theme.COLORS.ON_SELECTED, error: theme.COLORS.WARNING,
+    elevation: { level0: "transparent", level1: theme.COLORS.SURFACE, level2: theme.COLORS.SURFACE,
+      level3: theme.COLORS.SURFACE, level4: theme.COLORS.SURFACE, level5: theme.COLORS.SURFACE },
   },
-};
+}));
 
 // Ngăn splash screen tự động ẩn — chúng ta tự ẩn sau bootstrap
 SplashScreen.preventAutoHideAsync();
@@ -161,15 +170,16 @@ SplashScreen.preventAutoHideAsync();
  * @param {Object} navigation - Đối tượng navigation (chứa goBack).
  */
 const CustomHeader = ({ options, navigation }: CustomHeaderProps) => {
+  const themedCombinedAppTheme = useThemeValue(CombinedAppTheme);
   const { t } = useTranslation();
   return (
   <Appbar.Header
-    style={{ backgroundColor: CombinedAppTheme.colors.background, elevation: 0 }}
+    style={{ backgroundColor: themedCombinedAppTheme.colors.background, elevation: 0 }}
   >
-    <Appbar.Action icon={PaperBackIcon} isLeading accessibilityLabel={t("back")} color={CombinedAppTheme.colors.text} onPress={navigation.goBack} />
+    <Appbar.Action icon={PaperBackIcon} isLeading accessibilityLabel={t("back")} color={themedCombinedAppTheme.colors.text} onPress={navigation.goBack} />
     <Appbar.Content
       title={options.title ?? ""}
-      titleStyle={{ color: CombinedAppTheme.colors.text }}
+      titleStyle={{ color: themedCombinedAppTheme.colors.text }}
     />
   </Appbar.Header>
   );
@@ -201,6 +211,11 @@ const CustomHeader = ({ options, navigation }: CustomHeaderProps) => {
  * @returns {JSX.Element} Root layout.
  */
 function RootLayoutContent() {
+  useFonts({ SignalDisplay: require("../assets/fonts/signal/archivo-display-900.ttf"),
+    SignalMono: require("../assets/fonts/signal/plex-medium.ttf") });
+  useEffect(() => { void useThemeStore.getState().hydrate(); }, []);
+  const designTheme = useDesignSystem();
+  const themedCombinedAppTheme = useThemeValue(CombinedAppTheme);
   const reduceMotionEnabled = useMotionPreference();
   const router = useRouter();
   const pathname = usePathname();
@@ -210,9 +225,8 @@ function RootLayoutContent() {
   const { t } = useTranslation();
   const hydrated = useUserStore((state) => state.hydrated);
   const accountsHydrated = useAccountStore((state) => state.hydrated);
+  const hydrationFailed = useSessionHydrationStore((state) => state.user === "failed" || state.accounts === "failed");
   const setUser = useUserStore((state) => state.setUser);
-  const topInsetTone = useSystemChromeStore((state) => state.topInsetTone);
-  const topInsetProgress = useSharedValue(topInsetTone === "dark" ? 1 : 0);
   const bootstrappedRef = useRef(false);
   const bootstrapRouteRef = useRef<RootBootstrapRouteSnapshot | null>(null);
   const touchSequenceRef = useRef(0);
@@ -225,6 +239,8 @@ function RootLayoutContent() {
   const [startupRecovery, setStartupRecovery] = useState<StartupRecoveryState>(
     HIDDEN_STARTUP_RECOVERY
   );
+  const [regionReadFailed, setRegionReadFailed] = useState(false);
+  const storageFailed = hydrationFailed || regionReadFailed;
   const startupWatchdogExpired = useStartupRecoveryWatchdog(isPreloading);
   const { destination: startupDestination, committed: startupCommitted, requestHandoff } = useStartupHandoff(pathname);
   const { hideNativeSplash, nativeSplashReleased } = useNativeSplashHandoff();
@@ -276,8 +292,17 @@ function RootLayoutContent() {
    */
   const requestStartupRetry = useCallback(() => {
     if (startupSurfaceReady.current) hideNativeSplash();
+    const hydration = useSessionHydrationStore.getState();
+    if (hydration.user === "failed" || hydration.accounts === "failed") {
+      void retryFailedSessionHydration();
+      return;
+    }
+    if (regionReadFailed) {
+      setRegionReadFailed(false);
+      return;
+    }
     startupWaitResolverRef.current?.("retry");
-  }, [hideNativeSplash]);
+  }, [hideNativeSplash, regionReadFailed]);
 
   /**
    * requestCachedStartup — Yêu cầu bootstrap dùng dữ liệu cache đã lưu.
@@ -289,33 +314,9 @@ function RootLayoutContent() {
     startupWaitResolverRef.current?.("cache");
   }, []);
 
-  // Effect: Đồng bộ màu hệ điều hành (SystemUI) và animate màu SafeAreaView
-  // theo tone của top inset (dark/light). Re-run khi topInsetTone đổi hoặc
-  // khi Reduce Motion bật/tắt (duration = 0 nếu reduce motion).
-  useEffect(() => {
-    const topInsetColor =
-      !isPreloading && topInsetTone === "dark"
-        ? COLORS.PURE_BLACK
-        : CombinedAppTheme.colors.background;
-    void SystemUI.setBackgroundColorAsync(topInsetColor);
-    topInsetProgress.value = withTiming(
-      !isPreloading && topInsetTone === "dark" ? 1 : 0,
-      { ...MOTION_TIMING.standard, duration: reduceMotionEnabled ? 0 : MOTION_TIMING.standard.duration },
-    );
-  }, [isPreloading, reduceMotionEnabled, topInsetProgress, topInsetTone]);
-
-  // LoadingScreen acknowledges both icon decode and layout before replacing
-  // the native icon. Successful destinations also release a failed decoder.
-
-  // Animated style: nội suy màu nền SafeAreaView giữa background app và đen
-  // theo tiến độ topInsetProgress (chạy trên UI thread bằng Reanimated).
-  const topInsetAnimatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      topInsetProgress.value,
-      [0, 1],
-      [CombinedAppTheme.colors.background, COLORS.PURE_BLACK],
-    ),
-  }));
+  // System chrome follows the selected appearance, including formerly dark-only match routes.
+  useEffect(() => { void SystemUI.setBackgroundColorAsync(designTheme.COLORS.BACKGROUND); }, [designTheme.COLORS.BACKGROUND]);
+  const topInsetAnimatedStyle = useAnimatedStyle(() => ({ backgroundColor: designTheme.COLORS.BACKGROUND }));
 
   // Combat session is always landscape; every other route is always portrait.
   // Re-apply the route lock after returning from the background because some
@@ -380,7 +381,7 @@ function RootLayoutContent() {
 
   // ── Effect 3: Bootstrap — xác định route đầu tiên ──
   useEffect(() => {
-    if (!hydrated || !accountsHydrated || bootstrappedRef.current) {
+    if (!hydrated || !accountsHydrated || storageFailed || bootstrappedRef.current) {
       return;
     }
 
@@ -403,14 +404,13 @@ function RootLayoutContent() {
     const bootstrap = async () => {
       setStartupPhase("prepare");
       const sessionUser = useUserStore.getState().user;
-      // Đọc region từ AsyncStorage hoặc từ store
-      const storedRegion = await AsyncStorage.getItem("region");
-      const region = storedRegion || sessionUser.region || defaultUser.region;
-
-      // Đồng bộ region lên storage nếu chưa có
-      if (!storedRegion && sessionUser.region) {
-        await AsyncStorage.setItem("region", sessionUser.region);
+      const regionResult = await resolveStartupRegion(sessionUser.region);
+      if (cancelled) return;
+      if (regionResult.kind === "unavailable") {
+        setRegionReadFailed(true);
+        return;
       }
+      const region = regionResult.region;
 
       // Không có region => chưa setup lần đầu
       if (!region) {
@@ -557,10 +557,22 @@ function RootLayoutContent() {
     bootstrapHandoffPathname,
     completeStartup,
     hydrated,
+    storageFailed,
     requestHandoff,
     router,
     setUser,
   ]);
+
+  // A development preview can receive its live URL after the launch snapshot.
+  // Reconcile only while starting an allowed demo; production session policy stays in bootstrap.
+  useEffect(() => {
+    if (!hydrated || !accountsHydrated || storageFailed) return;
+    const target = resolveDevelopmentStartupHandoff({ demo, isDev: __DEV__, pathname }, isPreloading);
+    if (target) {
+      setStartupPhase("ready");
+      requestHandoff(target, "ui-demo");
+    }
+  }, [accountsHydrated, demo, hydrated, isPreloading, pathname, requestHandoff, storageFailed]);
 
   /**
    * handleGlobalTouchStart — Handler global cho mọi touch event.
@@ -612,32 +624,28 @@ function RootLayoutContent() {
           {/* SafeAreaView phía trên (status bar) */}
           <StatusBar
             animated={!reduceMotionEnabled}
-            backgroundColor={
-              !isPreloading && topInsetTone === "dark"
-                ? COLORS.PURE_BLACK
-                : CombinedAppTheme.colors.background
-            }
+            backgroundColor={designTheme.COLORS.BACKGROUND}
             barStyle={
-              !isPreloading && topInsetTone === "dark" ? "light-content" : "dark-content"
+              designTheme.dark ? "light-content" : "dark-content"
             }
           />
           {!startupPreview && <AnimatedSafeAreaView
             edges={["top"]}
             style={topInsetAnimatedStyle}
           />}
-          <PaperProvider theme={CombinedAppTheme} settings={{ icon: PaperIcon }}>
-            <ThemeProvider value={CombinedAppTheme}>
+          <PaperProvider theme={themedCombinedAppTheme} settings={{ icon: PaperIcon }}>
+            <ThemeProvider value={themedCombinedAppTheme}>
               <Stack
                 screenOptions={{
                   headerStyle: {
-                    backgroundColor: CombinedAppTheme.colors.background,
+                    backgroundColor: themedCombinedAppTheme.colors.background,
                   },
-                  headerTintColor: CombinedAppTheme.colors.text,
+                  headerTintColor: themedCombinedAppTheme.colors.text,
                   header: (props) => <CustomHeader {...props} />,
                   gestureEnabled: true,
                   animation: reduceMotionEnabled ? "none" : "slide_from_right",
                   animationDuration: MOTION_DURATION.standard,
-                  contentStyle: { backgroundColor: COLORS.BACKGROUND },
+                  contentStyle: { backgroundColor: designTheme.COLORS.BACKGROUND },
                 }}
               >
                 <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -666,14 +674,17 @@ function RootLayoutContent() {
               onReady={acknowledgeStartupSurface}
               phase={startupPhase}
               message={startupRecovery.visible ? startupMessage : undefined}
-              showRecoveryActions={startupRecovery.visible}
-              canUseCachedData={startupRecovery.canUseCachedData}
+              showRecoveryActions={startupRecovery.visible || storageFailed}
+              recoveryMessage={storageFailed ? t("startup_recovery.storage_unavailable", {
+                defaultValue: "Your saved session could not be read. Retry to load it again; your saved data has not been erased.",
+              }) : undefined}
+              canUseCachedData={!storageFailed && startupRecovery.canUseCachedData}
               recoveryKind={startupRecovery.kind}
               cachedDataUpdatedAt={startupRecovery.cachedDataUpdatedAt}
               onRetry={requestStartupRetry}
               onUseCachedData={requestCachedStartup}
               showUpdateRecovery={
-                startupWatchdogExpired || startupRecovery.visible
+                startupWatchdogExpired || startupRecovery.visible || storageFailed
               }
             />
         </StartupOverlay>

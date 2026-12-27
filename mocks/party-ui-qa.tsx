@@ -1,7 +1,9 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
+import { SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
 import ValorantButton from "~/components/ui/ValorantButton";
 import PartyTeamPanel from "~/features/party/PartyTeamPanel";
 import type { PartyMemberView } from "~/features/party/party-types";
@@ -41,6 +43,7 @@ function createMembers(assets: PublicAssets, selfReady: boolean): PartyMemberVie
 
 /** Reached only through the DEV QA module, replaced wholesale by Metro in release. */
 export default function PartyUiQaScreen() {
+  const themedStyles = useThemeValue(styles);
   const insets = useSafeAreaInsets();
   const [assets] = React.useState(getAssets);
   const [selfReady, setSelfReady] = React.useState(false);
@@ -48,11 +51,11 @@ export default function PartyUiQaScreen() {
   const [empty, setEmpty] = React.useState(false);
   const members = createMembers(assets, selfReady);
   const onReady = (ready: boolean) => { if (!disabled && !empty) setSelfReady(ready); };
-  return <View testID="party-qa-screen" collapsable={false} style={styles.screen}>
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, {
+  return <View testID="party-qa-screen" collapsable={false} style={themedStyles.screen}>
+    <ScrollView style={themedStyles.screen} contentContainerStyle={[themedStyles.content, {
       paddingTop: insets.top + SPACING.sm, paddingBottom: insets.bottom + SPACING.lg,
     }]}>
-      <Text accessibilityRole="header" style={styles.heading}>QA · TEAM MẪU — không phải phòng thật</Text>
+      <Text accessibilityRole="header" style={themedStyles.heading}>QA · TEAM MẪU — không phải phòng thật</Text>
       <View testID="party-qa-disable" collapsable={false}>
         <ValorantButton variant="secondary" title={disabled ? "QA · Mở nút sẵn sàng" : "QA · Khóa nút sẵn sàng"}
           onPress={() => setDisabled(value => !value)} />
@@ -62,16 +65,16 @@ export default function PartyUiQaScreen() {
           onPress={() => setEmpty(value => !value)} />
       </View>
       <PartyTeamPanel members={empty ? [] : members} disabled={disabled} busy={false} onReady={onReady} />
-      {members.filter(member => member.rankIconUrl).length < 4 && <Text style={styles.note}>
+      {members.filter(member => member.rankIconUrl).length < 4 && <Text style={themedStyles.note}>
         Cache ảnh hạng public chưa đủ; các ô thiếu dùng biểu tượng chưa biết.
       </Text>}
     </ScrollView>
   </View>;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.BACKGROUND },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
   content: { paddingHorizontal: SPACING.md, gap: SPACING.sm },
-  heading: { fontSize: TYPOGRAPHY.titleSmall, fontWeight: "700", color: COLORS.TEXT_PRIMARY },
-  note: { fontSize: TYPOGRAPHY.caption, color: COLORS.TEXT_SECONDARY },
-});
+  heading: { fontSize: TYPOGRAPHY.titleSmall, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY },
+  note: { fontSize: TYPOGRAPHY.caption, color: theme.COLORS.TEXT_SECONDARY },
+})));

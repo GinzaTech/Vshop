@@ -1,8 +1,10 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS, RADIUS, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import type { StartupPhase } from "~/constants/Startup";
 import ValorantButton from "~/components/ui/ValorantButton";
 import LoadingScreen from "~/components/LoadingScreen";
@@ -19,14 +21,18 @@ import type { ProfileWarmCache } from "~/utils/profile-cache";
 import { VItemTypes } from "~/utils/misc";
 import { createQaLoadout, createUiQaTransport, QA_PREVIEW_CARDS, QA_SKINS, QA_TITLES, QA_USER, QA_WEAPON_ID, QA_WRITE_DELAY_MS, qaSkinName, qaTitleName } from "./ui-qa-data";
 
-const palette = { accent: COLORS.VALORANT_RED, background: COLORS.BACKGROUND, card: COLORS.SURFACE,
-  cardBorder: COLORS.BORDER, chipBackground: COLORS.SURFACE_MUTED, textPrimary: COLORS.TEXT_PRIMARY, textSecondary: COLORS.TEXT_SECONDARY };
+const palette = createThemeValue((theme) => ({ accent: theme.COLORS.VALORANT_RED, background: theme.COLORS.BACKGROUND, card: theme.COLORS.SURFACE,
+  cardBorder: theme.COLORS.BORDER, chipBackground: theme.COLORS.SURFACE_MUTED, textPrimary: theme.COLORS.TEXT_PRIMARY, textSecondary: theme.COLORS.TEXT_SECONDARY }));
 
 /** DEV route selects this module; production Metro substitutes ui-qa.production.js. */
-export default function LocalUiQaScreen({ teamPreview = false, startupPreview = false, recoveryPreview = false, startupPhase = "prepare" }: {
-  teamPreview?: boolean; startupPreview?: boolean; recoveryPreview?: boolean; startupPhase?: StartupPhase;
+export default function LocalUiQaScreen({ appearancePreview = false, teamPreview = false, startupPreview = false, recoveryPreview = false, startupPhase = "prepare" }: {
+  appearancePreview?: boolean; teamPreview?: boolean; startupPreview?: boolean; recoveryPreview?: boolean; startupPhase?: StartupPhase;
 }) {
   const [epoch, reset] = React.useReducer((value: number) => value + 1, 0);
+  if (appearancePreview) {
+    const ThemeUiQa = (require("./theme-ui-qa") as typeof import("./theme-ui-qa")).default;
+    return <ThemeUiQa />;
+  }
   if (startupPreview) return <LocalStartupPreview key={recoveryPreview ? "recovery" : "normal"} recovery={recoveryPreview} phase={startupPhase} />;
   if (teamPreview) {
     // Load Team dependencies only in this isolated branch; preserve QA startup.
@@ -37,9 +43,10 @@ export default function LocalUiQaScreen({ teamPreview = false, startupPreview = 
 }
 
 function LocalStartupPreview({ recovery, phase }: { recovery: boolean; phase: StartupPhase }) {
+  const themedStyles = useThemeValue(styles);
   const [recovering, setRecovering] = React.useState(recovery);
   const [checked, setChecked] = React.useState(false);
-  return <View testID="startup-preview-screen" style={styles.screen}>
+  return <View testID="startup-preview-screen" style={themedStyles.screen}>
     <LoadingScreen phase={phase} showRecoveryActions={recovering} canUseCachedData={recovering}
       showUpdateRecovery={recovering} recoveryUpdateActions={<RecoveryUpdateActionsView
         state={{ kind: checked ? "up-to-date" : "idle" }} checkAndApply={() => setChecked(true)} />}
@@ -49,6 +56,8 @@ function LocalStartupPreview({ recovery, phase }: { recovery: boolean; phase: St
 }
 
 function LocalQaSession({ onReset }: { onReset: () => void }) {
+  const themedStyles = useThemeValue(styles);
+  const themedPalette = useThemeValue(palette);
   const { t } = useTranslation(); const insets = useSafeAreaInsets();
   const [transport] = React.useState(createUiQaTransport);
   const [transportStats, setTransportStats] = React.useState(transport.getSnapshot);
@@ -111,50 +120,50 @@ function LocalQaSession({ onReset }: { onReset: () => void }) {
     pending: state.updatingLoadout, picker: state.pickerState?.type ?? null, error };
   const json = JSON.stringify(evidence);
 
-  return <View testID="ui-qa-route" collapsable={false} style={styles.screen}
+  return <View testID="ui-qa-route" collapsable={false} style={themedStyles.screen}
     aria-hidden={Boolean(state.pickerState)} accessibilityElementsHidden={Boolean(state.pickerState)}
-    importantForAccessibility={state.pickerState ? "no-hide-descendants" : "auto"}><ScrollView testID="ui-qa-screen" style={styles.screen}
+    importantForAccessibility={state.pickerState ? "no-hide-descendants" : "auto"}><ScrollView testID="ui-qa-screen" style={themedStyles.screen}
     accessibilityElementsHidden={Boolean(state.pickerState)}
     aria-hidden={Boolean(state.pickerState)}
     importantForAccessibility={state.pickerState ? "no-hide-descendants" : "auto"}
-    contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.sm, paddingBottom: insets.bottom + SPACING.lg }]}>
-    <Text accessibilityRole="header" style={styles.heading}>Local QA (no Riot)</Text>
-    <Text testID="ui-qa-latency-note" style={styles.note}>Synthetic local ownership. Every write waits {QA_WRITE_DELAY_MS}ms. Public art only; demo prices are not shop data.</Text>
-    <View style={styles.row}>
-      <View testID="ui-qa-open-weapon" collapsable={false} style={styles.control}><ValorantButton title="QA weapon picker" onPress={openWeapon} /></View>
-      <View testID="ui-qa-open-title" collapsable={false} style={styles.control}><ValorantButton title="QA title picker" onPress={openTitle} /></View>
+    contentContainerStyle={[themedStyles.content, { paddingTop: insets.top + SPACING.sm, paddingBottom: insets.bottom + SPACING.lg }]}>
+    <Text accessibilityRole="header" style={themedStyles.heading}>Local QA (no Riot)</Text>
+    <Text testID="ui-qa-latency-note" style={themedStyles.note}>Synthetic local ownership. Every write waits {QA_WRITE_DELAY_MS}ms. Public art only; demo prices are not shop data.</Text>
+    <View style={themedStyles.row}>
+      <View testID="ui-qa-open-weapon" collapsable={false} style={themedStyles.control}><ValorantButton title="QA weapon picker" onPress={openWeapon} /></View>
+      <View testID="ui-qa-open-title" collapsable={false} style={themedStyles.control}><ValorantButton title="QA title picker" onPress={openTitle} /></View>
     </View>
-    <View style={styles.row}>
-      <View testID="ui-qa-fail-next" collapsable={false} style={styles.control}><ValorantButton title="QA fail next write" variant="secondary" onPress={() => { if (viewAlive.current) transport.armFailure(); }} /></View>
-      <View testID="ui-qa-reset" collapsable={false} style={styles.control}><ValorantButton title="QA reset local state" variant="secondary" onPress={() => { if (viewAlive.current) onReset(); }} /></View>
+    <View style={themedStyles.row}>
+      <View testID="ui-qa-fail-next" collapsable={false} style={themedStyles.control}><ValorantButton title="QA fail next write" variant="secondary" onPress={() => { if (viewAlive.current) transport.armFailure(); }} /></View>
+      <View testID="ui-qa-reset" collapsable={false} style={themedStyles.control}><ValorantButton title="QA reset local state" variant="secondary" onPress={() => { if (viewAlive.current) onReset(); }} /></View>
     </View>
-    <View style={styles.stats}>
+    <View style={themedStyles.stats}>
       {(["writeCount", "inFlight", "maxInFlight", "serverVersion"] as const).map((field) =>
-        <Text key={field} testID={`ui-qa-${field}`} accessibilityLabel={`${field}=${evidence[field]}`} style={styles.stat}>{field}={evidence[field]}</Text>)}
+        <Text key={field} testID={`ui-qa-${field}`} accessibilityLabel={`${field}=${evidence[field]}`} style={themedStyles.stat}>{field}={evidence[field]}</Text>)}
     </View>
-    <Text testID="ui-qa-desiredSkin" accessibilityLabel={`desiredSkin=${evidence.desiredSkin}`} style={styles.stat}>desiredSkin={evidence.desiredSkin}</Text>
-    <Text testID="ui-qa-desiredTitle" accessibilityLabel={`desiredTitle=${evidence.desiredTitle}`} style={styles.stat}>desiredTitle={evidence.desiredTitle}</Text>
-    <Text selectable testID="ui-qa-transport-stats" accessibilityLabel={json} style={styles.evidence}>{json}</Text>
-    <Text testID="ui-qa-error" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>
+    <Text testID="ui-qa-desiredSkin" accessibilityLabel={`desiredSkin=${evidence.desiredSkin}`} style={themedStyles.stat}>desiredSkin={evidence.desiredSkin}</Text>
+    <Text testID="ui-qa-desiredTitle" accessibilityLabel={`desiredTitle=${evidence.desiredTitle}`} style={themedStyles.stat}>desiredTitle={evidence.desiredTitle}</Text>
+    <Text selectable testID="ui-qa-transport-stats" accessibilityLabel={json} style={themedStyles.evidence}>{json}</Text>
+    <Text testID="ui-qa-error" accessibilityLiveRegion="polite" style={themedStyles.error}>{error}</Text>
     <View testID="ui-qa-expressions" collapsable={false}>
       <ProfileExpressionSection expressionDetails={expressions} sprayDetails={[]} onOpenExpressionPicker={openExpression} onOpenSprayPicker={() => undefined} t={t} />
     </View>
-    <Text style={styles.note}>Native glass previews · synthetic price 1 · preview/wishlist input disabled</Text>
-    <View testID="ui-qa-glass-previews" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.previews}>
+    <Text style={themedStyles.note}>Native glass previews · synthetic price 1 · preview/wishlist input disabled</Text>
+    <View testID="ui-qa-glass-previews" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={themedStyles.previews}>
       {QA_PREVIEW_CARDS.map((item) => <SkinShowcaseCard key={item.uuid} item={item} variant="store" />)}
     </View>
     <ProfilePickerModal {...actions} testID="ui-qa-picker" activeWeaponChroma={state.activeWeaponChroma} setActiveWeaponChroma={state.setActiveWeaponChroma}
       handleDismissPicker={dismiss} handleOpenExpressionPicker={openExpression} identityDetails={null} identityPickerQuery={state.identityPickerQuery}
-      setIdentityPickerQuery={state.setIdentityPickerQuery} palette={palette} pickerError={state.pickerError} pickerLoading={state.pickerLoading}
+      setIdentityPickerQuery={state.setIdentityPickerQuery} palette={themedPalette} pickerError={state.pickerError} pickerLoading={state.pickerLoading}
       pickerState={state.pickerState} updatingLoadout={state.updatingLoadout} />
   </ScrollView></View>;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.BACKGROUND }, content: { paddingHorizontal: SPACING.md, gap: SPACING.xs },
-  heading: { fontSize: 18, fontWeight: "700", color: COLORS.TEXT_PRIMARY }, note: { fontSize: 12, color: COLORS.TEXT_SECONDARY },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND }, content: { paddingHorizontal: SPACING.md, gap: SPACING.xs },
+  heading: { fontSize: 18, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY }, note: { fontSize: 12, color: theme.COLORS.TEXT_SECONDARY },
   row: { flexDirection: "row", gap: SPACING.xs }, control: { flex: 1, minHeight: 48 },
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs }, stat: { fontSize: 12, color: COLORS.TEXT_PRIMARY },
-  evidence: { fontSize: 10, lineHeight: 12, color: COLORS.TEXT_PRIMARY, backgroundColor: COLORS.SURFACE, borderRadius: RADIUS.sm, padding: SPACING.xs },
-  error: { fontSize: 12, color: COLORS.WARNING }, previews: { gap: SPACING.md },
-});
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs }, stat: { fontSize: 12, color: theme.COLORS.TEXT_PRIMARY },
+  evidence: { fontSize: 10, lineHeight: 12, color: theme.COLORS.TEXT_PRIMARY, backgroundColor: theme.COLORS.SURFACE, borderRadius: RADIUS.sm, padding: SPACING.xs },
+  error: { fontSize: 12, color: theme.COLORS.WARNING }, previews: { gap: SPACING.md },
+})));

@@ -131,6 +131,7 @@ function renderCard(
   act(() => {
     renderer = TestRenderer.create(
       <BundleImage
+        fetchedAt={FIXED_NOW}
         bundle={bundle}
         remainingSecs={remainingSecs}
         isOwned={isOwned}
@@ -288,7 +289,7 @@ describe("BundleImage compact native card", () => {
     const renderer = renderCard(bundle, REMAINING_SECS, (item) => item.uuid === "item-1");
     try {
       const width = StyleSheet.flatten(findAllByTestId(renderer.root, "bundle-item-cell")[0].props.style).width;
-      act(() => renderer.update(<BundleImage bundle={bundle} remainingSecs={REMAINING_SECS} isOwned={(item) => item.uuid === "item-2"} />));
+      act(() => renderer.update(<BundleImage bundle={bundle} fetchedAt={FIXED_NOW} remainingSecs={REMAINING_SECS} isOwned={(item) => item.uuid === "item-2"} />));
       const cells = findAllByTestId(renderer.root, "bundle-item-cell");
       expect(cells[0].findAllByProps({ testID: "bundle-item-owned-overlay" })).toHaveLength(0);
       expect(findAllByTestId(cells[1], "bundle-item-owned-overlay")).toHaveLength(1);
@@ -862,7 +863,7 @@ describe("BundleImage compact native card", () => {
 
       act(() => {
         renderer.update(
-          <BundleImage bundle={bundle} remainingSecs={REMAINING_SECS} />
+          <BundleImage bundle={bundle} fetchedAt={FIXED_NOW} remainingSecs={REMAINING_SECS} />
         );
       });
       expect(findAllByText(renderer.root, "21d 06:04:17")).toHaveLength(1);

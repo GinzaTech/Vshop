@@ -7,6 +7,8 @@ import { refreshShopAndBalances } from "~/utils/app-sync";
 
 let mockBottom = 24;
 let mockItems: { uuid: string }[] = [];
+const mockOwnershipReload = jest.fn();
+jest.mock("~/hooks/useBundleOwnership", () => ({ useBundleOwnership: () => ({ isOwned: () => false, reload: mockOwnershipReload }) }));
 jest.mock("~/constants/Motion", () => ({ NAV_MOTION: {} }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: mockBottom }) }));
@@ -33,12 +35,13 @@ describe("Night Market full-height glass viewport", () => {
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(getGlassNavigationMetrics(360, bottom).contentBottomPadding);
     expect(renderer.root.findAllByProps({ item: mockItems[0] })).toHaveLength(1);
   });
-  it("keeps the empty page scrollable and its refresh connected to real reads", () => {
+  it("keeps the empty page scrollable and its refresh connected to real reads", async () => {
     mockItems = [];
     act(() => { renderer = TestRenderer.create(<NightMarket />); });
     const scroll = renderer.root.findByType(ScrollView);
     expect(scroll.props.alwaysBounceVertical).toBe(true);
-    act(() => scroll.props.refreshControl.props.onRefresh());
+    await act(async () => { await scroll.props.refreshControl.props.onRefresh(); });
     expect(refreshShopAndBalances).toHaveBeenCalledWith(true);
+    expect(mockOwnershipReload).toHaveBeenCalled();
   });
 });

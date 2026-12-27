@@ -148,3 +148,6 @@ describe("MediaPopup", () => {
     ).toHaveLength(0);
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

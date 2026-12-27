@@ -58,7 +58,7 @@ describe("bounded Profile collection thumbnail delivery", () => {
       expect(pending).toHaveLength(1);
       await step();
       expect(ExpoImage.prefetch).toHaveBeenNthCalledWith(i + 1, publicUri(i), "memory-disk");
-      expect(ExpoImage.writeToCacheAsync).toHaveBeenNthCalledWith(i + 1, "file:///cache/public.png", buildImageCacheKey(`skin-image:chroma-${i}:display`));
+      expect(ExpoImage.writeToCacheAsync).toHaveBeenNthCalledWith(i + 1, "file:///cache/public.png", buildImageCacheKey(`skin-image:chroma-${i}:profile-card-v2`));
     }
     expect(pending).toHaveLength(0);
     expect(JSON.stringify(entries)).toBe(snapshot);
@@ -68,7 +68,7 @@ describe("bounded Profile collection thumbnail delivery", () => {
     jest.mocked(ExpoImage.getCachePathAsync).mockResolvedValue("file:///existing.png");
     mount({ rows: rows(items(1)) });
     await step();
-    expect(ExpoImage.getCachePathAsync).toHaveBeenCalledWith(buildImageCacheKey("skin-image:chroma-0:display"));
+    expect(ExpoImage.getCachePathAsync).toHaveBeenCalledWith(buildImageCacheKey("skin-image:chroma-0:profile-card-v2"));
     expect(ExpoImage.prefetch).not.toHaveBeenCalled();
     expect(ExpoImage.writeToCacheAsync).not.toHaveBeenCalled();
   });
@@ -78,7 +78,7 @@ describe("bounded Profile collection thumbnail delivery", () => {
     mount({ rows: rows(items(1)) });
     await step();
     expect(ExpoImage.writeToCacheAsync).toHaveBeenCalledWith(
-      "file:///data/user/0/cache/public%20image%231%25.png", buildImageCacheKey("skin-image:chroma-0:display"),
+      "file:///data/user/0/cache/public%20image%231%25.png", buildImageCacheKey("skin-image:chroma-0:profile-card-v2"),
     );
   });
 

@@ -15,39 +15,29 @@ Pick<ReturnType<typeof useProfileLoadoutData>, "ownedSkinIdSet" | "ownedSprayIdS
 export function useProfilePickerOptions({ weaponMetadata, ownedSkinIdSet, ownedSprayIdSet, equippedExpressionIdSet, ownedFlexIdSet }: Props) {
 
 
+  const skins = getAssets().skins;
+  const skinsById = React.useMemo(() => new Map(skins.map(skin => [skin.uuid, skin])), [skins]);
+
   /**
    * buildOwnedSkinOptions — Xây dựng danh sách OwnedSkinOption cho một vũ khí.
    * Lọc các skin mà user sở hữu, kèm chroma options, tier, upgrade level.
    */
   const buildOwnedSkinOptions = React.useCallback(
       (weapon: EquippedWeapon): OwnedSkinOption[] => {
-        const assets = getAssets();
         const metadata = weaponMetadata[weapon.weaponId];
         const weaponSkinIds = new Set((metadata?.skins ?? []).map((skin) => skin.uuid));
         const normalizedWeaponName = normalizeWeaponKey(weapon.weaponName);
-        const candidateSkins = assets.skins.filter((skin) => {
-          if (weaponSkinIds.size > 0) {
-            return weaponSkinIds.has(skin.uuid) || skin.uuid === weapon.skinId;
-          }
-
-          if (skin.uuid === weapon.skinId) {
-            return true;
-          }
-
-          if (!normalizedWeaponName) {
-            return false;
-          }
-
-          const skinName = normalizeWeaponKey(skin.displayName);
-          const levelNames = (skin.levels ?? []).map((level) =>
-              normalizeWeaponKey(level.displayName)
-          );
-
-          return (
-              skinName.includes(normalizedWeaponName) ||
-              levelNames.some((levelName) => levelName.includes(normalizedWeaponName))
-          );
-        });
+        const candidateSkins = weaponSkinIds.size
+          ? [...weaponSkinIds, weapon.skinId].flatMap(id => {
+              const skin = skinsById.get(id);
+              return skin ? [skin] : [];
+            })
+          : skins.filter(skin => {
+              if (skin.uuid === weapon.skinId) return true;
+              if (!normalizedWeaponName) return false;
+              return normalizeWeaponKey(skin.displayName).includes(normalizedWeaponName) ||
+                skin.levels?.some(level => normalizeWeaponKey(level.displayName).includes(normalizedWeaponName));
+            });
 
         const options = candidateSkins
             .filter(
@@ -136,7 +126,7 @@ export function useProfilePickerOptions({ weaponMetadata, ownedSkinIdSet, ownedS
 
         return options;
       },
-      [ownedSkinIdSet, weaponMetadata]
+      [ownedSkinIdSet, weaponMetadata, skins, skinsById]
   );
 
   /**

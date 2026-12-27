@@ -28,6 +28,7 @@ type FlowOptions = {
   enabled: boolean;
   agents: readonly ValorantAgent[];
   onEnterMatch: () => void;
+  automatic?: boolean;
 };
 type FlowState = {
   key: string;
@@ -46,7 +47,7 @@ const isAvailable = (snapshot: CombatSessionSnapshot, id: string, agentId: strin
   agents.some((agent) => agent.uuid === agentId) && !snapshot.pregameMatch?.AllyTeam?.Players.some((player) =>
     player.Subject !== id && player.CharacterID === agentId && player.CharacterSelectionState === "locked");
 
-export function usePregameAgentFlow({ session, snapshot, enabled, agents, onEnterMatch }: FlowOptions) {
+export function usePregameAgentFlow({ session, snapshot, enabled, agents, onEnterMatch, automatic = true }: FlowOptions) {
   const { t } = useTranslation();
   const activity = useCombatScreenActivity();
   const { isActiveNow } = activity;
@@ -104,13 +105,13 @@ export function usePregameAgentFlow({ session, snapshot, enabled, agents, onEnte
   }, [current, key, onEnterMatch]);
   React.useEffect(() => {
     if (!current()) return;
-    if (snapshot.state === "live" && snapshot.matchId) { enter(); return; }
-    if (snapshot.state === "pregame" && snapshot.pregameMatch?.ID === snapshot.matchId && locked) { enter(); return; }
+    if (snapshot.state === "live" && snapshot.matchId) { if (automatic) enter(); return; }
+    if (snapshot.state === "pregame" && snapshot.pregameMatch?.ID === snapshot.matchId && locked) { if (automatic) enter(); return; }
     if (pregame && !handledMatches.get(key)?.opened && !handledMatches.get(key)?.entered) {
       remember(key, { opened: true });
       setState((old) => ({ ...(old.key === key ? old : initial(key)), visible: true }));
     }
-  }, [current, enter, key, locked, pregame, snapshot.matchId, snapshot.pregameMatch?.ID, snapshot.state]);
+  }, [automatic, current, enter, key, locked, pregame, snapshot.matchId, snapshot.pregameMatch?.ID, snapshot.state]);
 
   const onSelect = React.useCallback((id: string) => {
     if (!current() || !visible || pending.current?.epoch === renderEpoch || !isAvailable(useCombatStore.getState().snapshot, session.id, id, agents)) return;
@@ -149,7 +150,8 @@ export function usePregameAgentFlow({ session, snapshot, enabled, agents, onEnte
       // The service has confirmed this bound match's locked self. A refresh is
       // advisory: it must not undo success, delay entry or produce a lock error.
       if (!currentMatch()) return;
-      enter(currentMatch);
+      if (automatic) enter(currentMatch);
+      else setState(old => ({ ...old, visible: false, locking: false }));
       if (!currentMatch()) return;
       try { await fetchSession(session); }
       catch {
@@ -159,6 +161,6 @@ export function usePregameAgentFlow({ session, snapshot, enabled, agents, onEnte
     pending.current = { epoch: actionEpoch, task };
     await task;
     if (pending.current?.task === task) pending.current = null;
-  }, [agents, current, currentMatch, enter, fetchSession, renderEpoch, selectedAgentId, session, snapshot.matchId, t, visible]);
+  }, [agents, automatic, current, currentMatch, enter, fetchSession, renderEpoch, selectedAgentId, session, snapshot.matchId, t, visible]);
   return { visible, selectedAgentId, locking: view.locking && visible, errorMessage: view.errorMessage, onSelect, onLock, onClose, onOpen };
 }

@@ -48,11 +48,6 @@ jest.mock("react-native-reanimated", () => {
   return { __esModule: true, default: { View: "AnimatedView" }, FadeInDown: animation, FadeOut: animation, ReduceMotion: { System: "system" } };
 });
 jest.mock("~/components/GalleryAgent", () => ({ AgentGrid: "OldAgentGrid" }));
-jest.mock("~/components/Combat", () => ({ __esModule: true, default: () => ({
-  filterByRole: jest.fn(), handleAgentPress: jest.fn(), handleAgentSelect: jest.fn(), handleCancel: jest.fn(),
-  filteredAgents: [], selectedRole: null, selectedAgent: null, sessionSnapshot: mockSnapshot, sessionLoading: false,
-  locking: false, currentPartyMember: null, togglePartyReadyState: jest.fn(), loadSessionSnapshot: jest.fn(),
-}) }));
 jest.mock("~/utils/valorant-api", () => ({ disablePartyInviteCode: jest.fn(), generatePartyInviteCode: jest.fn(), joinPartyByCode: jest.fn(), removeFromParty: jest.fn() }));
 jest.mock("~/utils/chat-service", () => ({ joinPartyXmppChat: jest.fn(), sendPartyXmppMessage: jest.fn(), watchOwnPartyPresence: jest.fn(() => () => undefined) }));
 jest.mock("~/utils/riot-local-chat", () => ({ getChatHistory: jest.fn(), getPartyChatInfo: jest.fn(), sendPartyChatMessage: jest.fn() }));

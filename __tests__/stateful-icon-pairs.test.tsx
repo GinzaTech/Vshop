@@ -15,6 +15,9 @@ import {
 } from "~/components/matches/MatchStates";
 import type { EconomyPoint, ScoreboardPlayer } from "~/types/match-ui";
 jest.mock("~/components/ui/refractive-glass", () => jest.requireActual("./helpers/refractive-glass-mock"));
+jest.mock("~/hooks/useBundleOwnership", () => ({
+  useBundleOwnership: () => ({ isOwned: () => false, reload: async () => undefined }),
+}));
 
 const mockGetItemUpgrades = jest.fn();
 const mockRefreshShopAndBalances = jest.fn();
@@ -491,3 +494,6 @@ describe("stateful Match icon pairs", () => {
     act(() => renderer.unmount());
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

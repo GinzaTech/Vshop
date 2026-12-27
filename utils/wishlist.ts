@@ -78,6 +78,9 @@ export async function wishlistBgTask() {
     !useUserStore.persist.hasHydrated() && useUserStore.persist.rehydrate(),
     !useAccountStore.persist.hasHydrated() && useAccountStore.persist.rehydrate(),
   ]);
+  // Persist resolves read failures; only successful hydration grants a headless
+  // task authority to renew credentials or save the account snapshot.
+  if (!useWishlistStore.persist.hasHydrated() || !useUserStore.persist.hasHydrated() || !useAccountStore.persist.hasHydrated()) return;
   const wishlistStore = useWishlistStore.getState();
 
   // Nếu người dùng tắt notification wishlist thì thoát

@@ -9,6 +9,7 @@ import {
 } from "~/utils/saved-accounts";
 import { secureAppStorage } from "~/utils/storage";
 import type { RiotAuthCookie } from "~/utils/cookies";
+import { useSessionHydrationStore } from "~/hooks/useSessionHydrationStore";
 
 /**
  * Store quản lý danh sách tài khoản Riot đã lưu (persist xuống
@@ -129,8 +130,16 @@ export const useAccountStore = create<AccountState>()(
         accounts: state.accounts,
         activeAccountId: state.activeAccountId,
       }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+      onRehydrateStorage: () => {
+        useSessionHydrationStore.getState().setStatus("accounts", "pending");
+        return (state, error) => {
+          if (error || !state) {
+            useSessionHydrationStore.getState().setStatus("accounts", "failed");
+            return;
+          }
+          state.setHydrated(true);
+          useSessionHydrationStore.getState().setStatus("accounts", "ready");
+        };
       },
     }
   )

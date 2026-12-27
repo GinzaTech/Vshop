@@ -2,6 +2,25 @@
 
 Tài liệu này là nguồn tham chiếu cho quy trình build/release và cách xây UI thống nhất trong VShop. Quy tắc bắt buộc cho agent và contributor nằm trong `AGENTS.md`.
 
+## Giao diện hiện hành: Signal (2026-11-13)
+
+Người dùng đã yêu cầu thay theme prototype Signal vào ứng dụng. `DESIGN_THEMES.light/dark`
+là nguồn màu hiện hành; dùng `useDesignSystem()` trong component và `createThemeValue` +
+`useThemeValue` cho stylesheet/giá trị dẫn xuất. Không dùng export light mặc định để tô màu trực tiếp
+trong component, không thay đổi palette global và không dùng key theme để remount navigator.
+
+Sáng: ngà/giấy; tối: mực/than. Cam dùng cho action/focus/selection; chữ trên cam dùng ON_SIGNAL.
+RADIUS.card=4, button=4, screen=8. Navigation giữ vùng chạm, safe area, lịch sử và collapse hiện có,
+nhưng surface opaque và lens lựa chọn phẳng. Glass/refraction bị tắt bởi NAV_GLASS_MATERIAL.opaque.
+Các phần Liquid Glass dưới đây mô tả backend quang học được giữ để tương thích, không phải mặc định Signal.
+Các test quang học phải opt in rõ ràng; test Signal xác minh không giải mã artwork phụ hoặc tạo blur.
+
+System chrome, Paper, navigation, match và combat theo appearance. Artwork/tier/team vẫn giữ ý nghĩa;
+nhãn trên tier dùng text semantic để đọc được ở hai chế độ. Hero tối và artwork có nhãn sáng cố định
+phải dùng ON_DARK tokens. Bố cục ảnh xuất bộ sưu tập giữ màu poster cố định; nút xuất theo Signal.
+Font SignalDisplay (Archivo) dùng cho heading; SignalMono (IBM Plex Mono) cho số liệu chọn lọc.
+Giữ font hệ thống ở nội dung dài và font scaling. Không thêm motion hoặc thay business flow.
+
 ## 1. Nguồn cấu hình
 
 | Phạm vi | Nguồn chuẩn |

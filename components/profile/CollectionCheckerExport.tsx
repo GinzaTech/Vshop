@@ -1,14 +1,16 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { RADIUS } from "~/constants/DesignSystem";
 // ===== CollectionCheckerExport.tsx =====
 // Tính năng xuất ảnh "bộ sưu tập skin hiếm trở lên" (native only):
 // dựng offline một sheet 1080px ngoài màn hình (header, hồ sơ, summary,
 // lưới skin card), chờ ảnh load xong rồi chụp bằng view-shot và lưu vào
 // Thư viện qua expo-media-library. Provider cung cấp context cho nút export.
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 import React from "react";
 import {
   ActivityIndicator,
   PixelRatio,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -482,8 +484,8 @@ function CheckerSummary({
           <CheckerImage
             cacheId={
               profile.rank.currentTier
-                ? `rank:${profile.rank.currentTier}:icon`
-                : `rank:${profile.rank.currentIcon}:icon`
+                ? `rank:current-v2:${profile.rank.currentTier}:icon`
+                : `rank:current-v2:${profile.rank.currentIcon}:icon`
             }
             readyKey="current-rank"
             uri={profile.rank.currentIcon}
@@ -999,6 +1001,7 @@ export function CollectionCheckerExportProvider({
  * @returns Nút Pressable xuất ảnh, hoặc null nếu không có Provider.
  */
 export function CollectionCheckerExport() {
+  const { COLORS } = useDesignSystem();
   // exportContext: đọc context; không có Provider → không render gì
   const exportContext = React.useContext(CollectionExportContext);
 
@@ -1017,7 +1020,7 @@ export function CollectionCheckerExport() {
   const buttonDisabled = disabled || exporting || !hasExportableItems;
 
   return (
-      <Pressable
+      <SignalPress
         accessibilityRole="button"
         accessibilityLabel="Tải ảnh bộ sưu tập skin hiếm trở lên"
         accessibilityState={{ disabled: buttonDisabled }}
@@ -1025,16 +1028,17 @@ export function CollectionCheckerExport() {
         onPress={onDownload}
         style={({ pressed }) => [
           styles.downloadButton,
+          { backgroundColor: COLORS.SIGNAL, borderColor: COLORS.SIGNAL, borderRadius: RADIUS.sm },
           pressed && styles.downloadButtonPressed,
           (disabled || !hasExportableItems) && styles.downloadButtonDisabled,
         ]}
       >
         {exporting ? (
-          <ActivityIndicator size="small" color="#ffffff" />
+          <ActivityIndicator size="small" color={COLORS.ON_SIGNAL} />
         ) : (
           <AppIcon color="#ffffff" decorative name="export" size={22} />
         )}
-      </Pressable>
+      </SignalPress>
   );
 }
 

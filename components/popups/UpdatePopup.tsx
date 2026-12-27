@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import {
@@ -12,7 +14,7 @@ import {
 import { useTranslation } from "~/hooks/useAppTranslation";
 
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+
 import {
   AppUpdateCheckResult,
   getCurrentAppVersionLabel,
@@ -157,6 +159,8 @@ export default function UpdatePopup({
   onDismiss,
   onPrimaryAction,
 }: UpdatePopupProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const currentVersion = getCurrentAppVersionLabel();
   const { title, description, primaryLabel, showPrimary } = useMemo(
@@ -172,14 +176,14 @@ export default function UpdatePopup({
             titleRow: icon + title text
             AppIcon thay đổi theo checking: updateChecking / update
             */}
-          <View style={styles.titleRow}>
+          <View style={themedStyles.titleRow}>
             <AppIcon
               name={checking ? "updateChecking" : "update"}
               size={22}
-              color={COLORS.TEXT_PRIMARY}
+              color={designTheme.COLORS.TEXT_PRIMARY}
               decorative
             />
-            <Title style={styles.titleText}>{title}</Title>
+            <Title style={themedStyles.titleText}>{title}</Title>
           </View>
         </Dialog.Title>
         <Dialog.Content>
@@ -187,28 +191,28 @@ export default function UpdatePopup({
             loadingWrap: chỉ hiển thị ActivityIndicator khi checking
             */}
           {checking ? (
-            <View style={styles.loadingWrap}>
-              <ActivityIndicator animating color={COLORS.PURE_BLACK} />
+            <View style={themedStyles.loadingWrap}>
+              <ActivityIndicator animating color={designTheme.COLORS.PURE_BLACK} />
             </View>
           ) : null}
 
-          <Paragraph style={styles.description}>{description}</Paragraph>
+          <Paragraph style={themedStyles.description}>{description}</Paragraph>
 
           {/*
             metaBlock: thông tin phiên bản hiện tại
             */}
-          <View style={styles.metaBlock}>
-            <Text style={styles.metaLabel}>{t("update_popup.meta.current_build")}</Text>
-            <Text style={styles.metaValue}>{currentVersion}</Text>
+          <View style={themedStyles.metaBlock}>
+            <Text style={themedStyles.metaLabel}>{t("update_popup.meta.current_build")}</Text>
+            <Text style={themedStyles.metaValue}>{currentVersion}</Text>
           </View>
 
           {/*
             metaBlock: phiên bản mới nhất (nếu có)
             */}
           {result?.latestVersion ? (
-            <View style={styles.metaBlock}>
-              <Text style={styles.metaLabel}>{t("update_popup.meta.latest_release")}</Text>
-              <Text style={styles.metaValue}>v{result.latestVersion}</Text>
+            <View style={themedStyles.metaBlock}>
+              <Text style={themedStyles.metaLabel}>{t("update_popup.meta.latest_release")}</Text>
+              <Text style={themedStyles.metaValue}>v{result.latestVersion}</Text>
             </View>
           ) : null}
 
@@ -216,9 +220,9 @@ export default function UpdatePopup({
             metaBlock: channel cập nhật (nếu có)
             */}
           {result?.channel ? (
-            <View style={styles.metaBlock}>
-              <Text style={styles.metaLabel}>{t("update_popup.meta.channel")}</Text>
-              <Text style={styles.metaValue}>{result.channel}</Text>
+            <View style={themedStyles.metaBlock}>
+              <Text style={themedStyles.metaLabel}>{t("update_popup.meta.channel")}</Text>
+              <Text style={themedStyles.metaValue}>{result.channel}</Text>
             </View>
           ) : null}
         </Dialog.Content>
@@ -238,7 +242,7 @@ export default function UpdatePopup({
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // titleRow: hàng ngang icon + title
   titleRow: {
     flexDirection: "row",
@@ -247,7 +251,7 @@ const styles = StyleSheet.create({
   // titleText: title dialog, cách icon 10px, màu primary
   titleText: {
     marginLeft: 10,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // loadingWrap: vùng chứa spinner, căn giữa, margin bottom 16
   loadingWrap: {
@@ -256,7 +260,7 @@ const styles = StyleSheet.create({
   },
   // description: text mô tả, secondary, lineHeight 22
   description: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     lineHeight: 22,
   },
   // metaBlock: khối thông tin meta, margin top 14
@@ -265,7 +269,7 @@ const styles = StyleSheet.create({
   },
   // metaLabel: nhãn meta, secondary, 12px, uppercase, letterSpacing 0.5
   metaLabel: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -273,8 +277,8 @@ const styles = StyleSheet.create({
   // metaValue: giá trị meta, primary, 15px, bold 700
   metaValue: {
     marginTop: 4,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 15,
     fontWeight: "700",
   },
-});
+})));

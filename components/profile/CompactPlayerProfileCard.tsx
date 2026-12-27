@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== CompactPlayerProfileCard.tsx – Nội dung card hồ sơ thu gọn =====
 // Dùng trong hero morph của ProfileScreen. Component chỉ dựng nội dung;
 // bề mặt, viền và animation do khung hero sở hữu để hai trạng thái thật sự
@@ -8,7 +10,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { CachedImage as Image } from "~/components/CachedImage";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS, RADIUS, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 
 type CompactPlayerProfileCardProps = {
   avatarCacheId?: string;
@@ -33,72 +35,74 @@ export function CompactPlayerProfileCard({
   synced,
   tag,
 }: CompactPlayerProfileCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const avatarInitial = (name || "V").slice(0, 1).toUpperCase();
 
   return (
-    <View style={styles.container}>
+    <View style={themedStyles.container}>
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={styles.watermark}
+        style={themedStyles.watermark}
       >
         V
       </Text>
 
-      <View style={styles.infoBlock}>
-        <View style={styles.nameRow}>
-          <Text numberOfLines={1} style={styles.name}>
+      <View style={themedStyles.infoBlock}>
+        <View style={themedStyles.nameRow}>
+          <Text numberOfLines={1} style={themedStyles.name}>
             {name || "--"}
           </Text>
           {tag ? (
-            <View style={styles.tagChip}>
-              <Text style={styles.tagText}>{tag}</Text>
+            <View style={themedStyles.tagChip}>
+              <Text style={themedStyles.tagText}>{tag}</Text>
             </View>
           ) : null}
         </View>
 
-        <View style={styles.metaRow}>
-          <View style={styles.metaChip}>
+        <View style={themedStyles.metaRow}>
+          <View style={themedStyles.metaChip}>
             <AppIcon
-              color={COLORS.TEXT_TERTIARY}
+              color={designTheme.COLORS.TEXT_TERTIARY}
               decorative
               name="rank"
               size={12}
             />
-            <Text numberOfLines={1} style={styles.metaText}>
+            <Text numberOfLines={1} style={themedStyles.metaText}>
               Cấp {level ?? "--"}
             </Text>
           </View>
-          <View style={styles.metaChip}>
+          <View style={themedStyles.metaChip}>
             <AppIcon
-              color={COLORS.TEXT_TERTIARY}
+              color={designTheme.COLORS.TEXT_TERTIARY}
               decorative
               name="region"
               size={12}
             />
-            <Text numberOfLines={1} style={styles.metaText}>
+            <Text numberOfLines={1} style={themedStyles.metaText}>
               {regionLabel || "VAL"}
             </Text>
           </View>
-          <View style={styles.metaChip}>
+          <View style={themedStyles.metaChip}>
             <View
               style={[
-                styles.syncDot,
+                themedStyles.syncDot,
                 {
                   backgroundColor: synced
-                    ? COLORS.SUCCESS
-                    : COLORS.TEXT_TERTIARY,
+                    ? designTheme.COLORS.SUCCESS
+                    : designTheme.COLORS.TEXT_TERTIARY,
                 },
               ]}
             />
-            <Text numberOfLines={1} style={styles.metaText}>
+            <Text numberOfLines={1} style={themedStyles.metaText}>
               {synced ? "Đã đồng bộ" : "Chưa đồng bộ"}
             </Text>
           </View>
         </View>
       </View>
 
-      <View style={styles.avatarRing}>
+      <View style={themedStyles.avatarRing}>
         {avatarUrl ? (
           <Image
             accessibilityLabel={`Ảnh đại diện của ${name}`}
@@ -108,11 +112,11 @@ export function CompactPlayerProfileCard({
             priority="high"
             recyclingKey={avatarUrl}
             source={{ uri: avatarUrl }}
-            style={styles.avatarImage}
+            style={themedStyles.avatarImage}
           />
         ) : (
-          <View style={styles.avatarFallback}>
-            <Text style={styles.avatarInitial}>{avatarInitial}</Text>
+          <View style={themedStyles.avatarFallback}>
+            <Text style={themedStyles.avatarInitial}>{avatarInitial}</Text>
           </View>
         )}
       </View>
@@ -120,7 +124,7 @@ export function CompactPlayerProfileCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flex: 1,
     minWidth: 0,
@@ -135,9 +139,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 30,
     top: -24,
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 112,
-    fontWeight: "700",
+    fontWeight: "800",
     opacity: 0.04,
   },
   infoBlock: {
@@ -153,30 +157,32 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   tagChip: {
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     borderRadius: RADIUS.chip,
     borderWidth: 1,
-    borderColor: COLORS.ON_DARK_BORDER,
-    backgroundColor: COLORS.ON_DARK_BORDER,
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SELECTED,
   },
   tagText: {
-    color: COLORS.ON_DARK_TEXT,
+    color: theme.COLORS.ON_SELECTED,
     fontSize: 9,
     fontWeight: "600",
   },
   metaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: SPACING.xxs,
   },
   metaChip: {
     minWidth: 0,
+    maxWidth: "100%",
     height: 24,
     flexDirection: "row",
     alignItems: "center",
@@ -184,13 +190,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     borderRadius: RADIUS.chip,
     borderWidth: 1,
-    borderColor: COLORS.ON_DARK_BORDER,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   metaText: {
     flexShrink: 1,
-    color: COLORS.ON_DARK_TEXT,
-    fontSize: 9,
+    color: theme.COLORS.TEXT_PRIMARY,
+    fontSize: 10,
     fontWeight: "600",
   },
   syncDot: { width: 6, height: 6, borderRadius: RADIUS.chip },
@@ -199,9 +205,9 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: RADIUS.chip,
     borderWidth: 2,
-    borderColor: COLORS.TEXT_TERTIARY,
+    borderColor: theme.COLORS.SIGNAL_TEXT,
     overflow: "hidden",
-    backgroundColor: COLORS.ACCENT_DEEP,
+    backgroundColor: theme.COLORS.SELECTED,
   },
   avatarImage: { width: "100%", height: "100%" },
   avatarFallback: {
@@ -210,8 +216,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarInitial: {
-    color: COLORS.ON_DARK_TEXT,
+    color: theme.COLORS.ON_SELECTED,
     fontSize: 24,
-    fontWeight: "700",
+    fontWeight: "800",
   },
-});
+})));

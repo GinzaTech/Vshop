@@ -1,3 +1,6 @@
+import { SignalTouch } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/(authenticated)/about.tsx — Màn hình About / Debug
 // Hiển thị thông tin tài khoản Riot, season hiện tại,
 // và danh sách feature toggle từ Riot Client (có thể override local).
@@ -10,7 +13,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { ActivityIndicator } from "react-native-paper";
@@ -25,7 +27,7 @@ import { setStoredItem, removeStoredItem } from "~/utils/storage";
 import { sanitizeErrorForLog } from "~/utils/log-redaction";
 import GlassCard from "~/components/ui/GlassCard";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import AppRefreshControl from "~/components/ui/AppRefreshControl";
 import { useAsyncRefresh } from "~/hooks/useAsyncRefresh";
 
@@ -54,6 +56,8 @@ import { useAsyncRefresh } from "~/hooks/useAsyncRefresh";
  * @returns {JSX.Element} Màn hình About.
  */
 export default function AboutScreen() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { playerInfo, riotConfig, content, loading, toggleOverrides, setToggleOverrides, reload, session } = useAboutScreenData();
   // Keys nào đang có override (để hiển thị badge)
@@ -104,9 +108,9 @@ export default function AboutScreen() {
   // ── Render helpers ────────────────────────────────────────────────────────
   // renderInfoRow: một hàng label/value chỉ đọc (value selectable, 1 dòng)
   const renderInfoRow = (label: string, value: string) => (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue} selectable numberOfLines={1}>
+    <View style={themedStyles.row}>
+      <Text style={themedStyles.rowLabel}>{label}</Text>
+      <Text style={themedStyles.rowValue} selectable numberOfLines={1}>
         {value}
       </Text>
     </View>
@@ -121,22 +125,22 @@ export default function AboutScreen() {
     const currentVal = getToggleValue(key, riotDefault);
     const isOverridden = toggleOverrideKeys.has(key);
     return (
-      <View key={key} style={styles.toggleRow}>
-        <View style={styles.toggleInfo}>
-          <Text style={styles.toggleKey} numberOfLines={1}>
+      <View key={key} style={themedStyles.toggleRow}>
+        <View style={themedStyles.toggleInfo}>
+          <Text style={themedStyles.toggleKey} numberOfLines={1}>
             {key}
           </Text>
           {isOverridden && (
-            <View style={styles.overrideBadge}>
-              <Text style={styles.overrideBadgeText}>{t("about_page.overridden")}</Text>
+            <View style={themedStyles.overrideBadge}>
+              <Text style={themedStyles.overrideBadgeText}>{t("about_page.overridden")}</Text>
             </View>
           )}
         </View>
         <Switch
           value={currentVal}
           onValueChange={(val) => handleToggleChange(key, riotDefault, val)}
-          trackColor={{ false: COLORS.SURFACE_MUTED, true: COLORS.ACCENT }}
-          thumbColor={Platform.OS === "android" ? COLORS.PURE_WHITE : undefined}
+          trackColor={{ false: designTheme.COLORS.SURFACE_MUTED, true: designTheme.COLORS.ACCENT }}
+          thumbColor={Platform.OS === "android" ? designTheme.COLORS.PURE_WHITE : undefined}
         />
       </View>
     );
@@ -145,9 +149,9 @@ export default function AboutScreen() {
   // ── Loading ───────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator animating color={COLORS.ACCENT} size="large" />
-        <Text style={styles.loadingText}>{t("about_page.loading")}</Text>
+      <View style={themedStyles.centered}>
+        <ActivityIndicator animating color={designTheme.COLORS.ACCENT} size="large" />
+        <Text style={themedStyles.loadingText}>{t("about_page.loading")}</Text>
       </View>
     );
   }
@@ -166,8 +170,8 @@ export default function AboutScreen() {
 
   return (
     <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
+      style={themedStyles.screen}
+      contentContainerStyle={themedStyles.content}
       refreshControl={
         <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
@@ -176,21 +180,21 @@ export default function AboutScreen() {
       keyboardShouldPersistTaps="handled"
     >
       {/* ── Hero ── */}
-      <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <AppIcon name="info" size={24} color={COLORS.PURE_WHITE} decorative />
+      <View style={themedStyles.hero}>
+        <View style={themedStyles.heroIcon}>
+          <AppIcon name="info" size={24} color={designTheme.COLORS.PURE_WHITE} decorative />
         </View>
-        <View style={styles.heroCopy}>
-          <Text style={styles.title}>{t("about_page.title")}</Text>
-          <Text style={styles.subtitle}>{t("about_page.subtitle")}</Text>
+        <View style={themedStyles.heroCopy}>
+          <Text style={themedStyles.title}>{t("about_page.title")}</Text>
+          <Text style={themedStyles.subtitle}>{t("about_page.subtitle")}</Text>
         </View>
       </View>
 
       {/* ── Thông tin tài khoản ── */}
       {playerInfo && (
         <>
-          <Text style={styles.sectionTitle}>{t("about_page.player_info_title")}</Text>
-          <GlassCard variant="flat" style={styles.card}>
+          <Text style={themedStyles.sectionTitle}>{t("about_page.player_info_title")}</Text>
+          <GlassCard variant="flat" style={themedStyles.card}>
             {renderInfoRow(
               t("about_page.profile"),
               `${playerInfo.acct.game_name}#${playerInfo.acct.tag_line}`
@@ -213,8 +217,8 @@ export default function AboutScreen() {
       {/* ── Season hiện tại ── */}
       {(activeEpisode || activeAct) && (
         <>
-          <Text style={styles.sectionTitle}>{t("about_page.current_season_title")}</Text>
-          <GlassCard variant="flat" style={styles.card}>
+          <Text style={themedStyles.sectionTitle}>{t("about_page.current_season_title")}</Text>
+          <GlassCard variant="flat" style={themedStyles.card}>
             {activeEpisode && renderInfoRow(t("about_page.episode"), activeEpisode.Name)}
             {activeAct && renderInfoRow(t("about_page.act"), activeAct.Name)}
             {activeAct &&
@@ -229,20 +233,20 @@ export default function AboutScreen() {
       {/* ── Feature Toggles (interactive Switch) ── */}
       {riotConfig && boolEntries.length > 0 && (
         <>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>{t("about_page.feature_toggles")}</Text>
+          <View style={themedStyles.sectionHeaderRow}>
+            <Text style={themedStyles.sectionTitle}>{t("about_page.feature_toggles")}</Text>
             {hasToggleOverrides && (
-              <TouchableOpacity style={styles.btnDanger} onPress={handleResetToggles}>
-                <AppIcon name="history" size={14} color={COLORS.WARNING} decorative />
-                <Text style={styles.btnDangerText}>{t("about_page.reset_action")}</Text>
-              </TouchableOpacity>
+              <SignalTouch style={themedStyles.btnDanger} onPress={handleResetToggles}>
+                <AppIcon name="history" size={14} color={designTheme.COLORS.WARNING} decorative />
+                <Text style={themedStyles.btnDangerText}>{t("about_page.reset_action")}</Text>
+              </SignalTouch>
             )}
           </View>
 
           {hasToggleOverrides && (
-            <View style={styles.overrideBanner}>
-              <AppIcon name="info" size={14} color={COLORS.ACCENT} decorative />
-              <Text style={styles.overrideBannerText}>
+            <View style={themedStyles.overrideBanner}>
+              <AppIcon name="info" size={14} color={designTheme.COLORS.ACCENT} decorative />
+              <Text style={themedStyles.overrideBannerText}>
                 {t("about_page.toggle_override_active", {
                   count: Object.keys(toggleOverrides).length,
                 })}
@@ -250,14 +254,14 @@ export default function AboutScreen() {
             </View>
           )}
 
-          <View style={styles.configNote}>
-            <AppIcon name="info" size={16} color={COLORS.TEXT_SECONDARY} decorative />
-            <Text style={styles.configNoteText}>
+          <View style={themedStyles.configNote}>
+            <AppIcon name="info" size={16} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
+            <Text style={themedStyles.configNoteText}>
               {t("about_page.feature_toggles_note")}
             </Text>
           </View>
 
-          <GlassCard variant="flat" style={styles.card}>
+          <GlassCard variant="flat" style={themedStyles.card}>
             {boolEntries.map(([k, v]) => renderToggleRow(k, v as boolean))}
           </GlassCard>
         </>
@@ -265,8 +269,8 @@ export default function AboutScreen() {
 
       {/* Empty */}
       {!playerInfo && !riotConfig && !content && (
-        <GlassCard variant="flat" style={styles.emptyCard}>
-          <Text style={styles.emptyText}>{t("about_page.loading")}</Text>
+        <GlassCard variant="flat" style={themedStyles.emptyCard}>
+          <Text style={themedStyles.emptyText}>{t("about_page.loading")}</Text>
         </GlassCard>
       )}
     </ScrollView>
@@ -274,8 +278,8 @@ export default function AboutScreen() {
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.BACKGROUND },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
   content: { padding: 20, paddingBottom: 32 },
 
   // Loading
@@ -283,9 +287,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
-  loadingText: { marginTop: 12, color: COLORS.TEXT_SECONDARY, fontSize: 14 },
+  loadingText: { marginTop: 12, color: theme.COLORS.TEXT_SECONDARY, fontSize: 14 },
 
   // Hero
   hero: {
@@ -301,11 +305,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
   },
   heroCopy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 28, fontWeight: "800", color: COLORS.TEXT_PRIMARY },
-  subtitle: { marginTop: 6, fontSize: 15, lineHeight: 22, color: COLORS.TEXT_SECONDARY },
+  title: { fontSize: 28, fontWeight: "800", color: theme.COLORS.TEXT_PRIMARY },
+  subtitle: { marginTop: 6, fontSize: 15, lineHeight: 22, color: theme.COLORS.TEXT_SECONDARY },
 
   // Section header
   sectionHeaderRow: {
@@ -319,7 +323,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     flexShrink: 1,
   },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 },
@@ -332,11 +336,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.WARNING_SURFACE,
+    backgroundColor: theme.COLORS.WARNING_SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.WARNING_BORDER,
+    borderColor: theme.COLORS.WARNING_BORDER,
   },
-  btnDangerText: { fontSize: 13, fontWeight: "600", color: COLORS.WARNING },
+  btnDangerText: { fontSize: 13, fontWeight: "600", color: theme.COLORS.WARNING },
 
   // Banner thông báo override
   overrideBanner: {
@@ -349,7 +353,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     marginBottom: 10,
   },
-  overrideBannerText: { fontSize: 12, color: COLORS.ACCENT, flex: 1 },
+  overrideBannerText: { fontSize: 12, color: theme.COLORS.ACCENT, flex: 1 },
 
   card: { padding: 14, marginBottom: 12 },
 
@@ -357,20 +361,20 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
+    borderBottomColor: theme.COLORS.BORDER,
     gap: 4,
   },
   rowLabelRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
-  rowLabel: { fontSize: 12, fontWeight: "600", color: COLORS.TEXT_SECONDARY },
-  rowValue: { fontSize: 13, fontWeight: "700", color: COLORS.TEXT_PRIMARY },
-  rowValueOverride: { color: COLORS.ACCENT },
+  rowLabel: { fontSize: 12, fontWeight: "600", color: theme.COLORS.TEXT_SECONDARY },
+  rowValue: { fontSize: 13, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY },
+  rowValueOverride: { color: theme.COLORS.ACCENT },
   overrideBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: RADIUS.chip,
     backgroundColor: "rgba(104,112,118,0.12)",
   },
-  overrideBadgeText: { fontSize: 10, fontWeight: "700", color: COLORS.ACCENT },
+  overrideBadgeText: { fontSize: 10, fontWeight: "700", color: theme.COLORS.ACCENT },
 
   // Row toggle (interactive)
   toggleRow: {
@@ -380,7 +384,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
+    borderBottomColor: theme.COLORS.BORDER,
   },
   toggleInfo: {
     flex: 1,
@@ -392,7 +396,7 @@ const styles = StyleSheet.create({
   toggleKey: {
     fontSize: 13,
     fontWeight: "600",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     flexShrink: 1,
   },
   configNote: {
@@ -401,17 +405,17 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     padding: 12,
     borderRadius: 16,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
     marginBottom: 10,
   },
   configNoteText: {
     flex: 1,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "600",
   },
 
   emptyCard: { padding: 24, alignItems: "center" },
-  emptyText: { fontSize: 14, color: COLORS.TEXT_SECONDARY },
-});
+  emptyText: { fontSize: 14, color: theme.COLORS.TEXT_SECONDARY },
+})));

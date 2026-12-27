@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== PerformanceTab.tsx =====
 // Tab "Performance" của màn chi tiết trận: dải agent 2 đội, tóm tắt hiệu suất
 // người chơi đang chọn, timeline vòng, chi tiết vòng, chỉ số theo bên,
@@ -56,6 +58,7 @@ export const PerformanceTab = React.memo(function PerformanceTab({
   onSelectRound,
   onRoundDetailLayout,
 }: PerformanceTabProps) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const performance = data.playerPerformance[selectedPlayerId];
   const selectedPlayer = data.playerRefs.find(
@@ -65,7 +68,7 @@ export const PerformanceTab = React.memo(function PerformanceTab({
     data.rounds.find((round) => round.roundNumber === selectedRoundNumber) ?? null;
 
   return (
-    <View style={styles.content}>
+    <View style={themedStyles.content}>
       <TeamAgentStrip
         players={data.playerRefs}
         selectedPlayerId={selectedPlayerId}
@@ -92,16 +95,16 @@ export const PerformanceTab = React.memo(function PerformanceTab({
           <WeaponStatsTable weapons={performance.weapons} />
         </>
       ) : (
-        <View style={styles.partialState}>
-          <Text style={styles.partialTitle}>{t("match_ui.states.partial")}</Text>
-          <Text style={styles.partialBody}>{t("match_ui.states.partial_body")}</Text>
+        <View style={themedStyles.partialState}>
+          <Text style={themedStyles.partialTitle}>{t("match_ui.states.partial")}</Text>
+          <Text style={themedStyles.partialBody}>{t("match_ui.states.partial_body")}</Text>
         </View>
       )}
     </View>
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   content: {
     paddingBottom: MATCH_SPACING.xxl,
   },
@@ -112,14 +115,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.xxl,
   },
   partialTitle: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 17,
     fontWeight: "800",
   },
   partialBody: {
     marginTop: MATCH_SPACING.sm,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
     textAlign: "center",
   },
-});
+})));

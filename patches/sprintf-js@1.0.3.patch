@@ -1,0 +1,43 @@
+diff --git a/.npmignore b/.npmignore
+deleted file mode 100644
+index 096746c1480d8f93be244a3d71f0594b072092d1..0000000000000000000000000000000000000000
+diff --git a/src/sprintf.js b/src/sprintf.js
+index c0fc7c08b2e6fe38de2883034b8d28c8f34e9866..b023e7c0fc2ccd9b9c81357ce3d61671e2a64a14 100644
+--- a/src/sprintf.js
++++ b/src/sprintf.js
+@@ -22,7 +22,7 @@
+     }
+ 
+     sprintf.format = function(parse_tree, argv) {
+-        var cursor = 1, tree_length = parse_tree.length, node_type = "", arg, output = [], i, k, match, pad, pad_character, pad_length, is_positive = true, sign = ""
++        var cursor = 1, tree_length = parse_tree.length, node_type = "", arg, output = [], i, k, match, precision, pad, pad_character, pad_length, is_positive = true, sign = ""
+         for (i = 0; i < tree_length; i++) {
+             node_type = get_type(parse_tree[i])
+             if (node_type === "string") {
+@@ -58,6 +58,9 @@
+                     is_positive = arg >= 0
+                 }
+ 
++                // VShop: bound untrusted precision before ECMAScript number formatting.
++                precision = match[7] ? Math.max(match[8] === "g" ? 1 : 0, Math.min(100, Number(match[7]))) : undefined
++
+                 switch (match[8]) {
+                     case "b":
+                         arg = arg.toString(2)
+@@ -73,13 +76,13 @@
+                         arg = JSON.stringify(arg, null, match[6] ? parseInt(match[6]) : 0)
+                     break
+                     case "e":
+-                        arg = match[7] ? arg.toExponential(match[7]) : arg.toExponential()
++                        arg = match[7] ? arg.toExponential(precision) : arg.toExponential()
+                     break
+                     case "f":
+-                        arg = match[7] ? parseFloat(arg).toFixed(match[7]) : parseFloat(arg)
++                        arg = match[7] ? parseFloat(arg).toFixed(precision) : parseFloat(arg)
+                     break
+                     case "g":
+-                        arg = match[7] ? parseFloat(arg).toPrecision(match[7]) : parseFloat(arg)
++                        arg = match[7] ? parseFloat(arg).toPrecision(precision) : parseFloat(arg)
+                     break
+                     case "o":
+                         arg = arg.toString(8)

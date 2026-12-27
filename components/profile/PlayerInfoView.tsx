@@ -1,3 +1,6 @@
+import SignalTab from "~/components/ui/SignalTab";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== PlayerInfoView.tsx – Giao diện "thông tin người chơi" (Obsidian Premium) =====
 // Thiết kế lại phần thông tin chi tiết người chơi khi bấm nút "hồ sơ trang bị"
 // và chuyển sang phần thông tin, theo spec VShop_UI_Spec.md:
@@ -38,7 +41,7 @@ import AppIcon from "~/components/ui/AppIcon";
 import AppRefreshControl from "~/components/ui/AppRefreshControl";
 import type { AppIconName } from "~/components/ui/app-icon-registry";
 import { MOTION_DURATION } from "~/constants/Motion";
-import { COLORS } from "~/constants/DesignSystem";
+
 import {
   getProfileContentBottomPadding,
   PROFILE_INFO_COLORS,
@@ -65,22 +68,22 @@ import {
 // ============================================================================
 
 // Alias giữ tên ngữ nghĩa của component trong khi nguồn màu nằm ở visual policy.
-const PLAYER_INFO_TOKENS = {
-  bgElevated: PROFILE_INFO_COLORS.card,
-  surfaceSubtle: PROFILE_INFO_COLORS.surfaceSubtle,
-  border: PROFILE_INFO_COLORS.border,
-  borderSubtle: PROFILE_INFO_COLORS.borderSubtle,
-  divider: PROFILE_INFO_COLORS.divider,
-  textPrimary: PROFILE_INFO_COLORS.textPrimary,
-  textSecondary: PROFILE_INFO_COLORS.textSecondary,
-  textMuted: PROFILE_INFO_COLORS.textMuted,
-  accent: PROFILE_INFO_COLORS.accent,
-  positive: PROFILE_INFO_COLORS.positive,
-  negative: PROFILE_INFO_COLORS.negative,
-  sectionPink: PROFILE_INFO_COLORS.sectionAccent,
-  skeletonBase: PROFILE_INFO_COLORS.skeletonBase,
-  skeletonHighlight: PROFILE_INFO_COLORS.skeletonHighlight,
-} as const;
+const PLAYER_INFO_TOKENS = createThemeValue((theme) => ({
+  bgElevated: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).card,
+  surfaceSubtle: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).surfaceSubtle,
+  border: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).border,
+  borderSubtle: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).borderSubtle,
+  divider: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).divider,
+  textPrimary: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).textPrimary,
+  textSecondary: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).textSecondary,
+  textMuted: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).textMuted,
+  accent: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).accent,
+  positive: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).positive,
+  negative: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).negative,
+  sectionPink: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).sectionAccent,
+  skeletonBase: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).skeletonBase,
+  skeletonHighlight: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).skeletonHighlight,
+} as const));
 
 // MOTION_TAB_MORPH: timing cho hiệu ứng "co vào – nở ra" khi đổi tab
 const MORPH_TIMING = {
@@ -140,13 +143,15 @@ const SkeletonBlock = ({
   height: number;
   width?: number | string;
   radius?: number;
-}) => (
+}) => {
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
+  return (
   <View
     style={{
       width: width as number | "100%",
       height,
       borderRadius: radius,
-      backgroundColor: PLAYER_INFO_TOKENS.skeletonBase,
+      backgroundColor: themedPLAYER_INFO_TOKENS.skeletonBase,
       overflow: "hidden",
     }}
   >
@@ -155,21 +160,24 @@ const SkeletonBlock = ({
         flex: 1,
         margin: 6,
         borderRadius: Math.max(4, radius - 4),
-        backgroundColor: PLAYER_INFO_TOKENS.skeletonHighlight,
+        backgroundColor: themedPLAYER_INFO_TOKENS.skeletonHighlight,
         opacity: 0.6,
       }}
     />
   </View>
 );
+};
 
 /**
  * PlayerInfoSkeleton – Skeleton nội dung khi chưa có seasonStats:
  * hàng Tổng thể → card Phong độ → bảng Đặc vụ.
  */
-const PlayerInfoSkeleton = () => (
-  <View style={styles.screenPadding}>
+const PlayerInfoSkeleton = () => {
+  const themedStyles = useThemeValue(styles);
+  return (
+  <View style={themedStyles.screenPadding}>
     <SkeletonBlock height={16} width="40%" radius={8} />
-    <View style={styles.skeletonRow}>
+    <View style={themedStyles.skeletonRow}>
       <SkeletonBlock height={64} width="22%" radius={10} />
       <SkeletonBlock height={64} width="30%" radius={10} />
       <SkeletonBlock height={64} width="22%" radius={10} />
@@ -178,6 +186,7 @@ const PlayerInfoSkeleton = () => (
     <SkeletonBlock height={240} radius={14} />
   </View>
 );
+};
 
 // ============================================================================
 // Section header "TỔNG THỂ" — editorial: icon hồng + divider hai bên (§7.4)
@@ -188,21 +197,25 @@ const PlayerInfoSkeleton = () => (
  * ngang hai bên (dùng cho "TỔNG THỂ").
  * @param title – Nhãn section viết hoa.
  */
-const SectionDividerHeader = ({ title }: { title: string }) => (
-  <View style={styles.sectionDividerHeader}>
-    <View style={styles.sectionDividerLine} />
-    <View style={styles.sectionHeaderIcon}>
+const SectionDividerHeader = ({ title }: { title: string }) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
+  return (
+  <View style={themedStyles.sectionDividerHeader}>
+    <View style={themedStyles.sectionDividerLine} />
+    <View style={themedStyles.sectionHeaderIcon}>
       <AppIcon
-        color={PLAYER_INFO_TOKENS.sectionPink}
+        color={themedPLAYER_INFO_TOKENS.sectionPink}
         decorative
         name="target"
         size={15}
       />
     </View>
-    <Text style={styles.sectionDividerTitle}>{title}</Text>
-    <View style={styles.sectionDividerLine} />
+    <Text style={themedStyles.sectionDividerTitle}>{title}</Text>
+    <View style={themedStyles.sectionDividerLine} />
   </View>
 );
+};
 
 // ============================================================================
 // TỔNG THỂ — primary row (Thắng/Thua/Tỉ lệ thắng/KAST) + secondary row
@@ -211,7 +224,10 @@ const SectionDividerHeader = ({ title }: { title: string }) => (
 /**
  * VerticalDivider – Divider dọc giữa các nhóm số liệu khu Tổng thể.
  */
-const VerticalDivider = () => <View style={styles.verticalDivider} />;
+const VerticalDivider = () => {
+  const themedStyles = useThemeValue(styles);
+  return <View style={themedStyles.verticalDivider} />;
+};
 
 /**
  * MetricCellProps – Một ô số liệu generic.
@@ -229,16 +245,19 @@ type MetricCellProps = {
  * MetricCell – Nhãn nhỏ phía trên, giá trị nổi bật bên dưới, numberOfLines=1
  * để số liệu quan trọng không bao giờ xuống dòng (spec §11).
  */
-const MetricCell = ({ label, value, color }: MetricCellProps) => (
-  <View style={styles.metricCell}>
-    <Text style={styles.metricLabel} numberOfLines={1}>
+const MetricCell = ({ label, value, color }: MetricCellProps) => {
+  const themedStyles = useThemeValue(styles);
+  return (
+  <View style={themedStyles.metricCell}>
+    <Text style={themedStyles.metricLabel} numberOfLines={1}>
       {label}
     </Text>
-    <Text style={[styles.metricValue, { color }]} numberOfLines={1}>
+    <Text style={[themedStyles.metricValue, { color }]} numberOfLines={1}>
       {value}
     </Text>
   </View>
 );
+};
 
 /**
  * LifetimeSummary – Khu TỔNG THỂ từ seasonStats: hàng chính 4 nhóm với
@@ -247,53 +266,55 @@ const MetricCell = ({ label, value, color }: MetricCellProps) => (
  * @param stats – Season stats thật (null → hiển thị "--").
  */
 const LifetimeSummary = ({ stats }: { stats: SeasonPerformanceStats | null }) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
   const { t } = useTranslation();
   return (
     <View>
       {/* Hàng chính: THẮNG | THUA | Tỉ lệ thắng | KAST */}
-      <View style={styles.lifetimePrimaryRow}>
+      <View style={themedStyles.lifetimePrimaryRow}>
         <MetricCell
           label={t("profile_page.stats.wins")}
           value={formatInteger(stats?.wins)}
-          color={PLAYER_INFO_TOKENS.positive}
+          color={themedPLAYER_INFO_TOKENS.positive}
         />
         <VerticalDivider />
         <MetricCell
           label={t("profile_page.stats.losses")}
           value={formatInteger(stats?.losses)}
-          color={PLAYER_INFO_TOKENS.negative}
+          color={themedPLAYER_INFO_TOKENS.negative}
         />
         <VerticalDivider />
         <MetricCell
           label={t("profile_page.stats.win_rate")}
           value={formatPercent(stats?.winRate)}
-          color={PLAYER_INFO_TOKENS.textPrimary}
+          color={themedPLAYER_INFO_TOKENS.textPrimary}
         />
         <VerticalDivider />
         <MetricCell
           label={t("profile_page.stats.kast")}
           value={formatPercent(stats?.kast)}
-          color={PLAYER_INFO_TOKENS.textPrimary}
+          color={themedPLAYER_INFO_TOKENS.textPrimary}
         />
       </View>
       {/* Divider ngang + hàng phụ: HS TB | K/D TB (lavender) | ACS TB */}
-      <View style={styles.lifetimeSecondaryRow}>
+      <View style={themedStyles.lifetimeSecondaryRow}>
         <MetricCell
           label={t("profile_page.stats.hs_avg")}
           value={formatPercent(stats?.headshotPercent)}
-          color={PLAYER_INFO_TOKENS.textPrimary}
+          color={themedPLAYER_INFO_TOKENS.textPrimary}
         />
         <VerticalDivider />
         <MetricCell
           label={t("profile_page.stats.kd_avg")}
           value={formatTwoDecimals(stats?.kd)}
-          color={PLAYER_INFO_TOKENS.accent}
+          color={themedPLAYER_INFO_TOKENS.accent}
         />
         <VerticalDivider />
         <MetricCell
           label={t("profile_page.stats.acs_avg")}
           value={formatInteger(stats?.acs)}
-          color={PLAYER_INFO_TOKENS.textPrimary}
+          color={themedPLAYER_INFO_TOKENS.textPrimary}
         />
       </View>
     </View>
@@ -317,39 +338,41 @@ const SeasonSelector = React.memo(function SeasonSelector({
   selectedSeasonId: string | null;
   selectedSeasonName: string;
 }) {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
   const { t } = useTranslation();
 
   return (
-      <View style={styles.seasonPanel}>
+      <View style={themedStyles.seasonPanel}>
     <View
       accessible
       accessibilityLabel={`${t("profile_page.stats.season_viewing")}: ${prettifySeasonName(selectedSeasonName)}`}
-      style={styles.seasonHeaderRow}
+      style={themedStyles.seasonHeaderRow}
       testID="profile-season-current-summary"
     >
-      <View style={styles.seasonIconWrap}>
+      <View style={themedStyles.seasonIconWrap}>
         <AppIcon
-          color={PLAYER_INFO_TOKENS.accent}
+          color={themedPLAYER_INFO_TOKENS.accent}
           decorative
           name="season"
           size={16}
         />
       </View>
-      <View style={styles.seasonTitleBlock}>
-        <Text style={styles.seasonEyebrow}>
+      <View style={themedStyles.seasonTitleBlock}>
+        <Text style={themedStyles.seasonEyebrow}>
           {t("profile_page.stats.season_viewing")}
         </Text>
-        <Text numberOfLines={1} style={styles.seasonTitle}>
+        <Text numberOfLines={1} style={themedStyles.seasonTitle}>
           {prettifySeasonName(selectedSeasonName)}
         </Text>
       </View>
       {loading ? (
         <ActivityIndicator
-          color={PLAYER_INFO_TOKENS.accent}
+          color={themedPLAYER_INFO_TOKENS.accent}
           size="small"
         />
       ) : (
-        <Text style={styles.seasonCount}>
+        <Text style={themedStyles.seasonCount}>
           {t("profile_page.stats.act_count", { count: seasons.length })}
         </Text>
       )}
@@ -358,7 +381,7 @@ const SeasonSelector = React.memo(function SeasonSelector({
         <ScrollView
           accessibilityLabel={t("profile_page.stats.season_selector")}
           accessibilityRole="tablist"
-          contentContainerStyle={styles.seasonChipRow}
+          contentContainerStyle={themedStyles.seasonChipRow}
           directionalLockEnabled
           horizontal
           nestedScrollEnabled
@@ -369,34 +392,35 @@ const SeasonSelector = React.memo(function SeasonSelector({
             const selected = season.id === selectedSeasonId;
             const disabled = loading && !selected;
             return (
-              <Pressable
-                key={season.id}
-                accessibilityLabel={t("profile_page.stats.season_action", {
-                  season: season.name,
-                })}
-                accessibilityRole="tab"
-                accessibilityState={{ disabled, selected }}
-                disabled={disabled}
-                hitSlop={PROFILE_SEASON_SELECTOR_LAYOUT.chipHitSlop}
-                onPress={() => onSelect(season.id)}
-                style={({ pressed }) => [
-                  styles.seasonChip,
-                  selected && styles.seasonChipSelected,
-                  pressed && !selected && styles.seasonChipPressed,
-                ]}
-                testID={`profile-season-${season.id}`}
-              >
-                {season.isActive ? <View style={styles.seasonActiveDot} /> : null}
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.seasonChipText,
-                    selected && styles.seasonChipTextSelected,
+              <SignalTab key={season.id}>
+                <Pressable
+                  accessibilityLabel={t("profile_page.stats.season_action", {
+                    season: season.name,
+                  })}
+                  accessibilityRole="tab"
+                  accessibilityState={{ disabled, selected }}
+                  disabled={disabled}
+                  hitSlop={PROFILE_SEASON_SELECTOR_LAYOUT.chipHitSlop}
+                  onPress={() => onSelect(season.id)}
+                  style={({ pressed }) => [
+                    themedStyles.seasonChip,
+                    selected && themedStyles.seasonChipSelected,
+                    pressed && !selected && themedStyles.seasonChipPressed,
                   ]}
+                  testID={`profile-season-${season.id}`}
                 >
-                  {prettifySeasonName(season.name)}
-                </Text>
-              </Pressable>
+                  {season.isActive ? <View style={themedStyles.seasonActiveDot} /> : null}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      themedStyles.seasonChipText,
+                      selected && themedStyles.seasonChipTextSelected,
+                    ]}
+                  >
+                    {prettifySeasonName(season.name)}
+                  </Text>
+                </Pressable>
+              </SignalTab>
             );
           })}
         </ScrollView>
@@ -425,26 +449,30 @@ type PerformanceGridCellProps = {
  * PerformanceGridCell – Ô 2×2: icon line nhỏ + nhãn và giá trị gọn
  * một dòng. Divider dọc/phòng do container đảm nhiệm.
  */
-const PerformanceGridCell = ({ icon, label, value }: PerformanceGridCellProps) => (
-  <View style={styles.performanceCell}>
-    <View style={styles.performanceCellLabelRow}>
-      <View style={styles.sectionHeaderIcon}>
+const PerformanceGridCell = ({ icon, label, value }: PerformanceGridCellProps) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
+  return (
+  <View style={themedStyles.performanceCell}>
+    <View style={themedStyles.performanceCellLabelRow}>
+      <View style={themedStyles.sectionHeaderIcon}>
         <AppIcon
-          color={PLAYER_INFO_TOKENS.textMuted}
+          color={themedPLAYER_INFO_TOKENS.textMuted}
           decorative
           name={icon}
           size={14}
         />
       </View>
-      <Text style={styles.metricLabel} numberOfLines={1}>
+      <Text style={themedStyles.metricLabel} numberOfLines={1}>
         {label}
       </Text>
     </View>
-    <Text style={styles.performanceCellValue} numberOfLines={1}>
+    <Text style={themedStyles.performanceCellValue} numberOfLines={1}>
       {value}
     </Text>
   </View>
 );
+};
 
 /**
  * PerformanceCard – Card "Phong độ": header (icon cột + số trận của Act)
@@ -453,33 +481,35 @@ const PerformanceGridCell = ({ icon, label, value }: PerformanceGridCellProps) =
  * @param stats – Season stats thật (null → skeleton do cha xử lý).
  */
 const PerformanceCard = ({ stats }: { stats: SeasonPerformanceStats | null }) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
   const { t } = useTranslation();
   const matchCountText =
     stats?.matchCount === null || stats?.matchCount === undefined
       ? "--"
       : t("profile_page.stats.match_count", { count: stats.matchCount });
   return (
-  <View style={styles.elevatedCard}>
+  <View style={themedStyles.elevatedCard}>
     {/* Header: tiêu đề + số trận trong Act */}
-    <View style={styles.performanceHeader}>
-      <View style={styles.performanceHeaderTitleRow}>
-        <View style={styles.sectionHeaderIcon}>
+    <View style={themedStyles.performanceHeader}>
+      <View style={themedStyles.performanceHeaderTitleRow}>
+        <View style={themedStyles.sectionHeaderIcon}>
           <AppIcon
-            color={PLAYER_INFO_TOKENS.textPrimary}
+            color={themedPLAYER_INFO_TOKENS.textPrimary}
             decorative
             name="chartBar"
             size={16}
           />
         </View>
-        <Text style={styles.cardTitle}>
+        <Text style={themedStyles.cardTitle}>
           {t("profile_page.stats.performance")}
         </Text>
       </View>
-      <View style={styles.matchCountPill}>
+      <View style={themedStyles.matchCountPill}>
         <Text
           accessibilityLabel={matchCountText}
           numberOfLines={1}
-          style={styles.matchCountText}
+          style={themedStyles.matchCountText}
           testID="profile-match-count"
         >
           {matchCountText}
@@ -487,28 +517,28 @@ const PerformanceCard = ({ stats }: { stats: SeasonPerformanceStats | null }) =>
       </View>
     </View>
     {/* Grid 2×2 với divider dọc giữa 2 cột */}
-    <View style={styles.performanceGrid}>
-      <View style={styles.performanceGridCol}>
+    <View style={themedStyles.performanceGrid}>
+      <View style={themedStyles.performanceGridCol}>
         <PerformanceGridCell
           icon="target"
           label={t("match_ui.metrics.adr")}
           value={formatOneDecimal(stats?.adr)}
         />
-        <View style={styles.performanceGridDivider} />
+        <View style={themedStyles.performanceGridDivider} />
         <PerformanceGridCell
           icon="shield"
           label={t("match_ui.metrics.hs")}
           value={formatPercent(stats?.headshotPercent)}
         />
       </View>
-      <View style={styles.verticalDivider} />
-      <View style={styles.performanceGridCol}>
+      <View style={themedStyles.verticalDivider} />
+      <View style={themedStyles.performanceGridCol}>
         <PerformanceGridCell
           icon="combatSword"
           label={t("match_ui.metrics.kd")}
           value={formatTwoDecimals(stats?.kd)}
         />
-        <View style={styles.performanceGridDivider} />
+        <View style={themedStyles.performanceGridDivider} />
         <PerformanceGridCell
           icon="shield"
           label={t("profile_page.stats.wins")}
@@ -542,6 +572,8 @@ const StatsTableCard = ({
   agentRows: AggregateRow[];
   mapRows: AggregateRow[];
 }) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
   const { t } = useTranslation();
   // tableMode selects data; only the tab indicator animates.
   const [tableMode, setTableMode] = React.useState<TableMode>("agents");
@@ -587,58 +619,59 @@ const StatsTableCard = ({
   };
 
   return (
-    <View style={styles.elevatedCard}>
+    <View style={themedStyles.elevatedCard}>
       {/* Tabs Đặc vụ / Bản đồ — underline lavender trượt theo tab active */}
       <View
         accessibilityLabel={t("profile_page.stats.breakdown_selector")}
         accessibilityRole="tablist"
-        style={styles.tableTabRow}
+        style={themedStyles.tableTabRow}
         onLayout={(event) => setTabRowWidth(event.nativeEvent.layout.width)}
         testID="profile-breakdown-tabs"
       >
         <Animated.View
           pointerEvents="none"
-          style={[styles.tableTabIndicator, indicatorAnimatedStyle]}
+          style={[themedStyles.tableTabIndicator, indicatorAnimatedStyle]}
         />
         {tableTabs.map((tab) => {
           const active = tableMode === tab.key;
           return (
-            <Pressable
-              key={tab.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={t("profile_page.stats.breakdown_action", {
-                label: tab.label,
-              })}
-              onPress={() => handleTableModeChange(tab.key)}
-              style={styles.tableTab}
-              testID={`profile-breakdown-tab-${tab.key}`}
-            >
-              <View style={styles.sectionHeaderIcon}>
-                <AppIcon
-                  color={
-                    active
-                      ? PLAYER_INFO_TOKENS.textPrimary
-                      : PLAYER_INFO_TOKENS.textMuted
-                  }
-                  decorative
-                  name={tab.icon}
-                  size={14}
-                />
-              </View>
-              <Text
-                style={[
-                  styles.tableTabLabel,
-                  {
-                    color: active
-                      ? PLAYER_INFO_TOKENS.textPrimary
-                      : PLAYER_INFO_TOKENS.textMuted,
-                  },
-                ]}
+            <SignalTab key={tab.key}>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={t("profile_page.stats.breakdown_action", {
+                  label: tab.label,
+                })}
+                onPress={() => handleTableModeChange(tab.key)}
+                style={themedStyles.tableTab}
+                testID={`profile-breakdown-tab-${tab.key}`}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
+                <View style={themedStyles.sectionHeaderIcon}>
+                  <AppIcon
+                    color={
+                      active
+                        ? themedPLAYER_INFO_TOKENS.textPrimary
+                        : themedPLAYER_INFO_TOKENS.textMuted
+                    }
+                    decorative
+                    name={tab.icon}
+                    size={14}
+                  />
+                </View>
+                <Text
+                  style={[
+                    themedStyles.tableTabLabel,
+                    {
+                      color: active
+                        ? themedPLAYER_INFO_TOKENS.textPrimary
+                        : themedPLAYER_INFO_TOKENS.textMuted,
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            </SignalTab>
           );
         })}
       </View>
@@ -646,14 +679,14 @@ const StatsTableCard = ({
       <View>
         {rows.length === 0 ? (
           // Empty state: giữ card + tabs, không render bảng rỗng thừa divider
-          <View style={styles.tableEmpty}>
+          <View style={themedStyles.tableEmpty}>
             <AppIcon
-              color={PLAYER_INFO_TOKENS.textMuted}
+              color={themedPLAYER_INFO_TOKENS.textMuted}
               decorative
               name="emptyData"
               size={20}
             />
-            <Text style={styles.tableEmptyText}>
+            <Text style={themedStyles.tableEmptyText}>
               {tableMode === "agents"
                 ? t("profile_page.stats.no_agent_data")
                 : t("profile_page.stats.no_map_data")}
@@ -662,16 +695,16 @@ const StatsTableCard = ({
         ) : (
           <View>
             {/* Header bảng: 56% / 22% / 22% */}
-            <View style={styles.tableHeaderRow}>
-              <Text style={[styles.tableHeaderText, styles.tableColName]}>
+            <View style={themedStyles.tableHeaderRow}>
+              <Text style={[themedStyles.tableHeaderText, themedStyles.tableColName]}>
                 {tableMode === "agents"
                   ? t("profile_page.stats.breakdown_agents")
                   : t("profile_page.stats.breakdown_maps")}
               </Text>
-              <Text style={[styles.tableHeaderText, styles.tableColNum]}>
+              <Text style={[themedStyles.tableHeaderText, themedStyles.tableColNum]}>
                 {t("match_ui.metrics.kd")}
               </Text>
-              <Text style={[styles.tableHeaderText, styles.tableColNum]}>
+              <Text style={[themedStyles.tableHeaderText, themedStyles.tableColNum]}>
                 {t("profile_page.stats.wins")}
               </Text>
             </View>
@@ -679,33 +712,33 @@ const StatsTableCard = ({
               <View
                 key={row.id}
                 style={[
-                  styles.tableRow,
-                  index > 0 && styles.tableRowDivider,
+                  themedStyles.tableRow,
+                  index > 0 && themedStyles.tableRowDivider,
                 ]}
               >
-                <View style={styles.tableColName}>
+                <View style={themedStyles.tableColName}>
                   {row.imageUrl ? (
                     <Image
                       source={{ uri: row.imageUrl }}
                       cacheId={`aggregate:${tableMode}:${row.id}`}
-                      style={styles.tablePortrait}
+                      style={themedStyles.tablePortrait}
                       contentFit="cover"
                     />
                   ) : (
-                    <View style={styles.tablePortraitFallback}>
-                      <Text style={styles.tablePortraitInitial}>
+                    <View style={themedStyles.tablePortraitFallback}>
+                      <Text style={themedStyles.tablePortraitInitial}>
                         {row.name.slice(0, 1)}
                       </Text>
                     </View>
                   )}
-                  <Text style={styles.tableRowName} numberOfLines={1}>
+                  <Text style={themedStyles.tableRowName} numberOfLines={1}>
                     {row.name}
                   </Text>
                 </View>
-                <Text style={[styles.tableRowValue, styles.tableColNum]}>
+                <Text style={[themedStyles.tableRowValue, themedStyles.tableColNum]}>
                   {formatTwoDecimals(row.kd)}
                 </Text>
-                <Text style={[styles.tableRowValue, styles.tableColNum]}>
+                <Text style={[themedStyles.tableRowValue, themedStyles.tableColNum]}>
                   {formatPercent(row.winPercent)}
                 </Text>
               </View>
@@ -737,21 +770,24 @@ const DetailSectionCard = ({
 }: {
   title: string;
   rows: DetailRow[];
-}) => (
-  <View style={styles.elevatedCard}>
-    <Text style={styles.cardTitle}>{title}</Text>
-    <View style={styles.detailRows}>
+}) => {
+  const themedStyles = useThemeValue(styles);
+  const themedPLAYER_INFO_TOKENS = useThemeValue(PLAYER_INFO_TOKENS);
+  return (
+  <View style={themedStyles.elevatedCard}>
+    <Text style={themedStyles.cardTitle}>{title}</Text>
+    <View style={themedStyles.detailRows}>
       {rows.map((row) => (
-        <View key={row.label} style={styles.detailRow}>
-          <Text style={styles.metricLabel}>{row.label}</Text>
+        <View key={row.label} style={themedStyles.detailRow}>
+          <Text style={themedStyles.metricLabel}>{row.label}</Text>
           <Text
             style={[
-              styles.detailRowValue,
+              themedStyles.detailRowValue,
               row.tone === "positive" && {
-                color: PLAYER_INFO_TOKENS.positive,
+                color: themedPLAYER_INFO_TOKENS.positive,
               },
               row.tone === "negative" && {
-                color: PLAYER_INFO_TOKENS.negative,
+                color: themedPLAYER_INFO_TOKENS.negative,
               },
             ]}
             numberOfLines={1}
@@ -763,6 +799,7 @@ const DetailSectionCard = ({
     </View>
   </View>
 );
+};
 
 /**
  * DetailsPanel – Toàn bộ nội dung tab "Chi tiết": card rank hiện tại/đỉnh
@@ -778,6 +815,7 @@ const DetailsPanel = React.memo(function DetailsPanel({
   stats: SeasonPerformanceStats | null;
   rank: CompetitiveRankSummary | null;
 }) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const detailedStats =
     stats?.dataCompleteness === "rank-only" ? null : stats;
@@ -790,43 +828,43 @@ const DetailsPanel = React.memo(function DetailsPanel({
   return (
     <View>
       {rank ? (
-        <View style={styles.elevatedCard}>
-          <Text style={styles.cardTitle}>{t("profile_page.stats.rank")}</Text>
-          <View style={styles.rankRows}>
+        <View style={themedStyles.elevatedCard}>
+          <Text style={themedStyles.cardTitle}>{t("profile_page.stats.rank")}</Text>
+          <View style={themedStyles.rankRows}>
             {/* Hạng hiện tại */}
-            <View style={styles.rankRow}>
+            <View style={themedStyles.rankRow}>
               {rank.currentIcon ? (
                 <Image
                   source={{ uri: rank.currentIcon }}
                   cacheId={`rank:current:${rank.currentTier}`}
-                  style={styles.rankIcon}
+                  style={themedStyles.rankIcon}
                   contentFit="contain"
                 />
               ) : null}
-              <View style={styles.rankRowTextBlock}>
-                <Text style={styles.metricLabel}>
+              <View style={themedStyles.rankRowTextBlock}>
+                <Text style={themedStyles.metricLabel}>
                   {t("profile_page.current_rank")}
                 </Text>
-                <Text style={styles.rankRowValue} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+                <Text style={themedStyles.rankRowValue} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {rank.currentName || "--"}
                 </Text>
               </View>
             </View>
             {/* Hạng đỉnh cao nhất */}
-            <View style={styles.rankRow}>
+            <View style={themedStyles.rankRow}>
               {rank.peakIcon ? (
                 <Image
                   source={{ uri: rank.peakIcon }}
                   cacheId={`rank:peak:${rank.peakTier}`}
-                  style={styles.rankIcon}
+                  style={themedStyles.rankIcon}
                   contentFit="contain"
                 />
               ) : null}
-              <View style={styles.rankRowTextBlock}>
-                <Text style={styles.metricLabel}>
+              <View style={themedStyles.rankRowTextBlock}>
+                <Text style={themedStyles.metricLabel}>
                   {t("profile_page.peak_rank")}
                 </Text>
-                <Text style={styles.rankRowValue} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+                <Text style={themedStyles.rankRowValue} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {rank.peakName || "--"}
                 </Text>
               </View>
@@ -887,10 +925,11 @@ const OverviewPanel = React.memo(function OverviewPanel({
   mapRows: AggregateRow[];
   stats: SeasonPerformanceStats | null;
 }) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   return (
     <>
-      <View style={[styles.elevatedCard, styles.summaryCard]}>
+      <View style={[themedStyles.elevatedCard, themedStyles.summaryCard]}>
         <SectionDividerHeader title={t("profile_page.stats.overall")} />
         <LifetimeSummary stats={stats} />
       </View>
@@ -917,6 +956,7 @@ const DashboardPanelShell = ({
   panelTestID,
   panelStyle,
 }: DashboardPanelShellProps) => {
+  const themedStyles = useThemeValue(styles);
   const activeTab = useProfileDashboardTabStore((state) => state.activeTab);
   const active = activeTab === panel;
 
@@ -926,7 +966,7 @@ const DashboardPanelShell = ({
       importantForAccessibility={active ? "auto" : "no-hide-descendants"}
       onLayout={onLayout}
       pointerEvents={active ? "auto" : "none"}
-      style={[styles.tabPanel, panelStyle, animatedStyle]}
+      style={[themedStyles.tabPanel, panelStyle, animatedStyle]}
       testID={panelTestID}
     >
       {children}
@@ -982,6 +1022,7 @@ const PlayerInfoView = ({
   seasonStatsById,
   tabProgress,
 }: PlayerInfoViewProps) => {
+  const themedStyles = useThemeValue(styles);
   const insets = useSafeAreaInsets();
   const overviewPanelAnimatedStyle = useAnimatedStyle(() => ({
     opacity: interpolate(tabProgress.value, [0, 1], [1, 0]),
@@ -1100,9 +1141,9 @@ const PlayerInfoView = ({
 
   return (
     <ScrollView
-      style={styles.screen}
+      style={themedStyles.screen}
       contentContainerStyle={[
-        styles.screenPaddingBottom,
+        themedStyles.screenPaddingBottom,
         { paddingBottom: getProfileContentBottomPadding(insets.bottom) },
       ]}
       showsVerticalScrollIndicator={false}
@@ -1124,7 +1165,7 @@ const PlayerInfoView = ({
         <PlayerInfoSkeleton />
       ) : (
       <View
-        style={[styles.tabPanelStack, { height: tabPanelStackHeight }]}
+        style={[themedStyles.tabPanelStack, { height: tabPanelStackHeight }]}
         testID="profile-tab-panel-stack"
       >
         {/* Hai panel luôn được mount và đo sẵn; đổi tab chỉ đổi opacity/touch,
@@ -1146,7 +1187,7 @@ const PlayerInfoView = ({
           onLayout={(event) => handleTabPanelLayout("details", event)}
           panel="details"
           panelTestID="profile-details-panel"
-          panelStyle={styles.detailsGap}
+          panelStyle={themedStyles.detailsGap}
         >
           <DetailsPanel
             stats={selectedStats}
@@ -1165,8 +1206,8 @@ export default PlayerInfoView;
 // Styles — spacing bội số 4dp, radius theo spec (card 14–16, avatar tròn)
 // ============================================================================
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: PROFILE_INFO_COLORS.background },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).background },
   screenPaddingBottom: { paddingHorizontal: 12, paddingTop: 10, gap: 12 },
   screenPadding: { gap: 12 },
   tabPanelStack: { minHeight: 1, position: "relative" },
@@ -1181,13 +1222,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 2,
   },
-  sectionDividerLine: { flex: 1, height: 1, backgroundColor: COLORS.BORDER },
+  sectionDividerLine: { flex: 1, height: 1, backgroundColor: theme.COLORS.BORDER },
   sectionHeaderIcon: { marginRight: 6 },
   sectionDividerTitle: {
     fontSize: 13,
     fontWeight: "600",
     letterSpacing: 1,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     marginHorizontal: 8,
   },
 
@@ -1201,15 +1242,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: PLAYER_INFO_TOKENS.divider,
+    borderTopColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).divider,
     paddingVertical: 12,
   },
-  verticalDivider: { width: 1, alignSelf: "stretch", backgroundColor: PLAYER_INFO_TOKENS.divider },
+  verticalDivider: { width: 1, alignSelf: "stretch", backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).divider },
   metricCell: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
   metricLabel: {
     fontSize: 11,
     fontWeight: "500",
-    color: PLAYER_INFO_TOKENS.textMuted,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textMuted,
   },
   metricValue: {
     fontSize: PROFILE_INFO_TYPOGRAPHY.summaryMetricValue,
@@ -1222,8 +1263,8 @@ const styles = StyleSheet.create({
   elevatedCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: PLAYER_INFO_TOKENS.border,
-    backgroundColor: PLAYER_INFO_TOKENS.bgElevated,
+    borderColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).border,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).bgElevated,
     padding: 8,
     gap: 6,
     marginTop: 12,
@@ -1235,15 +1276,15 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 13,
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
   },
 
   // ── Chọn mùa ──
   seasonPanel: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: PLAYER_INFO_TOKENS.border,
-    backgroundColor: PLAYER_INFO_TOKENS.bgElevated,
+    borderColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).border,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).bgElevated,
     paddingVertical: PROFILE_SEASON_SELECTOR_LAYOUT.panelPaddingVertical,
   },
   seasonHeaderRow: {
@@ -1258,25 +1299,25 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: PLAYER_INFO_TOKENS.surfaceSubtle,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).surfaceSubtle,
     borderWidth: 1,
-    borderColor: PLAYER_INFO_TOKENS.borderSubtle,
+    borderColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle,
   },
   seasonTitleBlock: { flex: 1, minWidth: 0, marginLeft: 8 },
   seasonEyebrow: {
-    color: PLAYER_INFO_TOKENS.textMuted,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textMuted,
     fontSize: 9,
     fontWeight: "600",
     letterSpacing: 0.8,
   },
   seasonTitle: {
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
     fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
   },
   seasonCount: {
-    color: PLAYER_INFO_TOKENS.textMuted,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textMuted,
     fontSize: 9,
     fontWeight: "700",
     marginLeft: 8,
@@ -1294,12 +1335,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: PLAYER_INFO_TOKENS.borderSubtle,
-    backgroundColor: PLAYER_INFO_TOKENS.surfaceSubtle,
+    borderColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).surfaceSubtle,
   },
   seasonChipSelected: {
-    borderColor: PLAYER_INFO_TOKENS.accent,
-    backgroundColor: PLAYER_INFO_TOKENS.accent,
+    borderColor: theme.COLORS.SIGNAL_TEXT,
+    backgroundColor: theme.COLORS.SELECTED,
   },
   seasonChipPressed: { opacity: 0.72 },
   seasonActiveDot: {
@@ -1307,15 +1348,15 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     marginRight: 7,
-    backgroundColor: PLAYER_INFO_TOKENS.positive,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).positive,
   },
   seasonChipText: {
     flexShrink: 1,
-    color: PLAYER_INFO_TOKENS.textSecondary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textSecondary,
     fontSize: 10.5,
     fontWeight: "600",
   },
-  seasonChipTextSelected: { color: PLAYER_INFO_TOKENS.textPrimary },
+  seasonChipTextSelected: { color: theme.COLORS.ON_SELECTED },
 
   // ── Phong độ ──
   performanceHeader: {
@@ -1332,32 +1373,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: PLAYER_INFO_TOKENS.border,
-    backgroundColor: PLAYER_INFO_TOKENS.surfaceSubtle,
+    borderColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).border,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).surfaceSubtle,
   },
   matchCountText: {
     fontSize: 10.5,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textSecondary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textSecondary,
   },
   performanceGrid: { flexDirection: "row", alignItems: "stretch" },
   performanceGridCol: { flex: 1, gap: 10 },
-  performanceGridDivider: { height: 1, backgroundColor: PLAYER_INFO_TOKENS.borderSubtle },
+  performanceGridDivider: { height: 1, backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle },
   performanceCell: { gap: 4, paddingHorizontal: 6, paddingVertical: 2 },
   performanceCellLabelRow: { flexDirection: "row", alignItems: "center" },
   performanceCellValue: {
     fontSize: PROFILE_INFO_TYPOGRAPHY.performanceMetricValue,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
   },
 
   // ── Đặc vụ / Bản đồ ──
   tableTabRow: {
     flexDirection: "row",
     borderBottomWidth: 1,
-    borderBottomColor: PLAYER_INFO_TOKENS.borderSubtle,
+    borderBottomColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle,
   },
   tableTab: {
     flex: 1,
@@ -1375,19 +1416,19 @@ const styles = StyleSheet.create({
     width: "50%",
     height: 2,
     borderRadius: 2,
-    backgroundColor: PLAYER_INFO_TOKENS.accent,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).accent,
   },
   tableHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     height: 32,
     borderBottomWidth: 1,
-    borderBottomColor: PLAYER_INFO_TOKENS.borderSubtle,
+    borderBottomColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle,
   },
   tableHeaderText: {
     fontSize: 11,
     fontWeight: "500",
-    color: PLAYER_INFO_TOKENS.textMuted,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textMuted,
   },
   tableColName: { width: "56%", flexDirection: "row", alignItems: "center", gap: 10 },
   tableColNum: { width: "22%", textAlign: "right" },
@@ -1396,7 +1437,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     height: 50,
   },
-  tableRowDivider: { borderTopWidth: 1, borderTopColor: PLAYER_INFO_TOKENS.borderSubtle },
+  tableRowDivider: { borderTopWidth: 1, borderTopColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle },
   tablePortrait: { width: 32, height: 32, borderRadius: 6 },
   tablePortraitFallback: {
     width: 32,
@@ -1404,23 +1445,23 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: PLAYER_INFO_TOKENS.surfaceSubtle,
+    backgroundColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).surfaceSubtle,
   },
   tablePortraitInitial: {
     fontSize: 11,
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textSecondary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textSecondary,
   },
   tableRowName: {
     flexShrink: 1,
     fontSize: 12,
     fontWeight: "500",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
   },
   tableRowValue: {
     fontSize: 12,
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
   },
   tableEmpty: {
     alignItems: "center",
@@ -1430,7 +1471,7 @@ const styles = StyleSheet.create({
   tableEmptyText: {
     fontSize: 11,
     fontWeight: "500",
-    color: PLAYER_INFO_TOKENS.textMuted,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textMuted,
   },
 
   // ── Chi tiết ──
@@ -1442,13 +1483,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     height: 40,
     borderTopWidth: 1,
-    borderTopColor: PLAYER_INFO_TOKENS.borderSubtle,
+    borderTopColor: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).borderSubtle,
   },
   detailRowValue: {
     fontSize: PROFILE_INFO_TYPOGRAPHY.detailMetricValue,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
     flexShrink: 1,
     marginLeft: 12,
   },
@@ -1459,6 +1500,6 @@ const styles = StyleSheet.create({
   rankRowValue: {
     fontSize: 13,
     fontWeight: "600",
-    color: PLAYER_INFO_TOKENS.textPrimary,
+    color: resolveThemeValue(PLAYER_INFO_TOKENS, theme.mode).textPrimary,
   },
-});
+})));

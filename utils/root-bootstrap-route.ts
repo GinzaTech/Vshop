@@ -38,3 +38,11 @@ export function resolveRootBootstrapHandoffPath(
 ): string {
   return allowMobileHandoffRoute ? currentPathname : snapshotPathname;
 }
+
+/** Browser Back may briefly publish the previous route during a fresh root mount. */
+export function resolveDevelopmentStartupHandoff(
+  input: RootBootstrapRouteInput,
+  isPreloading: boolean
+): string | null {
+  return isPreloading && isDevelopmentDemoRoute(input) ? input.pathname : null;
+}

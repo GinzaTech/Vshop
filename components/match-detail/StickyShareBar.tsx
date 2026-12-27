@@ -1,7 +1,10 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== StickyShareBar.tsx =====
 // Thanh chia sẻ cố định đáy màn chi tiết trận, chèn safe-area bottom.
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
@@ -31,42 +34,43 @@ type StickyShareBarProps = {
  * @returns View thanh ngang chứa nút share.
  */
 export function StickyShareBar({ onShare }: StickyShareBarProps) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
-      <Pressable
+    <View style={[themedStyles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      <SignalPress
         accessibilityRole="button"
         accessibilityLabel={t("match_ui.actions.share_match")}
         testID="match-detail-share-button"
         onPress={onShare}
         style={({ pressed }) => [
-          styles.shareButton,
-          pressed && styles.shareButtonPressed,
+          themedStyles.shareButton,
+          pressed && themedStyles.shareButtonPressed,
         ]}
       >
         <AppIcon
           name="share"
           size={21}
-          color={MATCH_COLORS.textPrimary}
+          color={themedStyles.shareLabel.color}
           decorative
         />
-        <Text style={styles.shareLabel}>{t("match_ui.actions.share")}</Text>
-      </Pressable>
+        <Text style={themedStyles.shareLabel}>{t("match_ui.actions.share")}</Text>
+      </SignalPress>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   bar: {
     minHeight: MATCH_LAYOUT.shareBarHeight,
     justifyContent: "center",
     paddingHorizontal: MATCH_SPACING.lg,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: MATCH_COLORS.border,
-    backgroundColor: MATCH_COLORS.surface,
+    borderTopColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
   },
   shareButton: {
     minHeight: MATCH_LAYOUT.minTouchTarget,
@@ -75,14 +79,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: MATCH_SPACING.sm,
     borderRadius: MATCH_RADIUS.medium,
-    backgroundColor: MATCH_COLORS.tabIndicator,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).tabIndicator,
   },
   shareButtonPressed: {
     opacity: 0.78,
   },
   shareLabel: {
-    color: MATCH_COLORS.textPrimary,
+    color: theme.COLORS.BACKGROUND,
     fontSize: 14,
     fontWeight: "800",
   },
-});
+})));

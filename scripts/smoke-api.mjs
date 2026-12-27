@@ -3,6 +3,7 @@ const TIMEOUT_MS = 20_000;
 
 const checks = [
   ["version", "/version", "object"],
+  ["content tiers", "/contenttiers", "array"],
   ["weapon skins", "/weapons/skins", "array"],
   ["buddies", "/buddies", "array"],
   ["sprays", "/sprays", "array"],
@@ -44,6 +45,7 @@ async function smokeCheck([name, path, expectedType]) {
     name,
     durationMs: Math.round(performance.now() - startedAt),
     records: Array.isArray(data) ? data.length : 1,
+    data: name === "content tiers" || name === "weapon skins" ? data : undefined,
   };
 }
 
@@ -60,5 +62,20 @@ for (const result of results) {
   }
 }
 
+const catalog = new Map(results.flatMap(result =>
+  result.status === "fulfilled" && result.value.data ? [[result.value.name, result.value.data]] : []));
+const tiers = catalog.get("content tiers");
+const skins = catalog.get("weapon skins");
+if (tiers && skins) {
+  const ids = new Set(tiers.map(tier => tier.uuid));
+  const ranked = skins.filter(skin => skin.contentTierUuid != null);
+  const missing = ranked.filter(skin => !ids.has(skin.contentTierUuid));
+  if (!ranked.length || missing.length) {
+    console.error("FAIL skin tier references", { ranked: ranked.length, missing: missing.length });
+    failed = true;
+  } else {
+    console.log("PASS skin tier references", { ranked: ranked.length, unranked: skins.length - ranked.length });
+  }
+}
 if (failed) process.exitCode = 1;
 

@@ -1,9 +1,12 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS, RADIUS, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import { useRecoveryUpdate } from "~/hooks/useRecoveryUpdate";
 import type { RecoveryUpdateState } from "~/utils/recovery-update";
 
@@ -41,6 +44,8 @@ export default function RecoveryUpdateActions() {
 export function RecoveryUpdateActionsView({ state, checkAndApply }: {
   state: RecoveryUpdateState; checkAndApply: () => void;
 }) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const busy =
     state.kind === "checking" ||
@@ -48,16 +53,16 @@ export function RecoveryUpdateActionsView({ state, checkAndApply }: {
     state.kind === "restarting";
 
   return (
-    <View style={styles.container}>
+    <View style={themedStyles.container}>
       <Text
         accessibilityLiveRegion={state.kind === "error" ? "assertive" : "polite"}
         testID="recovery-update-status"
-        style={[styles.status, state.kind === "error" && styles.errorStatus]}
+        style={[themedStyles.status, state.kind === "error" && themedStyles.errorStatus]}
       >
         {statusCopy(state, t)}
       </Text>
-      <View style={styles.actions}>
-        <Pressable
+      <View style={themedStyles.actions}>
+        <SignalPress
           accessibilityRole="button"
           accessibilityLabel={t("recovery_update.check", {
             defaultValue: "Check for app update",
@@ -67,25 +72,25 @@ export function RecoveryUpdateActionsView({ state, checkAndApply }: {
           onPress={checkAndApply}
           testID="recovery-check-update-button"
           style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && !busy && styles.pressed,
-            busy && styles.disabled,
+            themedStyles.primaryButton,
+            pressed && !busy && themedStyles.pressed,
+            busy && themedStyles.disabled,
           ]}
         >
           <AppIcon
             name={busy ? "updateChecking" : "update"}
             size={18}
-            color={COLORS.PURE_WHITE}
+            color={designTheme.COLORS.PURE_WHITE}
             decorative
           />
-          <Text style={styles.primaryText}>
+          <Text style={themedStyles.primaryText}>
             {t("recovery_update.check", {
               defaultValue: "Check for app update",
             })}
           </Text>
-        </Pressable>
+        </SignalPress>
         {state.kind === "native-update" ? (
-          <Pressable
+          <SignalPress
             accessibilityRole="link"
             accessibilityLabel={t("recovery_update.open_release", {
               defaultValue: "Open latest release",
@@ -93,35 +98,35 @@ export function RecoveryUpdateActionsView({ state, checkAndApply }: {
             onPress={() => Linking.openURL(state.releaseUrl)}
             testID="recovery-open-release-button"
             style={({ pressed }) => [
-              styles.secondaryButton,
-              pressed && styles.pressed,
+              themedStyles.secondaryButton,
+              pressed && themedStyles.pressed,
             ]}
           >
-            <Text style={styles.secondaryText}>
+            <Text style={themedStyles.secondaryText}>
               {t("recovery_update.open_release", {
                 defaultValue: "Open latest release",
               })}
             </Text>
-          </Pressable>
+          </SignalPress>
         ) : null}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     minHeight: 86,
     marginTop: SPACING.sm,
   },
   status: {
     minHeight: 20,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     lineHeight: 18,
   },
   errorStatus: {
-    color: COLORS.WARNING,
+    color: theme.COLORS.WARNING,
   },
   actions: {
     flexDirection: "row",
@@ -137,7 +142,7 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
   },
   secondaryButton: {
     minHeight: 44,
@@ -145,17 +150,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   primaryText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 13,
     fontWeight: "800",
   },
   secondaryText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -165,4 +170,4 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.55,
   },
-});
+})));

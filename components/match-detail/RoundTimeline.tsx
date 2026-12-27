@@ -1,9 +1,11 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== RoundTimeline.tsx =====
 // Timeline các vòng của trận: mỗi vòng một ô bấm được, hiển thị đội thắng
 // (màu), kết thúc vòng (icon), số kill/chết của người chơi đang chọn.
 import React from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -75,6 +77,8 @@ export const RoundTimeline = React.memo(function RoundTimeline({
   selectedRoundNumber,
   onSelectRound,
 }: RoundTimelineProps) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const { t } = useTranslation();
   const { width } = useAppWindowDimensions();
   // scrollRef: điều khiển cuộn ngang để căn giữa ô vòng được chọn
@@ -90,15 +94,15 @@ export const RoundTimeline = React.memo(function RoundTimeline({
   };
 
   return (
-    <View style={styles.section}>
-      <View style={styles.headingRow}>
-        <Text style={styles.heading}>{t("match_ui.round.timeline")}</Text>
-        <Text style={styles.roundCount}>
+    <View style={themedStyles.section}>
+      <View style={themedStyles.headingRow}>
+        <Text style={themedStyles.heading}>{t("match_ui.round.timeline")}</Text>
+        <Text style={themedStyles.roundCount}>
           {t("match_ui.round.count", { count: rounds.length })}
         </Text>
       </View>
       {rounds.length === 0 ? (
-        <Text style={styles.emptyText}>{t("match_ui.states.partial")}</Text>
+        <Text style={themedStyles.emptyText}>{t("match_ui.states.partial")}</Text>
       ) : (
         <ScrollView
           ref={scrollRef}
@@ -106,7 +110,7 @@ export const RoundTimeline = React.memo(function RoundTimeline({
           nestedScrollEnabled
           directionalLockEnabled
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={themedStyles.content}
         >
           {rounds.map((round, index) => {
             const selected = selectedRoundNumber === round.roundNumber;
@@ -120,57 +124,57 @@ export const RoundTimeline = React.memo(function RoundTimeline({
             );
             const teamColor =
               round.winningTeam === "A"
-                ? MATCH_COLORS.teamA
-                : MATCH_COLORS.teamB;
+                ? themedMATCH_COLORS.teamA
+                : themedMATCH_COLORS.teamB;
 
             return (
-              <Pressable
+              <SignalPress
                 key={round.roundNumber}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`${t("match_ui.round.label", { number: round.roundNumber })}, ${t("match_ui.round.winner")} ${round.winningTeam}`}
                 onPress={() => selectRound(round.roundNumber, index)}
                 style={({ pressed }) => [
-                  styles.cell,
-                  pressed && styles.cellPressed,
+                  themedStyles.cell,
+                  pressed && themedStyles.cellPressed,
                 ]}
               >
                 <View
                   style={[
-                    styles.roundBar,
+                    themedStyles.roundBar,
                     { backgroundColor: teamColor },
-                    selected && styles.roundBarSelected,
+                    selected && themedStyles.roundBarSelected,
                   ]}
                 >
                   <AppIcon
                     name={outcomeIcon(round.outcome)}
                     size={16}
-                    color={MATCH_COLORS.textPrimary}
+                    color={themedMATCH_COLORS.appBackground}
                     decorative
                   />
                   {kills > 0 ? (
-                    <View style={styles.eventBadge}>
+                    <View style={themedStyles.eventBadge}>
                       <AppIcon
                         name="skull"
                         size={11}
-                        color={MATCH_COLORS.textPrimary}
+                        color={themedMATCH_COLORS.appBackground}
                         decorative
                       />
-                      <Text style={styles.eventCount}>{kills}</Text>
+                      <Text style={themedStyles.eventCount}>{kills}</Text>
                     </View>
                   ) : died ? (
                     <AppIcon
                       name="skull"
                       size={13}
-                      color={MATCH_COLORS.loss}
+                      color={themedMATCH_COLORS.appBackground}
                       decorative
                     />
                   ) : null}
                 </View>
-                <Text style={[styles.roundNumber, selected && styles.roundNumberSelected]}>
+                <Text style={[themedStyles.roundNumber, selected && themedStyles.roundNumberSelected]}>
                   {round.roundNumber}
                 </Text>
-              </Pressable>
+              </SignalPress>
             );
           })}
         </ScrollView>
@@ -179,11 +183,11 @@ export const RoundTimeline = React.memo(function RoundTimeline({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   section: {
     paddingVertical: MATCH_SPACING.lg,
     borderBottomWidth: 1,
-    borderBottomColor: MATCH_COLORS.divider,
+    borderBottomColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
   },
   headingRow: {
     flexDirection: "row",
@@ -192,12 +196,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.lg,
   },
   heading: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 18,
     fontWeight: "900",
   },
   roundCount: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -225,7 +229,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   roundBarSelected: {
-    borderColor: MATCH_COLORS.textPrimary,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
   },
   eventBadge: {
     flexDirection: "row",
@@ -233,22 +237,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   eventCount: {
-    color: MATCH_COLORS.textPrimary,
-    fontSize: 9,
+    color: theme.COLORS.BACKGROUND,
+    fontSize: 11,
     fontWeight: "800",
   },
   roundNumber: {
     marginTop: MATCH_SPACING.xs,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "700",
   },
   roundNumberSelected: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
   },
   emptyText: {
     margin: MATCH_SPACING.lg,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
   },
-});
+})));

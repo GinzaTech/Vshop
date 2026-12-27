@@ -1,7 +1,6 @@
 import { riotApiClient as axios } from "~/services/riot/client";
 import { buildRiotApiUrl } from "~/services/riot/endpoints";
 import { jwtDecode } from "jwt-decode";
-import https from "https-browserify";
 import { VCurrencies } from "~/utils/misc";
 import { extraHeaders } from "~/services/riot/request-context";
 import { getPlayerNames } from "~/services/riot/match-api";
@@ -153,8 +152,7 @@ export async function getProgress(
 }
 
 /** Tạo phiên re-authentication với Riot (POST auth.riotgames.com/authorization).
- *  Giả User-Agent Riot client; HTTPS agent cấu hình cipher TLS đặc thù
- *  (ChaCha20/AES-GCM, TLS 1.2+) để vượt hạn chế bắt tay của Riot auth.
+ *  React Native handles TLS through the platform network stack.
  *  @param version - Phiên bản Riot client dùng giả mạo User-Agent.
  *  @returns AxiosResponse chứa uri xác thực; caller đi tiếp theo luồng cookie. */
 export const reAuth = (version: string) =>
@@ -173,16 +171,5 @@ export const reAuth = (version: string) =>
       response_mode: "query",
       scope: "account openid",                    // Phạm vi quyền
     },
-    // Cấu hình HTTPS agent với các cipher cụ thể (cần thiết cho Riot auth)
-    httpsAgent: new https.Agent({
-      ciphers: [
-        "TLS_CHACHA20_POLY1305_SHA256",
-        "TLS_AES_128_GCM_SHA256",
-        "TLS_AES_256_GCM_SHA384",
-        "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
-      ].join(":"),
-      honorCipherOrder: true,
-      minVersion: "TLSv1.2",
-    }),
     withCredentials: true,                        // Gửi kèm cookie
   });

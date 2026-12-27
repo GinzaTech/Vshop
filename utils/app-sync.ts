@@ -168,12 +168,13 @@ export async function refreshShopAndBalances(force = false): Promise<void> {
     try {
       if (shopStale || balancesStale) {
         const [shop, progress, balances] = await Promise.all([
-          getShop(user.accessToken, user.entitlementsToken, user.region, user.id),
+          getShop(user.accessToken, user.entitlementsToken, user.region, user.id)
+            .then((data) => ({ data, receivedAt: Date.now() })),
           getProgress(user.accessToken, user.entitlementsToken, user.region, user.id),
           getBalances(user.accessToken, user.entitlementsToken, user.region, user.id),
         ]);
 
-        const shops = await parseShop(shop, user.shops.bundles);
+        const shops = await parseShop(shop.data, user.shops.bundles, shop.receivedAt);
         const currentUser = useUserStore.getState().user;
         // Guard ghi store: account phải không đổi VÀ token phải còn là token
         // đã dùng cho request này. Nếu token đã bị renew giữa chừng, dữ liệu

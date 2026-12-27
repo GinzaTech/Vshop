@@ -1,9 +1,12 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== TeamAgentStrip.tsx =====
 // Dải ngang avatar agent của cả 2 đội trong tab Performance; bấm để chọn
 // người chơi xem hiệu suất. Đội A/B phân biệt màu viền, tài khoản hiện tại
 // có thêm shadow.
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { MatchImage } from "~/components/matches/MatchImage";
 import {
@@ -42,52 +45,53 @@ export const TeamAgentStrip = React.memo(function TeamAgentStrip({
   selectedPlayerId,
   onSelectPlayer,
 }: TeamAgentStripProps) {
+  const themedStyles = useThemeValue(styles);
   return (
     <ScrollView
       horizontal
       nestedScrollEnabled
       directionalLockEnabled
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={themedStyles.content}
     >
       {players.map((player) => {
         const selected = player.playerId === selectedPlayerId;
         return (
-          <Pressable
+          <SignalPress
             key={player.playerId}
             accessibilityRole="button"
             accessibilityLabel={`${player.playerName}, ${player.agentName}`}
             accessibilityState={{ selected }}
             onPress={() => onSelectPlayer(player.playerId)}
             style={({ pressed }) => [
-              styles.target,
-              pressed && styles.targetPressed,
+              themedStyles.target,
+              pressed && themedStyles.targetPressed,
             ]}
           >
             <View
               style={[
-                styles.agentShell,
-                player.team === "A" ? styles.teamA : styles.teamB,
-                selected && styles.selected,
-                player.isCurrentUser && styles.currentUser,
+                themedStyles.agentShell,
+                player.team === "A" ? themedStyles.teamA : themedStyles.teamB,
+                selected && themedStyles.selected,
+                player.isCurrentUser && themedStyles.currentUser,
               ]}
             >
               <MatchImage
                 uri={player.agentIconUrl}
-                cacheId={`agent:${player.playerId}:performance-strip`}
-                style={styles.agentImage}
+                cacheId={player.agentIconUrl}
+                style={themedStyles.agentImage}
                 icon="account"
                 iconSize={22}
               />
             </View>
-          </Pressable>
+          </SignalPress>
         );
       })}
     </ScrollView>
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   content: {
     gap: MATCH_SPACING.sm,
     paddingHorizontal: MATCH_SPACING.lg,
@@ -112,18 +116,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   teamA: {
-    borderColor: MATCH_COLORS.teamAHeader,
-    backgroundColor: MATCH_COLORS.teamAHeader,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamAHeader,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamAHeader,
   },
   teamB: {
-    borderColor: MATCH_COLORS.teamBHeader,
-    backgroundColor: MATCH_COLORS.teamBHeader,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamBHeader,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamBHeader,
   },
   selected: {
-    borderColor: MATCH_COLORS.textPrimary,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
   },
   currentUser: {
-    shadowColor: MATCH_COLORS.teamA,
+    shadowColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamA,
     shadowOpacity: 0.9,
     shadowRadius: 5,
     elevation: 4,
@@ -132,4 +136,4 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
   },
-});
+})));

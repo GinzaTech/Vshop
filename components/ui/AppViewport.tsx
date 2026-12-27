@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import {
   createContext,
   useContext,
@@ -13,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaFrameContext, SafeAreaInsetsContext } from "react-native-safe-area-context";
 
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useWebRefreshActivity } from "~/components/ui/AppRefreshControl";
 import type { AppScreenOrientation } from "~/utils/screen-orientation";
 
@@ -68,6 +70,7 @@ export default function AppViewport({
   children,
   orientation = "portrait",
 }: AppViewportProps) {
+  const themedStyles = useThemeValue(styles);
   const { fontScale, height, scale, width } = useWindowDimensions();
   const platform = Platform.OS;
   // Web-only: thanh tiến trình mỏng khi có refresh đang chạy (thay cho
@@ -92,16 +95,18 @@ export default function AppViewport({
 
   const frameContent = (
     <AppViewportDimensionsContext.Provider value={appDimensions}>
-      <View style={styles.host} testID="app-viewport-host">
+      <View style={themedStyles.host} testID="app-viewport-host">
         <View
           style={[
-            styles.frame,
-            { height: appDimensions.height, width: appDimensions.width },
+            themedStyles.frame,
+            platform === "web"
+              ? { height: appDimensions.height, width: appDimensions.width }
+              : { flex: 1, width: "100%" },
           ]}
           testID="app-viewport-frame"
         >
           {refreshActive ? (
-            <View style={styles.refreshBar} testID="app-refresh-bar" />
+            <View style={themedStyles.refreshBar} testID="app-refresh-bar" />
           ) : null}
           {children}
         </View>
@@ -134,16 +139,16 @@ export default function AppViewport({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   host: {
     alignItems: "center",
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
     flex: 1,
     justifyContent: "center",
     width: "100%",
   },
   frame: {
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
     overflow: "hidden",
   },
   refreshBar: {
@@ -152,7 +157,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 3,
-    backgroundColor: COLORS.ACCENT,
+    backgroundColor: theme.COLORS.ACCENT,
     zIndex: 20,
   },
-});
+})));

@@ -1,8 +1,10 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Canvas, Fill, Shader, ImageShader, Skia, rect, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import { useDerivedValue } from "react-native-reanimated";
-import { MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+
 import { runWhenIdle } from "~/utils/idle-task";
 import { sanitizeErrorForLog } from "~/utils/log-redaction";
 import { MoreGlassWallpaper } from "../more-glass/MoreGlassWallpaper";
@@ -11,7 +13,7 @@ import { REFRACTIVE_GLASS_SHADER } from "./shader";
 import type { GlassRendererProps } from "./renderer.types";
 
 let cachedProgram: SkRuntimeEffect | null = null;
-const silverColor = [1, 3, 5].map(offset => parseInt(MORE_GLASS_MATERIAL.silver.slice(offset, offset + 2), 16) / 255);
+const silverColor = createThemeValue((theme) => ([1, 3, 5].map(offset => parseInt(theme.MORE_GLASS_MATERIAL.silver.slice(offset, offset + 2), 16) / 255)));
 class MaterialBoundary extends React.Component<React.PropsWithChildren<{ onFailure: () => void }>, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -19,6 +21,7 @@ class MaterialBoundary extends React.Component<React.PropsWithChildren<{ onFailu
   render() { return this.state.failed ? null : this.props.children; }
 }
 export function GlassRenderer({ width, height, enabled, wallpaperSource, projection, onAvailabilityChange }: GlassRendererProps) {
+  const designTheme = useDesignSystem();
   const image = useMaterialImage(wallpaperSource);
   const [program, setProgram] = React.useState(() => cachedProgram);
   const [failed, setFailed] = React.useState(false);
@@ -40,11 +43,11 @@ export function GlassRenderer({ width, height, enabled, wallpaperSource, project
   React.useEffect(() => { onAvailabilityChange(canDraw); return () => onAvailabilityChange(false); }, [canDraw, onAvailabilityChange]);
   const uniforms = useDerivedValue(() => {
     const { visibleIds: _ids, viewportReady: _ready, ...geometry } = projection.value;
-    return { ...geometry, resolution: [width, height], cornerRadius: MORE_GLASS_MATERIAL.radius,
-      refraction: MORE_GLASS_MATERIAL.refraction, bevelWidth: MORE_GLASS_MATERIAL.bevelWidth,
-      zoom: MORE_GLASS_MATERIAL.magnification, whiteVeil: MORE_GLASS_MATERIAL.whiteVeil,
-      wallpaperStrength: MORE_GLASS_MATERIAL.wallpaperStrength, silverColor,
-      pageColor: [1, 3, 5].map(offset => parseInt(MORE_GLASS_MATERIAL.background.slice(offset, offset + 2), 16) / 255) };
+    return { ...geometry, resolution: [width, height], cornerRadius: designTheme.MORE_GLASS_MATERIAL.radius,
+      refraction: designTheme.MORE_GLASS_MATERIAL.refraction, bevelWidth: designTheme.MORE_GLASS_MATERIAL.bevelWidth,
+      zoom: designTheme.MORE_GLASS_MATERIAL.magnification, whiteVeil: designTheme.MORE_GLASS_MATERIAL.whiteVeil,
+      wallpaperStrength: designTheme.MORE_GLASS_MATERIAL.wallpaperStrength, silverColor,
+      pageColor: [1, 3, 5].map(offset => parseInt(designTheme.MORE_GLASS_MATERIAL.background.slice(offset, offset + 2), 16) / 255) };
   }, [projection, width, height]);
   return <View testID="refractive-glass-renderer" pointerEvents="none" accessible={false} accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>

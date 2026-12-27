@@ -1,3 +1,6 @@
+import SignalTab from "~/components/ui/SignalTab";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== Import thư viện =====
 import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -11,11 +14,12 @@ import { PaperClearIcon, PaperSearchIcon } from "~/components/ui/PaperIcon";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import { useFeatureStore } from "~/hooks/useFeatureStore";
 import { EQUIPMENT_SECTIONS, getCollectionBySection, sortEquipItems, buildEquipDisplayList, sanitizeQuery, type EquipmentSectionKey } from "~/components/popups/equipHelpers";
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import EmptyStateCard from "~/components/ui/EmptyStateCard";
 import AppRefreshControl from "~/components/ui/AppRefreshControl";
 import { useAsyncRefresh } from "~/hooks/useAsyncRefresh";
-import { fullBackgroundSync } from "~/utils/app-sync";
+import { getAssets, loadAssets } from "~/utils/valorant-assets";
+import { useMetadataRevision } from "~/hooks/useMetadataRevision";
 
 // EquipmentSectionKey: kiểu key cho các section (VD: "melee", "sidearm", ...)
 // EquipmentDisplayItem: kiểu item hiển thị trong danh sách
@@ -31,43 +35,47 @@ type EquipmentDisplayItem = ReturnType<typeof buildEquipDisplayList>[number];
  *   requestAnimationFrame để tránh giật khi chuyển tab).
  * - searchQuery: từ khóa tìm kiếm (lọc theo displayName + subtitle).
  * - sectionData (useMemo): toàn bộ section đã sort + build display list,
- *   chỉ tính một lần khi mount (deps rỗng).
+ *   dựng lại khi snapshot metadata thay đổi.
  * - data (useMemo): items của renderedSection đã lọc theo searchQuery.
  * - renderEquipItem (useCallback): render một item trong grid.
  *
  * @returns {JSX.Element} Màn hình trang bị dạng grid 2-3 cột.
  */
 const Equip = () => {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
   const { t } = useTranslation();
-  const { width } = useAppWindowDimensions();
-  const columnCount = width >= 700 ? 3 : 2;
+  const { width, fontScale } = useAppWindowDimensions();
+  const columnCount = width >= 700 ? 3 : fontScale >= 1.3 ? 1 : 2;
   const screenshotModeEnabled = useFeatureStore((state) => state.screenshotModeEnabled);
 
   // State quản lý
   const [activeSection, setActiveSection] = React.useState<EquipmentSectionKey>(EQUIPMENT_SECTIONS[0].key); // Section đang active (UI)
   const [renderedSection, setRenderedSection] = React.useState<EquipmentSectionKey>(EQUIPMENT_SECTIONS[0].key); // Section thực tế render (delay)
   const [searchQuery, setSearchQuery] = React.useState("");                                                     // Từ khóa tìm kiếm
-  // refreshApp: pull-to-refresh chạy full sync nền (force = true)
-  const refreshApp = React.useCallback(() => fullBackgroundSync(true), []);
+  useMetadataRevision();
+  const metadata = getAssets();
+  const refreshApp = React.useCallback(() => loadAssets(true), []);
   const { refreshing, onRefresh } = useAsyncRefresh(refreshApp);
 
   // sectionFrameRef: ref cho requestAnimationFrame, dùng để delay render section
   // tránh giật lag khi chuyển tab
   const sectionFrameRef = React.useRef<number | null>(null);
 
-  // sectionData: dữ liệu tất cả sections đã được sort + build (memoized, chỉ tính 1 lần)
+  // sectionData: memo theo snapshot metadata, giữ selection/query khi refresh.
   // Mỗi section: lấy collection từ helper, sort, build display list
   const sectionData = React.useMemo(
     () =>
       EQUIPMENT_SECTIONS.reduce<Record<EquipmentSectionKey, EquipmentDisplayItem[]>>(
         (acc, section) => {
-          const collection = getCollectionBySection(section.key);
+          const collection = getCollectionBySection(section.key, metadata);
           acc[section.key] = buildEquipDisplayList(sortEquipItems(collection), section.key);
           return acc;
         },
         {} as Record<EquipmentSectionKey, EquipmentDisplayItem[]>
       ),
-    []
+    [metadata]
   );
 
   // data: items của section đang render, đã lọc theo searchQuery (memoized)
@@ -107,34 +115,36 @@ const Equip = () => {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={themedStyles.container}>
       {/* Searchbar: tìm kiếm trang bị */}
       <Searchbar testID="equipment-search-input" placeholder={t("equipment_page.search_placeholder")} value={searchQuery}
-        onChangeText={setSearchQuery} icon={PaperSearchIcon} clearIcon={PaperClearIcon} style={styles.searchBar} inputStyle={styles.searchInput}
-        iconColor={COLORS.TEXT_SECONDARY} accessibilityLabel={t("equipment_page.search_placeholder")} />
+        onChangeText={setSearchQuery} icon={PaperSearchIcon} clearIcon={PaperClearIcon} style={themedStyles.searchBar} inputStyle={themedStyles.searchInput}
+        iconColor={designTheme.COLORS.TEXT_SECONDARY} accessibilityLabel={t("equipment_page.search_placeholder")} />
 
       {/* Tab group: các section (melee, sidearm, smg, ...) */}
-      <View style={styles.tabGroup} accessibilityRole="tablist">
+      <View style={themedStyles.tabGroup} accessibilityRole="tablist">
         {EQUIPMENT_SECTIONS.map((section) => {
           const isActive = section.key === activeSection;
           return (
-            <TouchableOpacity key={section.key}
-              testID={`equipment-tab-${section.key}`}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              style={[styles.tabButton, FLAT_CARD_STYLE, isActive && styles.tabButtonActive]}
-              onPress={() => handleSectionPress(section.key)} activeOpacity={0.85}>
-              <Text
-                numberOfLines={2}
-                style={[
-                  styles.tabLabel,
-                  section.key === "cards" && styles.tabLabelCompact,
-                  isActive && styles.tabLabelActive,
-                ]}
-              >
-                {t(section.labelKey)}
-              </Text>
-            </TouchableOpacity>
+            <SignalTab key={section.key}>
+              <TouchableOpacity
+                testID={`equipment-tab-${section.key}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                style={[themedStyles.tabButton, themedFLAT_CARD_STYLE, isActive && themedStyles.tabButtonActive]}
+                onPress={() => handleSectionPress(section.key)} activeOpacity={0.85}>
+                <Text
+                  numberOfLines={fontScale >= 1.3 ? undefined : 2}
+                  style={[
+                    themedStyles.tabLabel,
+                    section.key === "cards" && themedStyles.tabLabelCompact,
+                    isActive && themedStyles.tabLabelActive,
+                  ]}
+                >
+                  {t(section.labelKey)}
+                </Text>
+              </TouchableOpacity>
+            </SignalTab>
           );
         })}
       </View>
@@ -146,14 +156,14 @@ const Equip = () => {
         key={`grid-${columnCount}`}
         renderItem={renderEquipItem}
         numColumns={columnCount}
-        columnWrapperStyle={styles.listColumn}
-        contentContainerStyle={styles.listContent}
+        columnWrapperStyle={columnCount === 1 ? undefined : themedStyles.listColumn}
+        contentContainerStyle={themedStyles.listContent}
         refreshControl={
           <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
         alwaysBounceVertical
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={<EmptyStateCard variant="flat" title={t("equipment_page.empty_title")} subtitle={t("equipment_page.empty_subtitle")} style={styles.emptyState} />}
+        ListEmptyComponent={<EmptyStateCard variant="flat" title={t("equipment_page.empty_title")} subtitle={t("equipment_page.empty_subtitle")} style={themedStyles.emptyState} />}
         removeClippedSubviews
         initialNumToRender={6}
         maxToRenderPerBatch={6}
@@ -165,27 +175,27 @@ const Equip = () => {
 };
 
 // ===== StyleSheet =====
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Container: nền tối
-  container: { flex: 1, backgroundColor: COLORS.BACKGROUND },
+  container: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
   // Header (không dùng)
   header: { paddingHorizontal: 20, paddingTop: 16 },
   // Searchbar: margin ngang 20, trên 18, bo góc 22, nền SURFACE, viền BORDER
-  searchBar: { height: 48, marginHorizontal: 20, marginTop: 16, borderRadius: RADIUS.button, backgroundColor: COLORS.SURFACE, borderWidth: 1, borderColor: COLORS.BORDER, elevation: 0 },
-  searchInput: { fontSize: 16, color: COLORS.TEXT_PRIMARY },
+  searchBar: { height: 48, marginHorizontal: 20, marginTop: 16, borderRadius: RADIUS.button, backgroundColor: theme.COLORS.SURFACE, borderWidth: 1, borderColor: theme.COLORS.BORDER, elevation: 0 },
+  searchInput: { fontSize: 16, color: theme.COLORS.TEXT_PRIMARY },
   // Hàng tabs section
-  tabGroup: { minHeight: 60, marginTop: 12, paddingHorizontal: 20, paddingBottom: 8, gap: 8, alignItems: "stretch", flexDirection: "row" },
+  tabGroup: { flexWrap: "wrap", minHeight: 60, marginTop: 12, paddingHorizontal: 20, paddingBottom: 8, gap: 8, alignItems: "stretch", flexDirection: "row" },
   // tabButton: glass chip (nền trắng xuyên nhẹ + viền rim), layout giữ nguyên
-  tabButton: { flex: 1, minHeight: 40, paddingHorizontal: 6, borderRadius: RADIUS.chip, alignItems: "center", justifyContent: "center" },
-  tabButtonActive: { backgroundColor: COLORS.PURE_BLACK, borderColor: COLORS.PURE_BLACK },
-  tabLabel: { fontSize: 13, fontWeight: "600", color: COLORS.TEXT_SECONDARY },
+  tabButton: { flexGrow: 1, flexBasis: 78, minHeight: 44, paddingHorizontal: 6, borderRadius: RADIUS.chip, alignItems: "center", justifyContent: "center" },
+  tabButtonActive: { backgroundColor: theme.COLORS.SELECTED, borderColor: theme.COLORS.SIGNAL_TEXT, borderBottomWidth: 3 },
+  tabLabel: { fontSize: 13, fontWeight: "600", color: theme.COLORS.TEXT_SECONDARY },
   tabLabelCompact: { fontSize: 11, lineHeight: 14 },
-  tabLabelActive: { color: COLORS.PURE_WHITE },
+  tabLabelActive: { color: theme.COLORS.ON_SELECTED },
   // Nội dung danh sách
   listContent: { paddingHorizontal: 12, paddingBottom: 32, paddingTop: 8 },
   listColumn: { justifyContent: "space-between" },
   // Empty state
   emptyState: { marginTop: 64, marginHorizontal: 20 },
-});
+})));
 
 export default Equip;

@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useState } from "react";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import {
@@ -10,13 +12,7 @@ import {
 
 import type { LoginWebViewProps } from "./LoginWebView.types";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
-import {
-  COLORS,
-  LAYOUT,
-  RADIUS,
-  SPACING,
-  TYPOGRAPHY,
-} from "~/constants/DesignSystem";
+import { LAYOUT, RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
 import { useRiotInteractiveLogin } from "~/hooks/useRiotInteractiveLogin";
 import {
   useRiotWebAuthBroker,
@@ -47,6 +43,8 @@ export default function LoginWebView({
   style,
   expectedAccountId,
 }: LoginWebViewProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { height } = useAppWindowDimensions();
   const [manualOpened, setManualOpened] = useState(false);
@@ -101,18 +99,18 @@ export default function LoginWebView({
   };
 
   return (
-    <View style={[styles.container, { minHeight: resolvedMinHeight }, style]}>
-      <View style={styles.copyBlock}>
-        <Text style={styles.eyebrow}>{t("login_web_view.desktop_eyebrow")}</Text>
-        <Text style={styles.title}>{t("login_web_view.desktop_title")}</Text>
-        <Text style={styles.description}>
+    <View style={[themedStyles.container, { minHeight: resolvedMinHeight }, style]}>
+      <View style={themedStyles.copyBlock}>
+        <Text style={themedStyles.eyebrow}>{t("login_web_view.desktop_eyebrow")}</Text>
+        <Text style={themedStyles.title}>{t("login_web_view.desktop_title")}</Text>
+        <Text style={themedStyles.description}>
           {t("login_web_view.desktop_description")}
         </Text>
       </View>
 
       <MobileAccountMirrorPanel mode="import" />
 
-      <View style={styles.actions}>
+      <View style={themedStyles.actions}>
         <Pressable
           testID="riot-web-login-open"
           accessibilityRole="button"
@@ -120,12 +118,12 @@ export default function LoginWebView({
           disabled={!canStart}
           onPress={openNormalBrowser}
           style={({ pressed }) => [
-            styles.primaryButton,
-            !canStart && styles.buttonDisabled,
-            pressed && canStart && styles.buttonPressed,
+            themedStyles.primaryButton,
+            !canStart && themedStyles.buttonDisabled,
+            pressed && canStart && themedStyles.buttonPressed,
           ]}
         >
-          <Text style={styles.primaryButtonText}>
+          <Text style={themedStyles.primaryButtonText}>
             {t("login_web_view.desktop_open")}
           </Text>
         </Pressable>
@@ -135,9 +133,9 @@ export default function LoginWebView({
             testID="riot-web-login-automatic"
             accessibilityRole="button"
             onPress={() => { void broker.start(); }}
-            style={styles.secondaryButton}
+            style={themedStyles.secondaryButton}
           >
-            <Text style={styles.secondaryButtonText}>
+            <Text style={themedStyles.secondaryButtonText}>
               {t("login_web_view.desktop_automatic")}
             </Text>
           </Pressable>
@@ -148,9 +146,9 @@ export default function LoginWebView({
             testID="riot-web-login-cancel"
             accessibilityRole="button"
             onPress={() => { void broker.cancel(); }}
-            style={styles.secondaryButton}
+            style={themedStyles.secondaryButton}
           >
-            <Text style={styles.secondaryButtonText}>
+            <Text style={themedStyles.secondaryButtonText}>
               {t("login_web_view.desktop_cancel")}
             </Text>
           </Pressable>
@@ -161,9 +159,9 @@ export default function LoginWebView({
             testID="riot-web-login-retry"
             accessibilityRole="button"
             onPress={() => { void broker.retry(); }}
-            style={styles.secondaryButton}
+            style={themedStyles.secondaryButton}
           >
-            <Text style={styles.secondaryButtonText}>
+            <Text style={themedStyles.secondaryButtonText}>
               {t("login_web_view.desktop_retry")}
             </Text>
           </Pressable>
@@ -171,8 +169,8 @@ export default function LoginWebView({
       </View>
 
       {manualOpened ? (
-        <View style={styles.manualPanel}>
-          <Text style={styles.manualInstructions}>
+        <View style={themedStyles.manualPanel}>
+          <Text style={themedStyles.manualInstructions}>
             {t("login_web_view.desktop_manual_instructions")}
           </Text>
           <TextInput
@@ -181,13 +179,13 @@ export default function LoginWebView({
             value={manualCallback}
             onChangeText={setManualCallback}
             placeholder={t("login_web_view.desktop_callback_placeholder")}
-            placeholderTextColor={COLORS.TEXT_TERTIARY}
+            placeholderTextColor={designTheme.COLORS.TEXT_TERTIARY}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}
             maxLength={32_768}
-            style={styles.callbackInput}
+            style={themedStyles.callbackInput}
           />
           <Pressable
             testID="riot-web-callback-submit"
@@ -199,30 +197,30 @@ export default function LoginWebView({
             disabled={!canSubmitCallback}
             onPress={() => { void submitManualCallback(); }}
             style={[
-              styles.primaryButton,
-              !canSubmitCallback && styles.buttonDisabled,
+              themedStyles.primaryButton,
+              !canSubmitCallback && themedStyles.buttonDisabled,
             ]}
           >
-            <Text style={styles.primaryButtonText}>
+            <Text style={themedStyles.primaryButtonText}>
               {t("login_web_view.desktop_submit_callback")}
             </Text>
           </Pressable>
-          <Text style={styles.callbackNotice}>
+          <Text style={themedStyles.callbackNotice}>
             {t("login_web_view.desktop_callback_notice")}
           </Text>
         </View>
       ) : null}
 
-      <View style={styles.statusPanel}>
+      <View style={themedStyles.statusPanel}>
         <Text
           testID="riot-web-login-status"
           accessibilityLiveRegion="polite"
-          style={styles.statusText}
+          style={themedStyles.statusText}
         >
           {status}
         </Text>
         {issue || manualIssue || broker.state.kind === "error" ? (
-          <Text accessibilityRole="alert" style={styles.issueText}>
+          <Text accessibilityRole="alert" style={themedStyles.issueText}>
             {issue
               ? t(issue)
               : manualIssue
@@ -235,7 +233,7 @@ export default function LoginWebView({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     flex: 1,
     alignSelf: "stretch",
@@ -244,27 +242,27 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
     borderRadius: RADIUS.xl,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
-    backgroundColor: COLORS.SURFACE,
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   copyBlock: {
     gap: SPACING.sm,
   },
   eyebrow: {
-    color: COLORS.TEXT_TERTIARY,
+    color: theme.COLORS.TEXT_TERTIARY,
     fontSize: TYPOGRAPHY.caption,
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   title: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: TYPOGRAPHY.title,
     fontWeight: "700",
   },
   description: {
     maxWidth: 620,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: TYPOGRAPHY.body,
     lineHeight: 24,
   },
@@ -277,11 +275,11 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: COLORS.BORDER_STRONG,
-    backgroundColor: COLORS.BACKGROUND,
+    borderColor: theme.COLORS.BORDER_STRONG,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   manualInstructions: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: TYPOGRAPHY.bodySmall,
     lineHeight: 20,
   },
@@ -289,13 +287,13 @@ const styles = StyleSheet.create({
     minHeight: LAYOUT.minTouchTarget,
     paddingHorizontal: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.BORDER_STRONG,
+    borderColor: theme.COLORS.BORDER_STRONG,
     borderRadius: RADIUS.button,
-    color: COLORS.TEXT_PRIMARY,
-    backgroundColor: COLORS.SURFACE,
+    color: theme.COLORS.TEXT_PRIMARY,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   callbackNotice: {
-    color: COLORS.TEXT_TERTIARY,
+    color: theme.COLORS.TEXT_TERTIARY,
     fontSize: TYPOGRAPHY.caption,
     lineHeight: 18,
   },
@@ -306,10 +304,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.button,
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
   },
   primaryButtonText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: TYPOGRAPHY.bodySmall,
     fontWeight: "700",
   },
@@ -319,7 +317,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
   },
   secondaryButtonText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: TYPOGRAPHY.bodySmall,
     fontWeight: "700",
   },
@@ -333,15 +331,15 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   statusText: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: TYPOGRAPHY.bodySmall,
   },
   issueText: {
-    color: COLORS.WARNING,
+    color: theme.COLORS.WARNING,
     fontSize: TYPOGRAPHY.bodySmall,
     fontWeight: "600",
   },
-});
+})));

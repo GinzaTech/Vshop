@@ -68,9 +68,8 @@ export const sanitizeQuery = (value: string | undefined | null) => {
 // Return: mảng các item tương ứng (mặc định buddies nếu không match)
 export const getCollectionBySection = (
   section: EquipmentSectionKey,
+  assets = getAssets(),
 ): EquipmentAsset[] => {
-  const assets = getAssets();
-
   switch (section) {
     case "sprays":
       return assets.sprays ?? [];

@@ -1,7 +1,8 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 import { useEffect, useState, type ComponentType } from "react";
 import { AppState, Platform, StyleSheet, View, type ViewProps } from "react-native";
 import { requireNativeViewManager, requireOptionalNativeModule } from "expo-modules-core";
-import { NAV_GLASS_MATERIAL, GLASS_NAV_OPTICS, GLASS_TAB_BAR } from "~/constants/DesignSystem";
+import { GLASS_NAV_OPTICS, GLASS_TAB_BAR } from "~/constants/DesignSystem";
 import { useNativeGlassPreferences } from "~/components/ui/liquid-glass-native-policy";
 import { canUseNativeRefraction, validRefractionTarget } from "./native-refraction-policy";
 import type { RefractionLensProps, RefractionTargetProps } from "./native-refraction.types";
@@ -38,6 +39,7 @@ export function RefractionTarget({ enabled, onTargetReady, ...props }: Refractio
 
 /** Paints over the existing fallback only when native rendering succeeds. */
 export function RefractionLens({ targetTag, enabled }: RefractionLensProps) {
+  const designTheme = useDesignSystem();
   const active = useForeground();
   const preferences = useNativeGlassPreferences(enabled);
   if (!enabled || !active || !validRefractionTarget(targetTag) || !supported()) return null;
@@ -46,7 +48,7 @@ export function RefractionLens({ targetTag, enabled }: RefractionLensProps) {
   if (preferences.reduceTransparency) return null;
   const Lens = lensView ??= requireNativeViewManager<NativeLensProps>("VShopLiquidGlass", "RefractionLens");
   return <Lens testID="navigation-native-refraction" targetTag={targetTag} enabled
-    tint={NAV_GLASS_MATERIAL.nativeLensTint} magnification={GLASS_TAB_BAR.magnify} edgeDp={GLASS_NAV_OPTICS.refractionOffset}
+    tint={designTheme.NAV_GLASS_MATERIAL.nativeLensTint} magnification={GLASS_TAB_BAR.magnify} edgeDp={GLASS_NAV_OPTICS.refractionOffset}
     style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} aria-hidden
     accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }

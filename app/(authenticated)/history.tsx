@@ -1,7 +1,10 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== Import thư viện =====
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { ActivityIndicator } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "~/hooks/useAppTranslation";
@@ -74,6 +77,8 @@ const flattenHistory = (matches: readonly MatchHistoryRecord[], locale: string):
  * @returns {JSX.Element} Danh sách match history.
  */
 export default function MatchHistoryScreen() {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { demo } = useLocalSearchParams<{ demo?: string | string[] }>(); // Param demo mode
@@ -155,19 +160,19 @@ export default function MatchHistoryScreen() {
       if (item.kind === "pending") return <MatchCardSkeleton />;
       if (item.kind === "unavailable") {
         return (
-          <Pressable accessibilityRole="button" onPress={() => openMatch(item.matchId)}
-            style={({ pressed }) => [styles.unavailableCard, pressed && styles.unavailableCardPressed]}>
-            <View style={styles.unavailableCopy}>
-              <Text style={styles.unavailableQueue}>{item.queueId || t("history_page.unknown")}</Text>
-              <Text style={styles.unavailableMessage}>{t("match_details_page.error_loading")}</Text>
+          <SignalPress accessibilityRole="button" onPress={() => openMatch(item.matchId)}
+            style={({ pressed }) => [themedStyles.unavailableCard, pressed && themedStyles.unavailableCardPressed]}>
+            <View style={themedStyles.unavailableCopy}>
+              <Text style={themedStyles.unavailableQueue}>{item.queueId || t("history_page.unknown")}</Text>
+              <Text style={themedStyles.unavailableMessage}>{t("match_details_page.error_loading")}</Text>
             </View>
-            <Text style={styles.unavailableTime}>{new Date(item.gameStartTime).toLocaleDateString(i18n.language || "en", { month: "short", day: "numeric" })}</Text>
-          </Pressable>
+            <Text style={themedStyles.unavailableTime}>{new Date(item.gameStartTime).toLocaleDateString(i18n.language || "en", { month: "short", day: "numeric" })}</Text>
+          </SignalPress>
         );
       }
       return <MatchCard match={item.match} locale={i18n.language || "en"} onPress={openMatch} />;
     },
-    [i18n.language, openMatch, t]
+    [i18n.language, openMatch, t, themedStyles.unavailableCard, themedStyles.unavailableCardPressed, themedStyles.unavailableCopy, themedStyles.unavailableMessage, themedStyles.unavailableQueue, themedStyles.unavailableTime]
   );
 
   // listHeader: header danh sách (MatchHistoryHeader) - memoized
@@ -199,24 +204,24 @@ export default function MatchHistoryScreen() {
   // listFooter: footer danh sách (loading / load more / bottom space)
   const listFooter = React.useMemo(() => {
     if (hydrating && !isDemo) {
-      return (<View style={styles.footer}>
-        <ActivityIndicator animating color={MATCH_COLORS.tabIndicator} style={styles.footerLoader} />
-        <Text style={styles.footerText}>{t("history_page.loading")}</Text>
+      return (<View style={themedStyles.footer}>
+        <ActivityIndicator animating color={themedMATCH_COLORS.tabIndicator} style={themedStyles.footerLoader} />
+        <Text style={themedStyles.footerText}>{t("history_page.loading")}</Text>
       </View>);
     }
     if (hasMoreHistory) {
-      return (<View style={styles.footer}>
-        <Pressable accessibilityRole="button" onPress={loadMore}
-          style={({ pressed }) => [styles.loadMoreButton, pressed && styles.loadMoreButtonPressed]}>
-          <Text style={styles.loadMoreText}>{t("leaderboard_page.load_more")} ({visibleMatchCount}/{Math.max(totalMatches, matches.length)})</Text>
-        </Pressable>
+      return (<View style={themedStyles.footer}>
+        <SignalPress accessibilityRole="button" onPress={loadMore}
+          style={({ pressed }) => [themedStyles.loadMoreButton, pressed && themedStyles.loadMoreButtonPressed]}>
+          <Text style={themedStyles.loadMoreText}>{t("leaderboard_page.load_more")} ({visibleMatchCount}/{Math.max(totalMatches, matches.length)})</Text>
+        </SignalPress>
       </View>);
     }
-    return <View style={styles.bottomSpace} />;
-  }, [hasMoreHistory, hydrating, isDemo, loadMore, matches.length, t, totalMatches, visibleMatchCount]);
+    return <View style={themedStyles.bottomSpace} />;
+  }, [hasMoreHistory, hydrating, isDemo, loadMore, matches.length, t, themedMATCH_COLORS.tabIndicator, themedStyles.bottomSpace, themedStyles.footer, themedStyles.footerLoader, themedStyles.footerText, themedStyles.loadMoreButton, themedStyles.loadMoreButtonPressed, themedStyles.loadMoreText, totalMatches, visibleMatchCount]);
 
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
+    <SafeAreaView style={themedStyles.screen} edges={[]}>
       {/* FlatList chính: hiển thị match history, có header, empty state, footer, refresh, infinite scroll */}
       <FlatList
         data={rows}
@@ -225,9 +230,9 @@ export default function MatchHistoryScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         ListFooterComponent={listFooter}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={themedStyles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl enabled={!isDemo} refreshing={refreshing} onRefresh={refresh} tintColor={MATCH_COLORS.tabIndicator} />}
+        refreshControl={<RefreshControl enabled={!isDemo} refreshing={refreshing} onRefresh={refresh} tintColor={themedMATCH_COLORS.tabIndicator} />}
         initialNumToRender={8}          // Số item render lần đầu
         maxToRenderPerBatch={8}         // Tối đa item mỗi batch
         updateCellsBatchingPeriod={48}  // Thời gian giữa các batch (ms)
@@ -241,26 +246,26 @@ export default function MatchHistoryScreen() {
 }
 
 // ===== StyleSheet =====
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Màn hình: nền appBackground
-  screen: { flex: 1, backgroundColor: MATCH_COLORS.appBackground },
+  screen: { flex: 1, backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).appBackground },
   // Nội dung: full width, maxWidth giới hạn, canh giữa
   content: { width: "100%", maxWidth: MATCH_LAYOUT.maxContentWidth, alignSelf: "center", paddingHorizontal: MATCH_SPACING.lg },
   // Card match không có dữ liệu: hàng ngang, border, bo góc
-  unavailableCard: { minHeight: 76, marginBottom: MATCH_SPACING.md, paddingHorizontal: MATCH_SPACING.lg, paddingVertical: MATCH_SPACING.md, borderWidth: 1, borderColor: MATCH_COLORS.border, borderRadius: MATCH_RADIUS.card, backgroundColor: MATCH_COLORS.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: MATCH_SPACING.md },
-  unavailableCardPressed: { backgroundColor: MATCH_COLORS.pressed },
+  unavailableCard: { minHeight: 76, marginBottom: MATCH_SPACING.md, paddingHorizontal: MATCH_SPACING.lg, paddingVertical: MATCH_SPACING.md, borderWidth: 1, borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border, borderRadius: MATCH_RADIUS.card, backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: MATCH_SPACING.md },
+  unavailableCardPressed: { backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).pressed },
   unavailableCopy: { flex: 1, gap: MATCH_SPACING.xs },
-  unavailableQueue: { color: MATCH_COLORS.textPrimary, fontSize: 15, fontWeight: "700", textTransform: "capitalize" },
-  unavailableMessage: { color: MATCH_COLORS.textMuted, fontSize: 13 },
-  unavailableTime: { color: MATCH_COLORS.textSecondary, fontSize: 13 },
+  unavailableQueue: { color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary, fontSize: 15, fontWeight: "700", textTransform: "capitalize" },
+  unavailableMessage: { color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted, fontSize: 13 },
+  unavailableTime: { color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary, fontSize: 13 },
   // Footer: canh giữa
   footer: { minHeight: 88, paddingVertical: MATCH_SPACING.xl, alignItems: "center", justifyContent: "center", gap: MATCH_SPACING.sm },
   footerLoader: { marginVertical: 0 },
-  footerText: { color: MATCH_COLORS.textMuted, fontSize: 13 },
+  footerText: { color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted, fontSize: 13 },
   // Nút Load More
-  loadMoreButton: { minHeight: MATCH_LAYOUT.minTouchTarget, minWidth: 160, paddingHorizontal: MATCH_SPACING.xl, borderWidth: 1, borderColor: MATCH_COLORS.border, borderRadius: MATCH_RADIUS.medium, backgroundColor: MATCH_COLORS.surfaceElevated, alignItems: "center", justifyContent: "center" },
-  loadMoreButtonPressed: { backgroundColor: MATCH_COLORS.pressed },
-  loadMoreText: { color: MATCH_COLORS.textPrimary, fontSize: 14, fontWeight: "700" },
+  loadMoreButton: { minHeight: MATCH_LAYOUT.minTouchTarget, minWidth: 160, paddingHorizontal: MATCH_SPACING.xl, borderWidth: 1, borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border, borderRadius: MATCH_RADIUS.medium, backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated, alignItems: "center", justifyContent: "center" },
+  loadMoreButtonPressed: { backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).pressed },
+  loadMoreText: { color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary, fontSize: 14, fontWeight: "700" },
   // Khoảng trống cuối danh sách
   bottomSpace: { height: MATCH_SPACING.xxl },
-});
+})));

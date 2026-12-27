@@ -1,0 +1,1 @@
+OpenJarvis frontend/src/lib/dot-scope.ts, DotField recording mode, based on Hex a094b85 (MIT, see LICENSE.txt). Rendered 24 frames at 60 Hz with synthetic levels 0.95 × 4, 0.55 × 6, 0.88 × 4 and silence × 10. Grid 43 × 9, six source pixels per cell. White alpha mask tinted by the Signal theme. No audio data.

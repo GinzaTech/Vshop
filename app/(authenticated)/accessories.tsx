@@ -1,8 +1,11 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/(authenticated)/accessories.tsx — Cửa hàng phụ kiện (Accessory Shop)
 // Hiển thị danh sách các accessories (phụ kiện) có sẵn trong shop của người dùng,
 // kèm thanh tìm kiếm, số dư KC và bộ đếm thời gian còn lại.
 
 import React from "react";
+import { getStorefrontDeadline } from "~/utils/storefront-deadlines";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
@@ -10,7 +13,7 @@ import Countdown from "~/components/Countdown";
 import ShopAccessoryItem from "~/components/ShopAccessoryItem";
 import CurrencyIcon from "~/components/CurrencyIcon";
 import { useUserStore } from "~/hooks/useUserStore";
-import { COLORS } from "~/constants/DesignSystem";
+
 import EmptyStateCard from "~/components/ui/EmptyStateCard";
 import InfoPill from "~/components/ui/InfoPill";
 import TwoColumnGrid from "~/components/ui/TwoColumnGrid";
@@ -25,7 +28,7 @@ import { refreshShopAndBalances } from "~/utils/app-sync";
  * State:
  * - user (từ useUserStore): Thông tin user (balances, shops.accessory, shops.remainingSecs).
  * - query (state, string): Từ khóa tìm kiếm.
- * - timestamp (number): Thời điểm shop refresh (hiện tại + remaining seconds).
+ * - timestamp (number): Thời điểm hết hạn từ mốc nhận storefront đã lưu.
  * - items (useMemo): Danh sách accessory đã lọc theo query.
  *
  * useMemo items: Lọc user.shops.accessory theo query (so sánh không phân biệt hoa/thường).
@@ -38,6 +41,8 @@ import { refreshShopAndBalances } from "~/utils/app-sync";
  * @returns {JSX.Element} Màn hình cửa hàng phụ kiện.
  */
 function AccessoryShop() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const user = useUserStore((state) => state.user);
   const [query, setQuery] = React.useState(""); // Input tìm kiếm
@@ -48,17 +53,7 @@ function AccessoryShop() {
   );
   const { refreshing, onRefresh } = useAsyncRefresh(refreshShop);
 
-  const accessoryRemainingSecs = user.shops.remainingSecs.accessory;
-  const accountDeadlineOwner = `${user.region}:${user.id}`;
-  // Thời gian refresh shop = bây giờ + số giây còn lại. Giữ mốc ổn định qua
-  // rerender UI cục bộ; chỉ đổi khi source timer hoặc tài khoản đổi.
-  const { timestamp } = React.useMemo(
-    () => ({
-      owner: accountDeadlineOwner,
-      timestamp: new Date().getTime() + accessoryRemainingSecs * 1000,
-    }),
-    [accessoryRemainingSecs, accountDeadlineOwner]
-  );
+  const timestamp = getStorefrontDeadline(user.shops.fetchedAt, user.shops.remainingSecs.accessory);
 
   // Lọc accessories theo query
   const items = React.useMemo(() => {
@@ -69,8 +64,8 @@ function AccessoryShop() {
 
   return (
     <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
+      style={themedStyles.screen}
+      contentContainerStyle={themedStyles.content}
       refreshControl={
         <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
@@ -78,32 +73,32 @@ function AccessoryShop() {
       showsVerticalScrollIndicator={false}
     >
       {/* ── Thanh tìm kiếm ── */}
-      <View style={styles.searchBar}>
-        <AppIcon name="search" size={20} color={COLORS.TEXT_SECONDARY} decorative />
+      <View style={themedStyles.searchBar}>
+        <AppIcon name="search" size={20} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
         <TextInput
           testID="accessories-search-input"
           accessibilityLabel={t("accessories_page.search_placeholder")}
           value={query}
           onChangeText={setQuery}
           placeholder={t("accessories_page.search_placeholder")}
-          placeholderTextColor={COLORS.TEXT_SECONDARY}
+          placeholderTextColor={designTheme.COLORS.TEXT_SECONDARY}
           returnKeyType="search"
-          style={styles.searchInput}
+          style={themedStyles.searchInput}
         />
       </View>
 
       {/* ── Metrics: KC + Countdown ── */}
-      <View style={styles.metricRow}>
-        <InfoPill style={[styles.metricPill, styles.kcMetricPill]}>
-          <CurrencyIcon icon="kc" style={styles.metricIcon} />
-          <Text style={styles.metricText}>{user.balances.kc}</Text>
+      <View style={themedStyles.metricRow}>
+        <InfoPill style={[themedStyles.metricPill, themedStyles.kcMetricPill]}>
+          <CurrencyIcon icon="kc" style={themedStyles.metricIcon} />
+          <Text style={themedStyles.metricText}>{user.balances.kc}</Text>
         </InfoPill>
-        <InfoPill style={styles.metricPill}>
-          <AppIcon name="clock" size={16} color={COLORS.TEXT_PRIMARY} decorative />
+        <InfoPill style={themedStyles.metricPill}>
+          <AppIcon name="clock" size={16} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
           <Countdown
             timestamp={timestamp}
             showIcon={false}
-            textStyle={styles.countdownText}
+            textStyle={themedStyles.countdownText}
           />
         </InfoPill>
       </View>
@@ -126,10 +121,10 @@ function AccessoryShop() {
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   content: {
     flexGrow: 1,
@@ -142,11 +137,11 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderRadius: 24,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     minHeight: 56,
     marginBottom: 18,
   },
@@ -154,7 +149,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 10,
     fontSize: 16,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   metricRow: {
     flexDirection: "row",
@@ -165,22 +160,22 @@ const styles = StyleSheet.create({
     flex: 1,            // Mỗi pill chiếm 1/2 chiều rộng
   },
   kcMetricPill: {
-    backgroundColor: COLORS.VALORANT_DARK_BLUE,
+    backgroundColor: theme.COLORS.VALORANT_DARK_BLUE,
     borderColor: "rgba(255,255,255,0.08)",
   },
   metricIcon: {
     width: 14,
     height: 14,
-    tintColor: COLORS.PURE_WHITE,
+    tintColor: theme.COLORS.PURE_WHITE,
   },
   metricText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontWeight: "700",
   },
   countdownText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontWeight: "700",
   },
-});
+})));
 
 export default AccessoryShop;

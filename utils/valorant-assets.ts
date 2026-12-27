@@ -106,9 +106,36 @@ let versionValue: string | null = null;
 // Promise đang thực thi để lấy version (tránh request trùng lặp)
 let versionInFlight: Promise<string> | null = null;
 // Promise đang thực thi để load assets (tránh load đồng thời)
-let assetsLoadInFlight: Promise<void> | null = null;
+type MetadataRequest = { generation: number; request: Promise<void> };
+const assetsLoadInFlight = new Map<string, MetadataRequest>();
 // Promise đang thực thi để load agents (tránh load đồng thời)
-let agentsLoadInFlight: Promise<void> | null = null;
+const agentsLoadInFlight = new Map<string, MetadataRequest>();
+let assetsGeneration = 0;
+let agentsGeneration = 0;
+let metadataRevision = 0;
+const metadataListeners = new Set<() => void>();
+let cacheWrite: Promise<void> = Promise.resolve();
+
+export function subscribeMetadata(listener: () => void) {
+  metadataListeners.add(listener);
+  return () => { metadataListeners.delete(listener); };
+}
+export const getMetadataRevision = () => metadataRevision;
+function publishMetadata() {
+  metadataRevision += 1;
+  metadataListeners.forEach((listener) => listener());
+}
+function persistMetadata(location: string, value: StoredAssets | ValorantAgents, isCurrent: () => boolean) {
+  if (!HAS_FILE_CACHE) return Promise.resolve();
+  // Serialize disk writers too: a late old-language write cannot replace a newer cache.
+  const write = cacheWrite.then(async () => {
+    if (isCurrent()) await FileSystem.writeAsStringAsync(location, JSON.stringify(value));
+  }).catch((error: unknown) => {
+    if (__DEV__) console.warn("[assets] metadata cache write failed", error);
+  });
+  cacheWrite = write;
+  return write;
+}
 // Biến theo dõi nguồn dữ liệu cho assetLookups (để biết khi nào cần rebuild)
 let lookupSource: StoredAssets | null = null;
 // Cache các lookup map (skinById, buddyById, ...) được xây dựng từ assets
@@ -218,11 +245,12 @@ export function getAssetLookups() {
 
 // Hàm nội bộ: load assets từ cache hoặc từ API Valorant
 // Kiểm tra cache > kiểm tra version > fetch từ API nếu cần > lưu cache
-// Không nhận tham số, không trả về (async void)
-async function loadAssetsInternal() {
+// Force bỏ qua cache; generation chặn response của ngôn ngữ/lượt tải cũ.
+async function loadAssetsInternal(language: string, generation: number, force: boolean) {
+  const isCurrent = () => generation === assetsGeneration && getVAPILang() === language;
   // Đọc cache từ file (skip hoàn toàn trên web — không có file cache)
-  const info = HAS_FILE_CACHE
-    ? await FileSystem.getInfoAsync(FILE_LOCATION)
+  const info = HAS_FILE_CACHE && !force
+    ? await FileSystem.getInfoAsync(FILE_LOCATION).catch(() => ({ exists: false as const }))
     : ({ exists: false, modificationTime: undefined });
   const cachedAssets = info.exists
     ? await readCacheFile<StoredAssets>(FILE_LOCATION)
@@ -236,13 +264,13 @@ async function loadAssetsInternal() {
       }
     : null;
 
-  const language = getVAPILang();
   const canUseStoredAssets =
     storedAssets?.language === language && hasUsableCoreAssets(storedAssets);
 
-  if (canUseStoredAssets) {
+  if (canUseStoredAssets && isCurrent()) {
     // Dùng cache nếu có thể
     assets = storedAssets;
+    publishMetadata();
     versionValue = storedAssets.riotClientVersion || versionValue;
 
     // Nếu cache đầy đủ và còn tươi (chưa hết TTL) thì không cần fetch
@@ -265,71 +293,54 @@ async function loadAssetsInternal() {
 
   // Cache không dùng được: fetch tất cả dữ liệu từ API
   try {
-    const currentVersion = await fetchVersion();
+    const currentVersion = await fetchVersion(force).catch(() => assets.language === language ? assets.riotClientVersion : undefined);
     const network = await getNetworkProfile();
     // Danh sách các task fetch cần thực thi
-    const tasks: (() => Promise<unknown>)[] = [
-      () => fetchSkins(language),
-      () => fetchWeapons(language),
-      () => fetchBuddies(language),
-      () => fetchSprays(language),
-      () => fetchFlex(language),
-      () => fetchPlayerCards(language),
-      () => fetchPlayerTitles(language),
-      () => fetchMaps(language),
-      () => fetchCompetitiveTiers(language),
-    ];
-    // Chạy các task song song với concurrency giới hạn
-    const [
-      skins,
-      weapons,
-      buddies,
-      sprays,
-      flex,
-      cards,
-      titles,
-      maps,
-      competitiveTiers,
-    ] =
-      await mapWithConcurrency(
-        tasks,
-        network.requestConcurrency,
-        (task) => task()
-      );
+    const fetchers = {
+      skins: () => fetchSkins(language), weapons: () => fetchWeapons(language),
+      buddies: () => fetchBuddies(language), sprays: () => fetchSprays(language),
+      flex: () => fetchFlex(language), cards: () => fetchPlayerCards(language),
+      titles: () => fetchPlayerTitles(language), maps: () => fetchMaps(language),
+      competitiveTiers: () => fetchCompetitiveTiers(language),
+    };
+    const results = await mapWithConcurrency(Object.keys(fetchers) as (keyof typeof fetchers)[],
+      network.requestConcurrency, async (key) => {
+        try {
+          const value = await fetchers[key]();
+          if (!Array.isArray(value)) throw new Error(`Invalid metadata response: ${key}`);
+          return { key, value, error: undefined };
+        } catch (error: unknown) { return { key, value: undefined, error }; }
+      });
+    if (!isCurrent()) return;
+    const failed = results.find((result) => result.value === undefined);
+    // Bootstrap keeps its existing complete-load contract. Explicit UI refresh
+    // can apply healthy sources independently while retaining the failed source.
+    if (failed && (!force || results.every((result) => result.value === undefined))) {
+      throw failed.error ?? new Error("Metadata unavailable");
+    }
 
     // Tạo object assets mới
     const nextAssets: StoredAssets = {
       riotClientVersion: currentVersion,
       language,
-      skins: skins as ValorantSkin[],
-      weapons: weapons as ValorantWeapon[],
-      buddies: buddies as ValorantBuddyAccessory[],
-      sprays: sprays as ValorantSprayAccessory[],
-      flex: flex as ValorantFlexAccessory[],
-      cards: cards as ValorantCardAccessory[],
-      titles: titles as ValorantTitleAccessory[],
-      maps: maps as ValorantMapAsset[],
-      competitiveTiers: competitiveTiers as CompetitiveTierSet[],
+      skins: [], weapons: [], buddies: [], sprays: [], flex: [], cards: [], titles: [], maps: [], competitiveTiers: [],
+      ...(assets.language === language ? assets : {}),
     };
+    // A failed source keeps only its same-language previous data; successful sources still advance.
+    for (const result of results) {
+      if (result.value) Object.assign(nextAssets, { [result.key]: result.value });
+    }
+    nextAssets.riotClientVersion = currentVersion;
 
     // Gán in-memory TRƯỚC khi ghi cache: nếu ghi fail (vd disk đầy) dữ liệu
     // vừa fetch vẫn được dùng, không vứt công sức fetch.
     assets = nextAssets;
-    if (HAS_FILE_CACHE) {
-      try {
-        await FileSystem.writeAsStringAsync(
-          FILE_LOCATION,
-          JSON.stringify(nextAssets)
-        );
-      } catch (cacheError) {
-        if (__DEV__) {
-          console.warn("[assets] cache write failed", cacheError);
-        }
-      }
-    }
+    publishMetadata();
+    await persistMetadata(FILE_LOCATION, nextAssets, isCurrent);
   } catch (error) {
     // Nếu có lỗi nhưng có thể dùng cache cũ thì giữ lại
-    if (!canUseStoredAssets) throw error;
+    if (!isCurrent()) return;
+    if (!canUseStoredAssets && assets.language !== language) throw error;
     if (__DEV__) {
       console.warn("[assets] Using stale metadata cache", error);
     }
@@ -338,37 +349,42 @@ async function loadAssetsInternal() {
 
 // Export hàm load assets (public): kiểm tra ngôn ngữ, tránh load trùng
 // Returns: Promise<void> của loadAssetsInternal
-export async function loadAssets() {
+export async function loadAssets(force = false) {
   const language = getVAPILang();
+  const forced = assetsLoadInFlight.get(`${language}:force`);
+  if (forced?.generation === assetsGeneration) return forced.request;
   // Nếu đã load cùng ngôn ngữ và đủ dữ liệu thì bỏ qua
-  if (assets.language === language && hasUsableAssets(assets)) {
+  if (!force && assets.language === language && hasUsableAssets(assets)) {
     return;
   }
 
   // Chỉ cho phép một lần load duy nhất tại một thời điểm
-  if (!assetsLoadInFlight) {
-    assetsLoadInFlight = loadAssetsInternal().finally(() => {
-      assetsLoadInFlight = null;
-    });
-  }
-
-  return assetsLoadInFlight;
+  const key = `${language}:${force ? "force" : "cached"}`;
+  const existing = assetsLoadInFlight.get(key);
+  if (existing?.generation === assetsGeneration) return existing.request;
+  const generation = ++assetsGeneration;
+  const request = loadAssetsInternal(language, generation, force).finally(() => {
+    if (assetsLoadInFlight.get(key)?.request === request) assetsLoadInFlight.delete(key);
+  });
+  assetsLoadInFlight.set(key, { generation, request });
+  return request;
 }
 
 // Hàm nội bộ: load thông tin agent từ cache hoặc từ API
-async function loadAgentInternal() {
-  const info = HAS_FILE_CACHE
-    ? await FileSystem.getInfoAsync(AGENT_LOCATION)
+async function loadAgentInternal(language: string, generation: number, force: boolean) {
+  const isCurrent = () => generation === agentsGeneration && getVAPILang() === language;
+  const info = HAS_FILE_CACHE && !force
+    ? await FileSystem.getInfoAsync(AGENT_LOCATION).catch(() => ({ exists: false as const }))
     : ({ exists: false, modificationTime: undefined });
   const storedAgent = info.exists
     ? await readCacheFile<ValorantAgents>(AGENT_LOCATION)
     : null;
-  const language = getVAPILang();
   const canUseStoredAgents =
     storedAgent?.language === language && storedAgent.agents?.length > 0;
 
-  if (canUseStoredAgents) {
+  if (canUseStoredAgents && isCurrent()) {
     agentsInfo = storedAgent;
+    publishMetadata();
     versionValue = storedAgent.riotClientVersion || versionValue;
 
     // Nếu cache còn tươi thì dùng
@@ -386,26 +402,19 @@ async function loadAgentInternal() {
   // Fetch từ API
   try {
     const nextAgents: ValorantAgents = {
-      riotClientVersion: await fetchVersion(),
+      riotClientVersion: await fetchVersion(force).catch(() => agentsInfo.language === language ? agentsInfo.riotClientVersion : undefined),
       language,
       agents: await fetchAgent(language),
     };
+    if (!isCurrent()) return;
+    if (!Array.isArray(nextAgents.agents)) throw new Error("Invalid agent metadata response");
     // Gán in-memory trước, ghi cache best-effort (web không có file cache)
     agentsInfo = nextAgents;
-    if (HAS_FILE_CACHE) {
-      try {
-        await FileSystem.writeAsStringAsync(
-          AGENT_LOCATION,
-          JSON.stringify(nextAgents)
-        );
-      } catch (cacheError) {
-        if (__DEV__) {
-          console.warn("[assets] agent cache write failed", cacheError);
-        }
-      }
-    }
+    publishMetadata();
+    await persistMetadata(AGENT_LOCATION, nextAgents, isCurrent);
   } catch (error) {
-    if (!canUseStoredAgents) throw error;
+    if (!isCurrent()) return;
+    if (!canUseStoredAgents && agentsInfo.language !== language) throw error;
     if (__DEV__) {
       console.warn("[assets] Using stale agent cache", error);
     }
@@ -414,19 +423,23 @@ async function loadAgentInternal() {
 
 // Export hàm load agent (public): kiểm tra ngôn ngữ, tránh load trùng
 // Returns: Promise<void>
-export async function loadAgent() {
+export async function loadAgent(force = false) {
   const language = getVAPILang();
-  if (agentsInfo.language === language && agentsInfo.agents.length > 0) {
+  const forced = agentsLoadInFlight.get(`${language}:force`);
+  if (forced?.generation === agentsGeneration) return forced.request;
+  if (!force && agentsInfo.language === language && agentsInfo.agents.length > 0) {
     return;
   }
 
-  if (!agentsLoadInFlight) {
-    agentsLoadInFlight = loadAgentInternal().finally(() => {
-      agentsLoadInFlight = null;
-    });
-  }
-
-  return agentsLoadInFlight;
+  const key = `${language}:${force ? "force" : "cached"}`;
+  const existing = agentsLoadInFlight.get(key);
+  if (existing?.generation === agentsGeneration) return existing.request;
+  const generation = ++agentsGeneration;
+  const request = loadAgentInternal(language, generation, force).finally(() => {
+    if (agentsLoadInFlight.get(key)?.request === request) agentsLoadInFlight.delete(key);
+  });
+  agentsLoadInFlight.set(key, { generation, request });
+  return request;
 }
 
 // Export hàm lấy phiên bản Riot client từ valorant-api.com/v1/version

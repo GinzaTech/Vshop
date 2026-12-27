@@ -2,7 +2,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "react-native-paper";
 import TestRenderer, { act } from "react-test-renderer";
 import Setup from "~/app/setup";
@@ -55,13 +55,14 @@ jest.mock("~/components/ui/AppIcon", () => ({ __esModule: true, default: "AppIco
 jest.mock("~/components/ui/AppRefreshControl", () => ({ __esModule: true, default: "AppRefreshControl" }));
 jest.mock("react-native-paper/lib/module/components/MaterialCommunityIcon", () => ({ __esModule: true, default: () => null }));
 
-// This inventory is SOURCE ONLY proof of the fourteen JSX call sites, not device appearance.
+// This inventory is SOURCE ONLY proof of the JSX call sites, not device appearance.
 describe("remaining route flat variants — source-only AST contract", () => {
   it.each([
     ["app/(authenticated)/about.tsx", 4],
     ["app/(authenticated)/contracts.tsx", 3],
     ["app/(authenticated)/item_upgrades.tsx", 2],
     ["app/setup.tsx", 4],
+    ["components/PhoneSetup.tsx", 2],
     ["app/reauth.tsx", 1],
   ] as const)("%s explicitly flattens its %i ordinary GlassCard call sites", (file, count) => {
     const source = ts.createSourceFile(file, readFileSync(path.join(__dirname, "..", file), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -96,26 +97,32 @@ describe("remaining route cards — actual component renders with mocked service
   beforeEach(() => { jest.clearAllMocks(); mockUserState.user = { region: "ap" }; delete mockParams.mode; delete mockParams.accountId; });
   afterEach(() => { act(() => renderer?.unmount()); renderer = undefined; });
 
-  it("renders all four onboarding cards flat with the existing media and login geometry", () => {
+  it("opens the native WebView only at sign-in and retains it while the keyboard shrinks the screen", () => {
     mount(Setup);
-    expectFlat(4);
+    expectFlat(1);
+    const next = () => renderer!.root.findAllByType(Button).at(-1)!;
+    expect(renderer!.root.findAllByType("LoginWebView" as never)).toHaveLength(0);
+    act(() => next().props.onPress());
+    expect(next().props.disabled).toBe(false);
+    expect(renderer!.root.findAllByType("LoginWebView" as never)).toHaveLength(0);
+    act(() => next().props.onPress());
     const login = renderer!.root.findByType("LoginWebView" as never);
-    expect(login.props.minHeight).toBe(572);
-    expect(StyleSheet.flatten(cards()[0].props.contentStyle)).toEqual({ padding: 0 });
-    const pager = renderer!.root.findAllByType(ScrollView).find((node) => node.props.pagingEnabled)!;
-    expect(pager.props).toMatchObject({ horizontal: true, scrollEnabled: false });
-    const buttons = renderer!.root.findAllByType(Button);
-    expect(buttons.map((button) => button.props.disabled)).toEqual([true, false]);
+    expect(login.props.minHeight).toBe(0);
+    expect(renderer!.root.findByType(KeyboardAvoidingView).props).toMatchObject({ behavior: "padding", keyboardVerticalOffset: 12 });
+    const area = renderer!.root.findByProps({ testID: "phone-login-area" });
+    act(() => area.props.onLayout({ nativeEvent: { layout: { height: 280 } } }));
+    expect(renderer!.root.findByType("LoginWebView" as never)).toBe(login);
+    expect(renderer!.root.findAllByType(ScrollView)).toHaveLength(0);
+    expectFlat(1);
   });
 
-  it("keeps the region guard and next-button state when the login card is absent", () => {
+  it("keeps the region guard and never mounts login without a selected region", () => {
     mockUserState.user = { region: "" };
     mount(Setup);
-    expectFlat(3);
+    act(() => renderer!.root.findByType(Button).props.onPress());
+    expectFlat(1);
     expect(renderer!.root.findAllByType("LoginWebView" as never)).toHaveLength(0);
-    const pager = renderer!.root.findAllByType(ScrollView).find((node) => node.props.pagingEnabled)!;
-    act(() => pager.props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { x: 390 } } }));
-    expect(renderer!.root.findAllByType(Button).map((button) => button.props.disabled)).toEqual([false, true]);
+    expect(renderer!.root.findAllByType(Button).at(-1)!.props.disabled).toBe(true);
   });
 
   it.each(["reauth", "add", "switch"])("renders a flat %s login card with existing account and cancel guards", (mode) => {
@@ -123,7 +130,7 @@ describe("remaining route cards — actual component renders with mocked service
     mount(ReAuth);
     expectFlat(1);
     expect(renderer!.root.findByType("LoginWebView" as never).props).toMatchObject({
-      minHeight: 648, expectedAccountId: mode === "switch" ? "synthetic-account" : undefined,
+      minHeight: 0, expectedAccountId: mode === "switch" ? "synthetic-account" : undefined,
     });
     const cancel = renderer!.root.findAll((node) => node.props.accessibilityRole === "button" &&
       node.props.accessibilityLabel === "settings_page.accounts.back_to_more");

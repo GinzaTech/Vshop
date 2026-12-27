@@ -2,6 +2,7 @@ import {
   hasValidCompetitiveRankCache,
   hasValidProfileLoadoutCache,
   PROFILE_LOADOUT_CACHE_VERSION,
+  PROFILE_RANK_CACHE_VERSION,
   type ProfileWarmCache,
 } from "~/utils/profile-cache";
 import { buildProfileRefreshCache } from "~/features/profile/profile-refresh-data";
@@ -37,7 +38,7 @@ const legacyCache = (): ProfileWarmCache => {
   return {
     authKey: "ap|migration-player", loadoutCacheVersion: 5,
     loadoutSnapshot: { ...server, Identity: { ...server.Identity, PlayerCardID: "optimistic-card" } },
-    rankCacheVersion: 11,
+    rankCacheVersion: PROFILE_RANK_CACHE_VERSION,
     competitiveRank: {
       currentTier: 12, currentName: "Gold 1", currentIcon: null,
       peakTier: 15, peakName: "Platinum 1", peakIcon: null,
@@ -51,6 +52,9 @@ const legacyCache = (): ProfileWarmCache => {
 };
 
 describe("profile loadout cache schema migration", () => {
+  it("rejects cached labels from the pre-Ascendant lookup", () => {
+    expect(hasValidCompetitiveRankCache({ ...legacyCache(), rankCacheVersion: 11 })).toBe(false);
+  });
   beforeEach(() => clearCachedLoadout());
   afterEach(() => clearCachedLoadout());
 

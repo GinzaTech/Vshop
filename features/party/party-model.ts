@@ -1,3 +1,4 @@
+import { currentCompetitiveTiers } from "~/utils/competitive-tiers";
 import type { CombatSessionSnapshot } from "~/hooks/useCombatStore";
 import type { RiotScreenSession } from "~/hooks/useRiotScreenSession";
 import type { ChatFriend } from "~/utils/chat-store";
@@ -49,7 +50,7 @@ function memberView(value: unknown, input: PartyModelInput, selectedPod: string 
   const cached = isSelf && input.selfCache?.authKey === `${key(input.session.region)}|${key(input.session.id)}` ? input.selfCache.competitiveRank : null;
   const actualTier = number(member.CompetitiveTier);
   const tier = actualTier ?? cached?.currentTier;
-  const rank = input.assets.competitiveTiers.flatMap((set) => set.tiers ?? []).findLast((item) => tier !== undefined && tier !== null && tier > 0 && item.tier === tier);
+  const rank = currentCompetitiveTiers(input.assets.competitiveTiers).findLast((item) => tier !== undefined && tier !== null && tier > 0 && item.tier === tier);
   const display = text(input.snapshot.namesBySubject[key(id)]) ?? id.slice(0, 8);
   const split = display.lastIndexOf("#");
   const ping = list(member.Pings).map(record).find((item) => selectedPod && item.GamePodID === selectedPod);

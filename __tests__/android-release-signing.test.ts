@@ -5,10 +5,10 @@ const appJson = require("../app.json");
 
 describe("local Android release signing", () => {
   it("bumps the local native release metadata", () => {
-    expect(packageJson.version).toBe("4.2.1");
-    expect(appJson.expo.version).toBe("4.2.1");
-    expect(appJson.expo.android.versionCode).toBe(93);
-    expect(appJson.expo.ios.buildNumber).toBe("44");
+    expect(packageJson.version).toBe("4.3.3");
+    expect(appJson.expo.version).toBe("4.3.3");
+    expect(appJson.expo.android.versionCode).toBe(97);
+    expect(appJson.expo.ios.buildNumber).toBe("48");
   });
 
   it("generates release signing without a debug fallback", () => {

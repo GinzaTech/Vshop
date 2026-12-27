@@ -1,4 +1,5 @@
-import { COLORS } from "~/constants/DesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
+
 import { getPrimaryTabContentBottomPadding } from "~/constants/Layout";
 import type { TopInsetTone } from "~/hooks/useSystemChromeStore";
 
@@ -12,23 +13,23 @@ type ProfileChromeTone = {
 /**
  * Data cards retain their dark material on the shared gray page background.
  */
-export const PROFILE_INFO_COLORS = {
-  accent: COLORS.VALORANT_VIOLET,
-  background: COLORS.BACKGROUND,
-  border: COLORS.ON_DARK_BORDER,
-  borderSubtle: COLORS.ON_DARK_BORDER,
-  card: COLORS.ACCENT_DEEP,
-  divider: COLORS.ON_DARK_BORDER,
-  negative: COLORS.WARNING,
-  positive: COLORS.SUCCESS,
-  sectionAccent: COLORS.VALORANT_RED,
-  skeletonBase: COLORS.PURE_BLACK,
-  skeletonHighlight: COLORS.VALORANT_DARK_BLUE,
-  surfaceSubtle: COLORS.VALORANT_DARK_BLUE,
-  textMuted: COLORS.TEXT_TERTIARY,
-  textPrimary: COLORS.PURE_WHITE,
-  textSecondary: COLORS.ON_DARK_TEXT,
-} as const;
+export const PROFILE_INFO_COLORS = createThemeValue((theme) => ({
+  accent: theme.COLORS.SIGNAL_TEXT,
+  background: theme.COLORS.BACKGROUND,
+  border: theme.COLORS.BORDER,
+  borderSubtle: theme.COLORS.BORDER,
+  card: theme.COLORS.SURFACE,
+  divider: theme.COLORS.BORDER,
+  negative: theme.COLORS.WARNING,
+  positive: theme.COLORS.SUCCESS,
+  sectionAccent: theme.COLORS.SIGNAL_TEXT,
+  skeletonBase: theme.COLORS.SURFACE_MUTED,
+  skeletonHighlight: theme.COLORS.SURFACE_MUTED,
+  surfaceSubtle: theme.COLORS.SURFACE_MUTED,
+  textMuted: theme.COLORS.TEXT_TERTIARY,
+  textPrimary: theme.COLORS.TEXT_PRIMARY,
+  textSecondary: theme.COLORS.TEXT_SECONDARY,
+} as const));
 
 /** Kích thước hiển thị gọn, nhưng hitSlop vẫn giữ vùng chạm tối thiểu 44dp. */
 export const PROFILE_SEASON_SELECTOR_LAYOUT = {

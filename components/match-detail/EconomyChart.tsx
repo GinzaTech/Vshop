@@ -1,10 +1,12 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== EconomyChart.tsx =====
 // Biểu đồ kinh tế (credits) theo từng vòng trong màn chi tiết trận đấu.
 // Cho phép chọn chỉ số hiển thị (chênh lệch / tổng / từng đội / loadout /
 // đã tiêu), vẽ line chart bằng View xoay, marker bấm được và tooltip vòng.
 import React from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -99,6 +101,8 @@ const metricValue = (point: EconomyPoint, metric: EconomyMetric) => {
 export const EconomyChart = React.memo(function EconomyChart({
   points,
 }: EconomyChartProps) {
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   // metric: chỉ số kinh tế đang vẽ (mặc định: chênh lệch)
   const [metric, setMetric] = React.useState<EconomyMetric>("difference");
@@ -166,19 +170,19 @@ export const EconomyChart = React.memo(function EconomyChart({
         const value = values[index] ?? 0;
         const nextValue = values[index + 1] ?? 0;
         return (value + nextValue) / 2 >= 0
-          ? MATCH_COLORS.chartPositive
-          : MATCH_COLORS.chartNegative;
+          ? themedMATCH_COLORS.chartPositive
+          : themedMATCH_COLORS.chartNegative;
       }),
-    [chartPoints, values]
+    [chartPoints, themedMATCH_COLORS.chartNegative, themedMATCH_COLORS.chartPositive, values]
   );
   const chartGridLines = React.useMemo(
     () =>
       gridValues.map((_value, index) => ({
-        color: MATCH_COLORS.chartGrid,
+        color: themedMATCH_COLORS.chartGrid,
         opacity: index === 2 ? 0.82 : 0.38,
         y: PLOT_TOP + (PLOT_HEIGHT / 4) * index,
       })),
-    [gridValues]
+    [gridValues, themedMATCH_COLORS.chartGrid]
   );
   const chartDots = React.useMemo(
     () =>
@@ -188,65 +192,65 @@ export const EconomyChart = React.memo(function EconomyChart({
         return {
           color:
             value >= 0
-              ? MATCH_COLORS.chartPositive
-              : MATCH_COLORS.chartNegative,
+              ? themedMATCH_COLORS.chartPositive
+              : themedMATCH_COLORS.chartNegative,
           point,
           radius: selected ? 7.5 : 4.5,
           strokeColor: selected
-            ? MATCH_COLORS.textPrimary
-            : MATCH_COLORS.appBackground,
+            ? themedMATCH_COLORS.textPrimary
+            : themedMATCH_COLORS.appBackground,
           strokeWidth: 2,
         };
       }),
-    [chartPoints, points, selectedRound, values]
+    [chartPoints, points, selectedRound, themedMATCH_COLORS.appBackground, themedMATCH_COLORS.chartNegative, themedMATCH_COLORS.chartPositive, themedMATCH_COLORS.textPrimary, values]
   );
   // screenReaderSummary: mô tả toàn bộ chart cho screen reader
   const screenReaderSummary = `${t("match_ui.economy.title")}. ${t("match_ui.round.count", { count: points.length })}. ${activeLabel}: ${values.map((value) => Math.round(value)).join(", ")}`;
 
   return (
-    <View style={styles.section}>
-      <View style={styles.titleRow}>
+    <View style={themedStyles.section}>
+      <View style={themedStyles.titleRow}>
         <Text
           accessibilityLabel={screenReaderSummary}
           accessibilityRole="summary"
           testID="match-detail-economy-summary"
-          style={styles.title}
+          style={themedStyles.title}
         >
           {t("match_ui.economy.title")}
         </Text>
-        <Pressable
+        <SignalPress
           accessibilityRole="button"
           accessibilityLabel={`${t("match_ui.economy.title")}: ${activeLabel}`}
           accessibilityState={{ expanded: menuOpen }}
           testID="match-detail-economy-menu"
           onPress={() => setMenuOpen((open) => !open)}
           style={({ pressed }) => [
-            styles.metricButton,
-            pressed && styles.metricButtonPressed,
+            themedStyles.metricButton,
+            pressed && themedStyles.metricButtonPressed,
           ]}
         >
-          <Text style={styles.metricButtonText} numberOfLines={1}>
+          <Text style={themedStyles.metricButtonText} numberOfLines={1}>
             {activeLabel}
           </Text>
           <AppIcon
             name={menuOpen ? "chevronUp" : "chevronDown"}
             size={18}
-            color={MATCH_COLORS.textSecondary}
+            color={themedMATCH_COLORS.textSecondary}
             decorative
           />
-        </Pressable>
+        </SignalPress>
       </View>
 
       {menuOpen ? (
         <View
           accessibilityRole="menu"
           testID="match-detail-economy-menu-options"
-          style={styles.metricMenu}
+          style={themedStyles.metricMenu}
         >
           {options.map((option) => {
             const active = option.id === metric;
             return (
-              <Pressable
+              <SignalPress
                 key={option.id}
                 accessibilityRole="menuitem"
                 accessibilityLabel={option.label}
@@ -257,84 +261,84 @@ export const EconomyChart = React.memo(function EconomyChart({
                   setMenuOpen(false);
                 }}
                 style={({ pressed }) => [
-                  styles.metricOption,
-                  active && styles.metricOptionActive,
-                  pressed && styles.metricButtonPressed,
+                  themedStyles.metricOption,
+                  active && themedStyles.metricOptionActive,
+                  pressed && themedStyles.metricButtonPressed,
                 ]}
               >
                 <Text
                   style={[
-                    styles.metricOptionText,
-                    active && styles.metricOptionTextActive,
+                    themedStyles.metricOptionText,
+                    active && themedStyles.metricOptionTextActive,
                   ]}
                   numberOfLines={1}
                 >
                   {option.label}
                 </Text>
-              </Pressable>
+              </SignalPress>
             );
           })}
         </View>
       ) : null}
 
-      <View style={styles.tooltip} accessibilityLiveRegion="polite">
+      <View style={themedStyles.tooltip} accessibilityLiveRegion="polite">
         {selectedPoint ? (
           <>
-            <Text style={styles.tooltipRound}>
+            <Text style={themedStyles.tooltipRound}>
               {t("match_ui.round.label", { number: selectedPoint.roundNumber })}
             </Text>
-            <View style={styles.tooltipMetrics}>
-              <Text style={styles.tooltipText}>
+            <View style={themedStyles.tooltipMetrics}>
+              <Text style={themedStyles.tooltipText}>
                 A {compactCredits(selectedPoint.teamAEconomy)}
               </Text>
-              <Text style={styles.tooltipText}>
+              <Text style={themedStyles.tooltipText}>
                 B {compactCredits(selectedPoint.teamBEconomy)}
               </Text>
               <Text
                 style={[
-                  styles.tooltipText,
+                  themedStyles.tooltipText,
                   selectedPoint.difference >= 0
-                    ? styles.positiveText
-                    : styles.negativeText,
+                    ? themedStyles.positiveText
+                    : themedStyles.negativeText,
                 ]}
               >
                 {compactCredits(selectedPoint.difference)}
               </Text>
-              <Text style={styles.tooltipText}>
+              <Text style={themedStyles.tooltipText}>
                 {t("match_ui.round.winner")}: {selectedPoint.winningTeam}
               </Text>
             </View>
           </>
         ) : (
-          <Text style={styles.tooltipHint}>{t("match_ui.economy.tap_hint")}</Text>
+          <Text style={themedStyles.tooltipHint}>{t("match_ui.economy.tap_hint")}</Text>
         )}
       </View>
 
       {points.length === 0 ? (
-        <View style={styles.emptyChart}>
+        <View style={themedStyles.emptyChart}>
           <AppIcon
             name="economy"
             size={28}
-            color={MATCH_COLORS.textMuted}
+            color={themedMATCH_COLORS.textMuted}
             decorative
           />
-          <Text style={styles.emptyText}>{t("match_ui.states.partial")}</Text>
+          <Text style={themedStyles.emptyText}>{t("match_ui.states.partial")}</Text>
         </View>
       ) : (
         <View
           accessible={false}
           testID="match-detail-economy-chart"
-          style={styles.chartRow}
+          style={themedStyles.chartRow}
         >
           <View
             accessible={false}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             testID="match-detail-economy-axis-labels"
-            style={styles.axisLabels}
+            style={themedStyles.axisLabels}
           >
             {gridValues.map((value) => (
-              <Text key={value} style={styles.axisLabel}>
+              <Text key={value} style={themedStyles.axisLabel}>
                 {compactCredits(value)}
               </Text>
             ))}
@@ -344,9 +348,9 @@ export const EconomyChart = React.memo(function EconomyChart({
             nestedScrollEnabled
             directionalLockEnabled
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chartScrollContent}
+            contentContainerStyle={themedStyles.chartScrollContent}
           >
-            <View style={[styles.chart, { width: chartWidth }]}>
+            <View style={[themedStyles.chart, { width: chartWidth }]}>
               <GpuLineChartCanvas
                 dots={chartDots}
                 gridLines={chartGridLines}
@@ -362,26 +366,26 @@ export const EconomyChart = React.memo(function EconomyChart({
                 const selected = selectedRound === point.roundNumber;
                 return (
                   <React.Fragment key={point.roundNumber}>
-                    <Pressable
+                    <SignalPress
                       accessibilityRole="button"
                       accessibilityLabel={`${t("match_ui.round.label", { number: point.roundNumber })}, ${activeLabel}: ${compactCredits(value)}`}
                       accessibilityState={{ selected }}
                       testID={`match-detail-economy-round-${point.roundNumber}`}
                       onPress={() => setSelectedRound(point.roundNumber)}
                       style={[
-                        styles.markerTarget,
+                        themedStyles.markerTarget,
                         { left: x - 22, top: y - 22 },
                       ]}
                     />
                     <View
                       style={[
-                        styles.winnerMarker,
+                        themedStyles.winnerMarker,
                         {
                           left: x - 4,
                           backgroundColor:
                             point.winningTeam === "A"
-                              ? MATCH_COLORS.teamA
-                              : MATCH_COLORS.teamB,
+                              ? themedMATCH_COLORS.teamA
+                              : themedMATCH_COLORS.teamB,
                         },
                       ]}
                     />
@@ -390,7 +394,7 @@ export const EconomyChart = React.memo(function EconomyChart({
                       accessibilityElementsHidden
                       importantForAccessibility="no-hide-descendants"
                       testID={`match-detail-economy-round-label-${point.roundNumber}`}
-                      style={[styles.roundLabel, { left: x - 15 }]}
+                      style={[themedStyles.roundLabel, { left: x - 15 }]}
                     >
                       {point.roundNumber}
                     </Text>
@@ -405,11 +409,11 @@ export const EconomyChart = React.memo(function EconomyChart({
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   section: {
     paddingVertical: MATCH_SPACING.lg,
     borderBottomWidth: 1,
-    borderBottomColor: MATCH_COLORS.divider,
+    borderBottomColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
   },
   titleRow: {
     flexDirection: "row",
@@ -419,7 +423,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.lg,
   },
   title: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 20,
     fontWeight: "900",
   },
@@ -434,15 +438,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.md,
     borderRadius: MATCH_RADIUS.medium,
     borderWidth: 1,
-    borderColor: MATCH_COLORS.border,
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   metricButtonPressed: {
     opacity: 0.72,
   },
   metricButtonText: {
     flexShrink: 1,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -455,8 +459,8 @@ const styles = StyleSheet.create({
     padding: MATCH_SPACING.sm,
     borderRadius: MATCH_RADIUS.card,
     borderWidth: 1,
-    borderColor: MATCH_COLORS.border,
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   metricOption: {
     width: "48%",
@@ -466,15 +470,15 @@ const styles = StyleSheet.create({
     borderRadius: MATCH_RADIUS.small,
   },
   metricOptionActive: {
-    backgroundColor: MATCH_COLORS.pressed,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).pressed,
   },
   metricOptionText: {
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     fontSize: 12,
     fontWeight: "600",
   },
   metricOptionTextActive: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontWeight: "800",
   },
   tooltip: {
@@ -485,10 +489,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.md,
     paddingVertical: MATCH_SPACING.sm,
     borderRadius: MATCH_RADIUS.medium,
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   tooltipRound: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -499,19 +503,19 @@ const styles = StyleSheet.create({
     marginTop: MATCH_SPACING.xs,
   },
   tooltipText: {
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     fontSize: 11,
     fontWeight: "700",
   },
   tooltipHint: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
   },
   positiveText: {
-    color: MATCH_COLORS.chartPositive,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).chartPositive,
   },
   negativeText: {
-    color: MATCH_COLORS.chartNegative,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).chartNegative,
   },
   chartRow: {
     height: CHART_HEIGHT,
@@ -526,7 +530,7 @@ const styles = StyleSheet.create({
     paddingLeft: MATCH_SPACING.sm,
   },
   axisLabel: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 9,
     textAlign: "right",
   },
@@ -555,7 +559,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: PLOT_TOP + PLOT_HEIGHT + 22,
     width: 30,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 9,
     textAlign: "center",
   },
@@ -566,7 +570,7 @@ const styles = StyleSheet.create({
     gap: MATCH_SPACING.sm,
   },
   emptyText: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
   },
-});
+})));

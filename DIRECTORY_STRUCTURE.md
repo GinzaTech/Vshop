@@ -10,6 +10,16 @@ deployment; [LOGIC_AUDIT.md](LOGIC_AUDIT.md) ghi kết quả kiểm tra và ph�
 
 ## Cấu trúc chính
 
+Theme exploration độc lập nằm tại `web-demo/signal/` (HTML/CSS và TypeScript strict).
+`pnpm run web:theme` dùng `scripts/start-theme-demo.cjs` chỉ phục vụ các module/asset
+đã cho phép ở localhost, không mount Expo root, session store hay native modules.
+`main.ts` điều phối màn, `ui.ts` chứa primitive DOM, `model.ts` xử lý filter/sort/
+wishlist và `catalog.ts` giữ metadata mẫu. Artwork/font local có provenance/OFL.
+`constants/SignalTheme.ts` được reexport qua `DesignSystem.ts`; `MotionDurations.ts`
+được `Motion.ts` và preview dùng chung. Runtime production không nhập module web preview;
+font đã promote vào `assets/fonts/signal/` kèm giấy phép. Fixture DEV có thể dùng ảnh mẫu local.
+Xem [brief và acceptance](markdown/plans/2026-10-23-signal-theme-web-demo.md).
+
 ```text
 Vshop/
 ├── AGENTS.md                    quy tắc bắt buộc khi thay đổi repository
@@ -25,7 +35,7 @@ Vshop/
 │   │   └── combat*.tsx          pregame/live session
 │   └── chat/                    direct-message routes
 ├── components/                  UI dùng lại
-│   ├── match-detail/            UI chi tiết trận đấu
+│   ├── match-detail/            Chi tiết trận, bảng điểm, hiệu suất và kinh tế
 │   ├── matches/                 match cards, loading và empty states
 │   ├── popups/                  overlay/modal dùng toàn app
 │   ├── profile/                 profile dashboard sections
@@ -119,6 +129,27 @@ Vshop/
 
 ## Luồng phụ thuộc
 
+### Sửa lỗi sau audit 2026-10-18
+
+- `useSessionHydrationStore` chỉ giữ trạng thái đọc storage trong bộ nhớ;
+  `utils/session-hydration.ts` retry các store thất bại. Không ghi state lỗi
+  vào persisted session để tránh đè credential mặc định lên bản chưa đọc được.
+- `utils/startup-region.ts` ưu tiên shard hợp lệ của phiên; preference lỗi không
+  bị hiểu thành lần setup đầu. Headless Wishlist chỉ chạy sau khi cả ba store
+  wishlist/user/accounts hydrate thành công.
+- `buildAuthenticatedUserWithOutcomes` trả user và kết quả từng nguồn riêng;
+  `data-sync` giữ cache mới nhất của nguồn lỗi và chỉ stamp nguồn thành công.
+- Storefront lưu `fetchedAt` ngay khi request hoàn tất, trước sibling request;
+  `utils/storefront-deadlines.ts` dựng cùng deadline qua cache và remount.
+- `useMetadataRevision` nối màn catalogue với metadata đã commit. Public loaders
+  hỗ trợ force, dedup/generation theo ngôn ngữ và tuần tự hóa cache write.
+- `SecondaryBackButton` dùng history của TabRouter hoặc về More cho deep link;
+  retained primary scenes, material và motion giữ nguyên.
+- Party join/send và roster gắn với client/session/party hiện tại; XMPP giữ ID gửi
+  để store reconcile self echo thay vì thêm bubble trùng.
+- Audit tooling xác minh patch thực tế và report schema; log, export và bằng
+  chứng thiết bị tạm nằm ngoài tập source được commit.
+
 ### Ranh giới logic sau đợt audit 2026-09-16
 
 - `services/accounts/session-cache.ts` chụp/khôi phục dữ liệu khi switch thất bại
@@ -166,6 +197,8 @@ route → component/store → service → HTTP client → upstream API
 Quy tắc:
 
 1. Route không import `axios` hoặc hard-code API URL.
+   Khi làm mới phiên Riot trên điện thoại, Axios dùng tầng mạng của hệ điều hành
+   để xử lý TLS. Metro không cần giả lập HTTP Agent của Node.js.
 2. API Riot phải dùng `riotApiClient` và `buildRiotApiUrl`.
 3. API `valorant-api.com` phải đi qua `services/valorant/public-api.ts`.
 4. Không thay đổi `axios.defaults`; mỗi nhóm API có timeout riêng.
@@ -195,6 +228,7 @@ Quy tắc:
 - Profile được ghép tại `features/profile/ProfileScreen.tsx`; `useProfileSession`,
   `useProfileState`, `useProfileFetch` quản lý dữ liệu, các hook Loadout/Hero/Collection
   tính dữ liệu hiển thị, Picker/Mutations xử lý thao tác, Motion/Pager quản lý chuyển cảnh.
+- `profile-screen.styles.ts` và `components/profile/profile-metric.styles.ts` dùng chung bảng màu Signal cho thẻ người chơi, số dư và hạng.
 - `useProfileDashboardTabStore` tách lựa chọn Tổng quan/Chi tiết khỏi toàn màn
   Profile; hai panel render sẵn và đổi lớp bằng Reanimated shared value.
 - `services/accounts/session-cache.ts` snapshot/restore dữ liệu khi switch thất bại;
@@ -266,3 +300,12 @@ Metadata là 4.1.9/Android 90/iOS 42 và optimized static export budget đã PAS
 nhưng EAS native build, APK install, device interaction, accessibility thủ công
 và performance 4.1.9 hiện **NOT VERIFIED**. Không publish OTA 4.1.9 cho runtime
 4.1.8.
+
+### Signal appearance
+
+- `constants/DesignSystem.ts`: hai bộ token semantic, default light và factory theme.
+- `constants/ThemeValues.ts`: cache hai biến thể style, tránh mutable global palette.
+- `hooks/useDesignSystem.ts`, `hooks/useThemeStore.ts`: subscribe appearance và persistence riêng.
+- `components/settings/AppearanceSelector.tsx`: bộ chọn sáng/tối dùng chung với fixture DEV.
+- `assets/fonts/signal/`: hai font và giấy phép/provenance.
+- `mocks/theme-ui-qa.tsx`: fixture qua boundary DEV `mocks/ui-qa`; không nhập trong release.

@@ -1,19 +1,12 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/chat/[friendId].tsx — Màn hình chat với bạn bè (Riot Chat)
 // Sử dụng giao thức XMPP qua chat-service để gửi/nhận tin nhắn realtime.
 // Route động: /chat/:friendId
 
 import React, { useState } from "react";
-import {
-  FlatList,
-  KeyboardAvoidingView,
-  type ListRenderItemInfo,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import {
   EMPTY_CHAT_MESSAGES,
@@ -25,7 +18,7 @@ import {
   requestChatHistory,
   sendChatMessage,
 } from "~/utils/chat-service";
-import { COLORS } from "~/constants/DesignSystem";
+
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -50,17 +43,18 @@ const COMPOSER_MAX_HEIGHT = 120;
  * - Bubble gửi: alignSelf flex-end, màu ACCENT.
  * - Bubble nhận: alignSelf flex-start, màu SURFACE_MUTED.
  */
-function renderChatMessage({ item }: ListRenderItemInfo<ChatMessage>) {
+function ChatMessageRow({ item }: { item: ChatMessage }) {
+  const themedStyles = useThemeValue(styles);
   const isSent = item.from === "me";
 
   return (
     <View
       style={[
-        styles.messageBubble,
-        isSent ? styles.messageBubbleSent : styles.messageBubbleReceived,
+        themedStyles.messageBubble,
+        isSent ? themedStyles.messageBubbleSent : themedStyles.messageBubbleReceived,
       ]}
     >
-      <Text style={[styles.messageText, isSent && styles.messageTextSent]}>
+      <Text style={[themedStyles.messageText, isSent && themedStyles.messageTextSent]}>
         {item.body}
       </Text>
     </View>
@@ -93,6 +87,8 @@ function renderChatMessage({ item }: ListRenderItemInfo<ChatMessage>) {
  * @returns {JSX.Element} Màn hình chat.
  */
 export default function ChatScreen() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // Đọc friendId từ URL params
@@ -237,32 +233,32 @@ export default function ChatScreen() {
     Boolean(friend && friend.show !== "offline");
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
+    <SafeAreaView style={themedStyles.safeArea} edges={["bottom"]}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={themedStyles.container}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={insets.top}
       >
       {/* ── Header ── */}
-      <View style={styles.header}>
-        <Pressable
+      <View style={themedStyles.header}>
+        <SignalPress
           onPress={() => router.back()}
-          style={({ pressed }) => [styles.backButton, pressed && styles.buttonPressed]}
+          style={({ pressed }) => [themedStyles.backButton, pressed && themedStyles.buttonPressed]}
           accessibilityRole="button"
           accessibilityLabel={t("chat_page.back")}
           hitSlop={8}
         >
-          <AppIcon name="back" size={24} color={COLORS.TEXT_PRIMARY} decorative />
-        </Pressable>
-        <View style={styles.headerIdentity}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <AppIcon name="back" size={24} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
+        </SignalPress>
+        <View style={themedStyles.headerIdentity}>
+          <Text style={themedStyles.headerTitle} numberOfLines={1}>
             {displayName}
           </Text>
           {/* Trạng thái hiện diện của người bạn */}
           <Text
             style={[
-              styles.connectionStatus,
-              friendIsOnline && styles.connectionStatusReady,
+              themedStyles.connectionStatus,
+              friendIsOnline && themedStyles.connectionStatusReady,
             ]}
           >
             {friendIsOnline
@@ -273,18 +269,18 @@ export default function ChatScreen() {
       </View>
 
       {/* ── Danh sách tin nhắn ── */}
-        <View style={styles.messageRegion}>
+        <View style={themedStyles.messageRegion}>
           <FlatList
             ref={messageListRef}
             data={messages}
             keyExtractor={(item) => item.id}
-            renderItem={renderChatMessage}
-            style={styles.messageList}
-            contentContainerStyle={styles.messageListContent}
+            renderItem={({ item }) => <ChatMessageRow item={item} />}
+            style={themedStyles.messageList}
+            contentContainerStyle={themedStyles.messageListContent}
             ListEmptyComponent={
-              <View style={styles.emptyState} accessibilityLiveRegion="polite">
-                <Text style={styles.emptyStateTitle}>{t("chat_page.empty_title")}</Text>
-                <Text style={styles.emptyStateText}>{t("chat_page.empty_subtitle")}</Text>
+              <View style={themedStyles.emptyState} accessibilityLiveRegion="polite">
+                <Text style={themedStyles.emptyStateTitle}>{t("chat_page.empty_title")}</Text>
+                <Text style={themedStyles.emptyStateText}>{t("chat_page.empty_subtitle")}</Text>
               </View>
             }
             refreshControl={
@@ -299,13 +295,13 @@ export default function ChatScreen() {
 
       {/* ── Lỗi gửi tin nhắn ── */}
       {sendError ? (
-        <Text style={styles.sendError}>{sendError}</Text>
+        <Text style={themedStyles.sendError}>{sendError}</Text>
       ) : null}
 
       {/* ── Input + Send button ── */}
-        <View style={styles.inputContainer} testID="chat-composer">
+        <View style={themedStyles.inputContainer} testID="chat-composer">
         <TextInput
-          style={[styles.input, { height: inputHeight }]}
+          style={[themedStyles.input, { height: inputHeight }]}
           value={text}
           onChangeText={setText}
           onContentSizeChange={(event) => {
@@ -318,20 +314,20 @@ export default function ChatScreen() {
             );
           }}
           placeholder={t("chat_page.message_placeholder")}
-          placeholderTextColor={COLORS.TEXT_SECONDARY}
+          placeholderTextColor={designTheme.COLORS.TEXT_SECONDARY}
           multiline
           scrollEnabled={inputHeight >= COMPOSER_MAX_HEIGHT}
           textAlignVertical={inputHeight > COMPOSER_MIN_HEIGHT ? "top" : "center"}
           editable={chatStatus === "authenticated" && !sending}
           accessibilityLabel={t("chat_page.message_label")}
         />
-        <Pressable
+        <SignalPress
           disabled={!canSend}
           onPress={handleSend}
-          android_ripple={{ color: COLORS.GLASS_WHITE_DIM }}
+          android_ripple={{ color: designTheme.COLORS.GLASS_WHITE_DIM }}
           style={({ pressed }) => [
-            styles.sendButton,
-            pressed && styles.sendButtonPressed,
+            themedStyles.sendButton,
+            pressed && themedStyles.sendButtonPressed,
           ]}
           accessibilityRole="button"
           accessibilityLabel={t("chat_page.send")}
@@ -341,16 +337,16 @@ export default function ChatScreen() {
         >
           <View
             pointerEvents="none"
-            style={styles.sendButtonSurface}
+            style={themedStyles.sendButtonSurface}
           >
             <AppIcon
               name="chatSend"
               size={20}
-              color={COLORS.PURE_WHITE}
+              color={designTheme.COLORS.PURE_WHITE}
               decorative
             />
           </View>
-        </Pressable>
+        </SignalPress>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -358,14 +354,14 @@ export default function ChatScreen() {
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   container: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   header: {
     minHeight: 64,
@@ -374,8 +370,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
-    backgroundColor: COLORS.BACKGROUND,
+    borderBottomColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   backButton: {
     width: 44,
@@ -386,7 +382,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonPressed: {
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   headerIdentity: {
     flex: 1,
@@ -395,15 +391,15 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: "600",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   connectionStatus: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 13,
     marginTop: 2,
   },
   connectionStatusReady: {
-    color: COLORS.SUCCESS,
+    color: theme.COLORS.SUCCESS,
   },
   messageRegion: {
     flex: 1,
@@ -423,12 +419,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyStateTitle: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "600",
   },
   emptyStateText: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 14,
     marginTop: 4,
     textAlign: "center",
@@ -442,22 +438,22 @@ const styles = StyleSheet.create({
   },
   messageBubbleReceived: {
     alignSelf: "flex-start",
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   messageBubbleSent: {
     alignSelf: "flex-end",
-    backgroundColor: COLORS.ACCENT,
+    backgroundColor: theme.COLORS.ACCENT,
   },
   messageText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 15,
   },
   messageTextSent: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
   },
   sendError: {
-    backgroundColor: COLORS.WARNING_SURFACE,
-    color: COLORS.WARNING,
+    backgroundColor: theme.COLORS.WARNING_SURFACE,
+    color: theme.COLORS.WARNING,
     fontSize: 12,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -468,15 +464,15 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: COLORS.BORDER,
-    backgroundColor: COLORS.BACKGROUND,
+    borderTopColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   input: {
     flex: 1,
     minHeight: COMPOSER_MIN_HEIGHT,
     maxHeight: COMPOSER_MAX_HEIGHT,
-    backgroundColor: COLORS.SURFACE_MUTED,
-    color: COLORS.TEXT_PRIMARY,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
+    color: theme.COLORS.TEXT_PRIMARY,
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -492,11 +488,11 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     borderRadius: 22,
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
     alignItems: "center",
     justifyContent: "center",
   },
   sendButtonPressed: {
     opacity: 0.78, // Hiệu ứng nhấn
   },
-});
+})));

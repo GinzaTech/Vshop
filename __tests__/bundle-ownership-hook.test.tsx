@@ -79,8 +79,8 @@ let hookResult: HookResult | undefined;
 let renderer: TestRenderer.ReactTestRenderer | undefined;
 let errorLog: jest.SpyInstance;
 
-function Probe() {
-  const result = useBundleOwnership();
+function Probe({ scope }: { scope?: "all" | "skins" }) {
+  const result = useBundleOwnership(scope);
   // Ghi kết quả hook sau render (effect) — tránh side effect trong render.
   React.useEffect(() => {
     hookResult = result;
@@ -115,6 +115,17 @@ afterEach(() => {
 });
 
 describe("useBundleOwnership", () => {
+  it("limits skin consumers to skin levels and chromas, including explicit refresh", async () => {
+    mockOwnedItems.mockResolvedValue(entitlements(["skin-owned"]));
+    await act(async () => { renderer = TestRenderer.create(<Probe scope="skins" />); });
+    expect(mockOwnedItems.mock.calls.map((call) => call[4])).toEqual([VItemTypes.SkinLevel, VItemTypes.SkinChroma]);
+    expect(hookResult!.isOwned(skinWithIds({ level: "skin-owned" }))).toBe(true);
+    await act(async () => { await hookResult!.reload(); });
+    expect(mockOwnedItems.mock.calls.map((call) => call[4])).toEqual([
+      VItemTypes.SkinLevel, VItemTypes.SkinChroma, VItemTypes.SkinLevel, VItemTypes.SkinChroma,
+    ]);
+  });
+
   it.each(["accessToken", "entitlementsToken"] as const)("keeps accepted same-account positives during a failed %s renewal", async (token) => {
     mockOwnedItems.mockResolvedValue(entitlements(["accepted"]));
     await mount();

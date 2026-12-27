@@ -24,7 +24,8 @@ export type BundleOwnershipResult = {
 
 const EMPTY_OWNERSHIP: BundleOwnershipData = { ownedSkinIds: [], ownedByType: {} };
 const OWNERSHIP_LOG_LABEL = "[bundles] ownership error:";
-const INVENTORY_TYPES = [VItemTypes.SkinLevel, VItemTypes.SkinChroma, VItemTypes.Spray,
+const SKIN_INVENTORY_TYPES = [VItemTypes.SkinLevel, VItemTypes.SkinChroma];
+const INVENTORY_TYPES = [...SKIN_INVENTORY_TYPES, VItemTypes.Spray,
   VItemTypes.Flex, VItemTypes.PlayerCard, VItemTypes.PlayerTitle, VItemTypes.Buddy];
 
 function mergeOwnership(first: BundleOwnershipData, second: BundleOwnershipData): BundleOwnershipData {
@@ -37,7 +38,8 @@ function mergeOwnership(first: BundleOwnershipData, second: BundleOwnershipData)
 }
 
 /** Read-only per-type evidence; shared account loader guards tokens, generation and request order. */
-export function useBundleOwnership(): BundleOwnershipResult {
+export function useBundleOwnership(scope: "all" | "skins" = "all"): BundleOwnershipResult {
+  const inventoryTypes = scope === "skins" ? SKIN_INVENTORY_TYPES : INVENTORY_TYPES;
   const accountKey = useUserStore((state) => getAccountSessionKey(state.user));
   const seededData = React.useMemo<BundleOwnershipData>(() => {
     if (accountKey === "guest") return EMPTY_OWNERSHIP;
@@ -59,8 +61,8 @@ export function useBundleOwnership(): BundleOwnershipResult {
   const load = React.useCallback(async (
     session: AccountScreenSession,
   ): Promise<AccountScreenLoadResult<BundleOwnershipData>> => {
-    // A single bounded wave: exactly one existing ownedItems GET per supported category.
-    const results = await Promise.allSettled(INVENTORY_TYPES.map(async (type) => {
+    // Skin-only surfaces skip accessories; the service shares overlapping reads.
+    const results = await Promise.allSettled(inventoryTypes.map(async (type) => {
       const response = await ownedItems(session.accessToken, session.entitlementsToken,
         session.region, session.id, type);
       return extractBundleOwnedItemIds(response, session.id, type);
@@ -69,7 +71,7 @@ export function useBundleOwnership(): BundleOwnershipResult {
     if (results.every((result) => result.status === "rejected")) throw errors[0];
     const fetched: BundleOwnershipData = {
       ownedSkinIds: [],
-      ownedByType: Object.fromEntries(results.map((result, index) => [INVENTORY_TYPES[index],
+      ownedByType: Object.fromEntries(results.map((result, index) => [inventoryTypes[index],
         result.status === "fulfilled" ? result.value : [],
       ])),
     };
@@ -77,7 +79,7 @@ export function useBundleOwnership(): BundleOwnershipResult {
       ? positivesRef.current.data : EMPTY_OWNERSHIP;
     // Never publish into refs here: only the shared loader may adopt this completion.
     return { data: mergeOwnership(mergeOwnership(seededData, previous), fetched), errors };
-  }, [seededData]);
+  }, [inventoryTypes, seededData]);
 
   const { data, reload } = useAccountScreenData(load, seededData, OWNERSHIP_LOG_LABEL);
   // Retain accepted positives through same-account token renewal, including total failure.

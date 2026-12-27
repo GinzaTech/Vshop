@@ -18,6 +18,7 @@ type MockUser = {
   region: string;
   balances: { kc: number };
   shops: {
+    fetchedAt?: number;
     accessory: MockAccessory[];
     remainingSecs: { accessory: number };
   };
@@ -96,6 +97,7 @@ const makeUser = (overrides: Partial<MockUser> = {}): MockUser => ({
   region: "ap",
   balances: { kc: 100 },
   shops: {
+    fetchedAt: BASE_NOW,
     accessory: [accessory()],
     remainingSecs: { accessory: 120 },
   },
@@ -164,6 +166,7 @@ describe("Accessory shop countdown deadline", () => {
       ...mockUser,
       balances: { kc: 250 },
       shops: {
+        fetchedAt: BASE_NOW,
         accessory: [...mockUser.shops.accessory],
         remainingSecs: { accessory: 120 },
       },
@@ -191,6 +194,7 @@ describe("Accessory shop countdown deadline", () => {
       ...mockUser,
       shops: {
         ...mockUser.shops,
+        fetchedAt: Date.now(),
         remainingSecs: { accessory: 300 },
       },
     };
@@ -205,10 +209,26 @@ describe("Accessory shop countdown deadline", () => {
       id: "account-b",
       shops: {
         ...mockUser.shops,
+        fetchedAt: Date.now(),
         remainingSecs: { accessory: 120 },
       },
     };
     update();
     expect(countdown()).toBe("00:02:00");
+  });
+
+  it("retains the received deadline after leaving and remounting with cached data", async () => {
+    render();
+    await advance(30_000);
+    act(() => renderer.unmount());
+    await advance(30_000);
+    render();
+    expect(countdown()).toBe("00:01:00");
+  });
+
+  it("does not restart an unknown legacy cache duration at mount time", () => {
+    mockUser = { ...mockUser, shops: { ...mockUser.shops, fetchedAt: undefined } };
+    render();
+    expect(countdown()).toBe("00:00:00");
   });
 });

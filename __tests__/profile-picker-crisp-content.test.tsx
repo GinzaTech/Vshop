@@ -127,3 +127,10 @@ describe("Profile picker crisp media content", () => {
     expect(props.setActiveWeaponChroma).toHaveBeenCalledTimes(1);
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+
+// Isolate native animation in these layout tests. SignalPress has its own motion tests.
+jest.mock("~/components/ui/SignalTab", () => ({
+  __esModule: true, default: ({ children }: React.PropsWithChildren) => children, ComponentPulse: () => null,
+}));

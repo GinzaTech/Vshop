@@ -34,7 +34,11 @@ jest.mock("~/components/ui/refractive-glass", () => ({
 }));
 jest.mock("~/components/ShopItem", () => "ShopItem");
 jest.mock("~/components/GalleryWeapon", () => "GalleryWeapon");
-jest.mock("~/utils/valorant-assets", () => ({ getAssets: () => ({ skins: [] }) }));
+jest.mock("~/utils/valorant-assets", () => ({ getAssets: () => ({ skins: [] }),
+  getMetadataRevision: () => 0, subscribeMetadata: () => () => undefined,
+  loadAssets: (...args: unknown[]) => mockGalleryRefresh(...args),
+}));
+jest.mock("~/features/navigation/SecondaryBackButton", () => ({ SecondaryBackButton: () => null }));
 jest.mock("~/components/NightMarketItem", () => "NightMarketItem");
 jest.mock("~/components/BundleImage", () => "BundleImage");
 jest.mock("~/components/Countdown", () => "Countdown");
@@ -77,7 +81,7 @@ it.each([["Store", Shop], ["Night", NightMarket], ["Bundle", Bundles]] as const)
   }
 });
 
-it.each([["Store", Shop], ["Night", NightMarket]] as const)("preserves route-specific normal-phone columns and two for narrow/large fonts in actual %s", (_name, Route) => {
+it.each([["Store", Shop], ["Night", NightMarket]] as const)("adapts narrow screens and large fonts in actual %s", (_name, Route) => {
   const root = mount(<Route />);
   const width = () => Route === Shop
     ? StyleSheet.flatten(root.findByType(ShopItem).parent!.props.style).width
@@ -88,10 +92,10 @@ it.each([["Store", Shop], ["Night", NightMarket]] as const)("preserves route-spe
   expect(width()).toBe(Route === Shop ? 134 : 136);
   mockDimensions = { ...mockDimensions, width: 390, fontScale: 1.4 };
   act(() => renderer.update(<Route />));
-  expect(width()).toBe(Route === Shop ? 169 : 171);
+  expect(width()).toBe(Route === Shop ? 350 : 171);
 });
 
-it.each([[320, 1, 2], [390, 1, 2], [390, 1.3, 2], [699, 1, 2],
+it.each([[320, 1, 2], [390, 1, 2], [390, 1.3, 1], [699, 1, 2],
   [700, 1, 3], [1024, 1, 4], [700, 1.3, 2], [1024, 1.3, 2]])(
   "Store daily four cards retain a balanced phone grid and responsive widths at %sdp/font %s", (width, fontScale, columns) => {
     const user = mockUser;
@@ -106,13 +110,15 @@ it.each([[320, 1, 2], [390, 1, 2], [390, 1.3, 2], [699, 1, 2],
       const expectedWidth = Math.floor((width - 40 - 12 * (columns - 1)) / columns);
       expect(cards.map((card) => card.props.item)).toEqual(daily);
       cards.forEach((card) => expect(StyleSheet.flatten(card.parent!.props.style).width).toBe(expectedWidth));
-      const grid = root.findAllByType(View).find((node) => StyleSheet.flatten(node.props.style)?.flexWrap === "wrap")!;
+      const grid = root.findAllByType(View).find(node =>
+        StyleSheet.flatten(node.props.style)?.flexWrap === "wrap" &&
+        node.findAllByType(ShopItem).length === daily.length)!;
       const gridStyle = StyleSheet.flatten(grid.props.style);
       expect(gridStyle).toMatchObject({ flexDirection: "row", flexWrap: "wrap", gap: 12 });
       const actualWidth = StyleSheet.flatten(cards[0].parent!.props.style).width;
       const fittedColumns = Math.floor((width - 40 + gridStyle.gap) / (actualWidth + gridStyle.gap));
       expect(fittedColumns).toBe(columns);
-      if (width < 700) expect(Math.ceil(cards.length / fittedColumns)).toBe(2);
+      if (width < 700) expect(Math.ceil(cards.length / fittedColumns)).toBe(fontScale >= 1.3 ? 4 : 2);
 
       const scrollOwner = root.findByType(ScrollView);
       const refreshCallback = scrollOwner.props.refreshControl.props.onRefresh;
@@ -160,3 +166,6 @@ it.each([[320, 1, 2], [390, 1, 3], [390, 1.4, 2], [700, 1, 5]])(
     expect(mockGalleryRefresh).toHaveBeenCalledWith(true);
   },
 );
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

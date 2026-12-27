@@ -12,6 +12,21 @@ interface ShopItemOwnershipIdentity {
  * @param price – Giá skin trong cửa hàng (VP).
  * @param originalPrice – Giá base trước giảm từ Riot trong bundle offer.
  */
+interface StorefrontSnapshot {
+  main: SkinShopItem[];
+  bundles: BundleShopItem[];
+  nightMarket: NightMarketItem[];
+  accessory: AccessoryShopItem[];
+  /** Receipt time for durations; absent only in legacy cached snapshots. */
+  fetchedAt?: number;
+  remainingSecs: {
+    main: number;
+    bundles: number[];
+    nightMarket: number;
+    accessory: number;
+  };
+}
+
 interface SkinShopItem extends ValorantSkin, ShopItemOwnershipIdentity {
   price: number;
   originalPrice?: number;

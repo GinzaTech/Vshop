@@ -1,8 +1,9 @@
+import { createThemeValue } from "~/constants/ThemeValues";
 import { StyleSheet } from "react-native";
 
-import { COLORS, GLASS_MATERIAL, RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
+import { RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
 
-export const expressionStyles = StyleSheet.create({
+export const expressionStyles = createThemeValue((theme) => (StyleSheet.create({
   row: {
     flexDirection: "row",
     flexWrap: "nowrap",
@@ -20,8 +21,8 @@ export const expressionStyles = StyleSheet.create({
     alignItems: "center",
     borderRadius: RADIUS.md,
     overflow: "hidden",
-    backgroundColor: GLASS_MATERIAL.surface,
-    borderColor: GLASS_MATERIAL.border,
+    backgroundColor: theme.GLASS_MATERIAL.surface,
+    borderColor: theme.GLASS_MATERIAL.border,
     borderWidth: 1,
   },
   // Unexpected extra upstream slots stay reachable without shrinking targets.
@@ -31,13 +32,13 @@ export const expressionStyles = StyleSheet.create({
     width: "100%",
     fontSize: TYPOGRAPHY.caption,
     fontWeight: "600",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     textAlign: "center",
   },
   slot: {
     width: "100%",
     fontSize: TYPOGRAPHY.caption,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     textAlign: "center",
   },
-});
+})));

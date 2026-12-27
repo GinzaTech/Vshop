@@ -3,6 +3,13 @@ node_modules/
 dist/
 npm-debug.*
 *.jks
+*.keystore
+*.keystore.json
+*.pem
+credentials.json
+/credentials/
+*.apk
+*.aab
 *.p8
 *.p12
 *.key
@@ -38,11 +45,16 @@ coverage/
 test/
 RN_OBSERVER_PERFORMANCE_TEST_REPORT_*.md
 *.log
+responses.jsonl
+responses.prev.jsonl
+api-responses/
+scripts/**/__pycache__/
 %ProgramData%/
 *.bak
 
 # Local OpenCode/Vexo helpers stay on this workstation and out of EAS uploads
 .opencode/agents/
+/.opencode/
 rn-flow-visualizer/
 skills/codex-opencode-handoff/
 .vexoignore
@@ -51,3 +63,8 @@ vexo.json
 
 # OS metadata
 .DS_Store
+.idea/
+.vscode/
+.junie/
+Thumbs.db
+Desktop.ini

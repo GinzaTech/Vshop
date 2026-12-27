@@ -6,7 +6,84 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-No unreleased changes.
+### Android build candidate 4.3.3
+
+- Fixed the black player card in Signal Light and low-contrast selected tabs in Signal Dark. Profile identity, balance and rank cards, tab labels and season selection now follow the active theme.
+
+### Android build candidate 4.3.2
+
+- Updated mobile match cards and the detail view in both Signal themes. The scoreboard opens with your team first and a shortcut to your performance. Round results appear when complete, and economy has its own tab.
+- Fixed stale agent portraits and icons when the same player picks a different agent across matches.
+- Fixed Vietnamese relative times and made each development fixture open its corresponding match.
+
+### Android build candidate 4.3.1
+
+- Replaced the narrow DotScope strip with a centre-out pixel wave across
+  native buttons, cards and tabs. The overlay follows each control’s corners,
+  uses Signal colours and respects Reduce Motion.
+
+### Dependencies
+
+- Updated Expo SDK 57 packages, Axios and i18next. Migrated English plural
+  keys and removed obsolete production audit exceptions.
+- Removed the no-op Node HTTPS agent and its Metro polyfills from mobile.
+
+
+### Android build candidate 4.3.0 — 2026-11-15
+
+- Prepare the Signal light/dark implementation for an EAS Android APK build with
+  the existing `production` profile and remotely managed signing credentials.
+- Align app/package version 4.3.0, Android versionCode 94 and iOS buildNumber 45.
+  The app-version runtime policy isolates this build from older 4.2.1 updates.
+- Exclude local signing credentials, generated APK/AAB files and local response
+  logs from EAS upload through `.easignore`.
+- Cloud build completion and artifact validation are recorded separately; this
+  entry does not imply a store release or an OTA publication.
+
+### Changed — 2026-11-13 (source, chưa phát hành native)
+
+- Áp dụng semantic theme sáng/tối cho màn hình, card, popup, profile, match/combat, navigation và system chrome.
+- Cài đặt có lựa chọn lưu lâu dài, xử lý đọc/lưu chậm và retry khi storage lỗi; không thay đổi dữ liệu Riot.
+- Surface phẳng, góc gọn, cam tín hiệu và font Archivo/IBM Plex Mono có OFL; giữ navigation, refresh và Reduce Motion.
+- Thêm fixture DEV dùng component thật; kiểm tra responsive, keyboard, persistence và trạng thái giao diện.
+- Kiểm tra dependency hiện tại có advisory mới ngoài allowlist; không nới gate bảo mật. Xem plan để biết kết quả xác minh cuối.
+
+### Added
+
+- Add the Signal interactive web theme prototype (`pnpm run web:theme`), inspired
+  by P(doom)'s ink/bone/orange palette, technical linework and typography. Cover
+  seven VShop surfaces with local artwork, wishlist/search/filter, Night Market
+  reveal, skin inspector, sample loadout/history and accessible preferences.
+  Keep this exploration separate from Riot sessions and the native runtime.
+- Expose additive Signal design tokens and dependency-free shared motion
+  durations; native appearance now uses Signal semantic tokens while the motion API is retained.
+
+### Fixed
+
+- Patch `follow-redirects` 1.16.0 to 1.16.1 with a narrow override for the
+  maintainer's array-header and sensitive-header regex security fixes; verify
+  cross-origin credential stripping with local loopback regression tests.
+
+- Recover failed session-storage reads through the existing startup recovery UI
+  without overwriting unread credentials; Retry rehydrates only failed stores.
+- Scope roster, party join and send operations to the current account/client/room,
+  and reconcile party self echoes while preserving separate identical sends.
+- Add Back to secondary headers and the Gallery intro, using existing tab history
+  and a More fallback for deep links. Preserve primary navigation/glass/motion.
+- Refresh catalogue metadata and displayed Gallery/Agent/Equip lists, retaining
+  healthy cached sources and rejecting obsolete language responses.
+- Base Store/Night Market/Accessory/Bundle countdowns on storefront receipt time,
+  including cache/remounts; stamp shop/wallet freshness only for successful reads.
+- Expose Wishlist actions/state to screen readers while retaining current card
+  visuals, preview and double-tap behavior. Keep current Profile geometry intact.
+- End recovery-update storage failures with retryable errors, preserve failed-start
+  protection, and report unavailable version checks instead of false up-to-date.
+- Update vulnerable transitive tooling dependencies; mitigate unbounded sprintf
+  precision with a tested pnpm patch verified along every reported dependency
+  path. Reject invalid/error audit reports instead of treating them as clean.
+
+These changes are source updates; physical Back/TalkBack/font-scale verification
+and any production release remain separate from automated checks.
 
 ## [4.2.1] - 2026-10-05
 

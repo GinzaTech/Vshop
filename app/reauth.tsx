@@ -1,3 +1,7 @@
+import { SignalTouch } from "~/components/ui/SignalPress";
+import { PhoneSignIn } from "~/components/PhoneSetup";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/reauth.tsx — Màn hình đăng nhập lại (re-authentication)
 // Được điều hướng đến khi token của người dùng đã hết hạn
 // hoặc không thể khôi phục session từ cache.
@@ -6,9 +10,9 @@ import { useTranslation } from "~/hooks/useAppTranslation";
 import { useCallback, useEffect } from "react";
 import {
   BackHandler,
+  Platform,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { Paragraph, Title } from "react-native-paper";
@@ -16,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import LoginWebView from "~/components/LoginWebView";
-import { COLORS } from "~/constants/DesignSystem";
+
 import AppIcon from "~/components/ui/AppIcon";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import GlassCard from "~/components/ui/GlassCard";
@@ -38,6 +42,8 @@ import { restoreCurrentAccountAuthCookies } from "~/services/accounts/session";
  * @returns {JSX.Element} Màn hình re-auth.
  */
 function ReAuth() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ mode?: string; accountId?: string }>();
@@ -85,6 +91,13 @@ function ReAuth() {
         ? t("settings_page.accounts.switch_subtitle")
         : t("welcome_back_info");
 
+  if (Platform.OS !== "web") {
+    return <PhoneSignIn title={title} subtitle={subtitle}
+      backLabel={t("settings_page.accounts.back_to_more")}
+      onBack={canCancel ? () => void cancelReauthentication() : undefined}
+      expectedAccountId={mode === "switch" ? params.accountId : undefined} />;
+  }
+
   // Tính chiều cao login webview, đảm bảo >= 520
   const loginHeight = Math.max(
     520,
@@ -93,9 +106,9 @@ function ReAuth() {
 
   return (
     <ScrollView
-      style={styles.root}
+      style={themedStyles.root}
       contentContainerStyle={[
-        styles.content,
+        themedStyles.content,
         {
           paddingTop: Math.max(20, insets.top + 12),
           paddingBottom: Math.max(20, insets.bottom + 20),
@@ -104,39 +117,39 @@ function ReAuth() {
       keyboardShouldPersistTaps="handled" // Cho phép tap vào TextInput trong webview
     >
       {/* ── Header ── */}
-      <View style={styles.header}>
+      <View style={themedStyles.header}>
         {canCancel ? (
-          <TouchableOpacity
+          <SignalTouch
             activeOpacity={0.75}
             onPress={() => void cancelReauthentication()}
-            style={styles.backButton}
+            style={themedStyles.backButton}
             accessibilityRole="button"
             accessibilityLabel={t("settings_page.accounts.back_to_more")}
           >
             <AppIcon
               name="back"
               size={20}
-              color={COLORS.TEXT_PRIMARY}
+              color={designTheme.COLORS.TEXT_PRIMARY}
               decorative
             />
-            <Paragraph style={styles.backButtonText}>
+            <Paragraph style={themedStyles.backButtonText}>
               {t("settings_page.accounts.back_to_more")}
             </Paragraph>
-          </TouchableOpacity>
+          </SignalTouch>
         ) : null}
-        <Paragraph style={{ color: COLORS.TEXT_SECONDARY }}>
+        <Paragraph style={{ color: designTheme.COLORS.TEXT_SECONDARY }}>
           {t("reauth.riot_account")}
         </Paragraph>
-        <Title style={{ fontSize: 32, fontWeight: "700", color: COLORS.TEXT_PRIMARY }}>
+        <Title style={{ fontSize: 32, fontWeight: "700", color: designTheme.COLORS.TEXT_PRIMARY }}>
           {title}
         </Title>
-        <Paragraph style={{ marginTop: 4, color: COLORS.TEXT_SECONDARY }}>
+        <Paragraph style={{ marginTop: 4, color: designTheme.COLORS.TEXT_SECONDARY }}>
           {subtitle}
         </Paragraph>
       </View>
 
       {/* ── Form đăng nhập ── */}
-      <GlassCard variant="flat" style={styles.loginCard} contentStyle={styles.loginCardContent}>
+      <GlassCard variant="flat" style={themedStyles.loginCard} contentStyle={themedStyles.loginCardContent}>
         <LoginWebView
           minHeight={loginHeight}
           expectedAccountId={mode === "switch" ? params.accountId : undefined}
@@ -149,10 +162,10 @@ function ReAuth() {
 export default ReAuth;
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   content: {
     flexGrow: 1,
@@ -170,7 +183,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   backButtonText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontWeight: "700",
   },
   loginCard: {
@@ -179,4 +192,4 @@ const styles = StyleSheet.create({
   loginCardContent: {
     flex: 1,           // Nội dung bên trong chiếm toàn bộ card
   },
-});
+})));

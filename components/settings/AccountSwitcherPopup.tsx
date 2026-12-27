@@ -1,10 +1,13 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
-import { Alert, FlatList, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Platform, StyleSheet, Text, View } from "react-native";
 import { Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import TouchableOpacity from "~/components/ui/ContentCardTouchable";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS, RADIUS, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import { usePickerModalFocus } from "~/features/profile/usePickerModalFocus";
 import { normalizeAccountId } from "~/utils/saved-accounts";
@@ -57,6 +60,8 @@ function useAccountSelection(props: Props, t: ReturnType<typeof useTranslation>[
 }
 
 export function AccountSwitcherPopup(props: Props) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { closeButtonRef, sheetRef, handleNativeShow } = usePickerModalFocus(props.visible, props.onDismiss);
@@ -64,36 +69,36 @@ export function AccountSwitcherPopup(props: Props) {
   if (!props.visible) return null;
   const alternatives = props.accounts.filter((account) => account.status !== "current" &&
     normalizeAccountId(account.id) !== normalizeAccountId(props.currentId));
-  const content = <View style={[styles.backdrop, { paddingTop: insets.top + SPACING.md, paddingBottom: insets.bottom + SPACING.md }]}>
-    <Pressable style={StyleSheet.absoluteFill} onPress={props.onDismiss} accessible={false} />
+  const content = <View style={[themedStyles.backdrop, { paddingTop: insets.top + SPACING.md, paddingBottom: insets.bottom + SPACING.md }]}>
+    <SignalPress style={StyleSheet.absoluteFill} onPress={props.onDismiss} accessible={false} />
     <View ref={sheetRef} testID="settings-account-popup" accessibilityViewIsModal
-      role={Platform.OS === "web" ? "dialog" : undefined} style={styles.sheet}>
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={styles.title}>{t("settings_page.accounts.logged_in")}</Text>
-        <TouchableOpacity ref={closeButtonRef} testID="settings-account-close" style={styles.close}
+      role={Platform.OS === "web" ? "dialog" : undefined} style={themedStyles.sheet}>
+      <View style={themedStyles.heading}>
+        <Text accessibilityRole="header" style={themedStyles.title}>{t("settings_page.accounts.logged_in")}</Text>
+        <TouchableOpacity ref={closeButtonRef} testID="settings-account-close" style={themedStyles.close}
           accessibilityRole="button" accessibilityLabel={t("settings_page.accounts.cancel")} onPress={props.onDismiss}>
-          <AppIcon name="close" size={20} color={COLORS.TEXT_PRIMARY} decorative />
+          <AppIcon name="close" size={20} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
         </TouchableOpacity>
       </View>
-      <FlatList data={alternatives} keyExtractor={(account) => account.id} style={styles.list}
-        contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled"
+      <FlatList data={alternatives} keyExtractor={(account) => account.id} style={themedStyles.list}
+        contentContainerStyle={themedStyles.listContent} keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => <AccountSwitcherRow account={item} isCurrent={false}
           busy={Boolean(props.busyId)} switching={props.busyId === item.id}
           onSelect={() => void choose(item.id)} onRemove={() => remove(item.id)} />}
-        ListEmptyComponent={<Text style={styles.empty}>{t("settings_page.accounts.logged_in_count", { count: 0 })}</Text>} />
+        ListEmptyComponent={<Text style={themedStyles.empty}>{t("settings_page.accounts.logged_in_count", { count: 0 })}</Text>} />
     </View>
   </View>;
   return Platform.OS === "web" ? <Portal>{content}</Portal>
     : <Modal visible transparent animationType="none" onShow={handleNativeShow} onRequestClose={props.onDismiss}>{content}</Modal>;
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: SPACING.md, backgroundColor: COLORS.MODAL_BACKDROP },
-  sheet: { width: "100%", maxWidth: 600, maxHeight: "82%", borderRadius: RADIUS.card, backgroundColor: COLORS.BACKGROUND, borderWidth: 1, borderColor: COLORS.BORDER, overflow: "hidden" },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: SPACING.md, backgroundColor: theme.COLORS.MODAL_BACKDROP },
+  sheet: { width: "100%", maxWidth: 600, maxHeight: "82%", borderRadius: RADIUS.card, backgroundColor: theme.COLORS.BACKGROUND, borderWidth: 1, borderColor: theme.COLORS.BORDER, overflow: "hidden" },
   heading: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, paddingLeft: SPACING.md, paddingRight: SPACING.xs },
-  title: { flex: 1, fontSize: 18, fontWeight: "700", color: COLORS.TEXT_PRIMARY },
+  title: { flex: 1, fontSize: 18, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY },
   close: { minHeight: 48, minWidth: 48, alignItems: "center", justifyContent: "center" },
   list: { flexGrow: 0 },
   listContent: { paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
-  empty: { color: COLORS.TEXT_SECONDARY, paddingVertical: SPACING.md },
-});
+  empty: { color: theme.COLORS.TEXT_SECONDARY, paddingVertical: SPACING.md },
+})));

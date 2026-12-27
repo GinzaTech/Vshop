@@ -33,28 +33,22 @@ describe("static navigation backdrop blur", () => {
     const backdrop = renderer.root.findByType(NavigationBarBackdrop);
     const blur = renderer.root.findByType(BlurView);
     expect(backdrop.children[0]).toBe(blur);
-    expect(blur.props).toMatchObject({ blurTarget: target, blurMethod: "dimezisBlurViewSdk31Plus", intensity: 18, tint: "systemUltraThinMaterialLight", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" });
+    expect(blur.props).toMatchObject({ blurTarget: target, blurMethod: "dimezisBlurViewSdk31Plus", intensity: NAV_GLASS_MATERIAL.blurIntensity, tint: "systemUltraThinMaterialLight", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" });
     expect(blur.props.experimentalBlurMethod).toBeUndefined();
     expect(StyleSheet.flatten(blur.props.style)).toEqual(StyleSheet.absoluteFill);
     const veil = renderer.root.findByProps({ testID: "primary-tab-glass-veil" });
     expect(StyleSheet.flatten(veil.props.style).backgroundColor).toBe(NAV_GLASS_MATERIAL.veil);
-    expect(Number(NAV_GLASS_MATERIAL.veil.match(/([\d.]+)\)$/)?.[1])).toBeLessThanOrEqual(0.4);
-    expect(Number(NAV_GLASS_MATERIAL.nativeLensTint.match(/([\d.]+)\)$/)?.[1])).toBeLessThanOrEqual(0.6);
     expect(veil.props.accessibilityElementsHidden).toBe(true);
     act(() => renderer.update(<NavigationBarBackdrop blurTarget={target} />));
     expect(renderer.root.findByType(BlurView)).toBe(blur);
-    expect(blur.props.intensity).toBe(18);
+    expect(blur.props.intensity).toBe(NAV_GLASS_MATERIAL.blurIntensity);
   });
-  it("restores a white translucent glass veil with one light blur instead of disabling glass", () => {
+  it("keeps Signal opaque even with a ready native target", () => {
     act(() => { renderer = TestRenderer.create(<NavigationBarBackdrop blurTarget={{ current: {} as View }} />); });
-    expect(renderer.root.findAllByType(BlurView)).toHaveLength(1);
-    expect(renderer.root.findByType(BlurView).props.tint).toBe("systemUltraThinMaterialLight");
-    expect(NAV_GLASS_MATERIAL.opaque).toBe(false);
-    expect(NAV_GLASS_MATERIAL.veil).toMatch(/^rgba\(255,\s*255,\s*255,/);
-    expect(Number(NAV_GLASS_MATERIAL.veil.match(/([\d.]+)\)$/)?.[1])).toBeLessThanOrEqual(0.4);
-    expect(NAV_GLASS_MATERIAL.fallback).toBe("#ffffff");
+    expect(renderer.root.findAllByType(BlurView)).toHaveLength(0);
+    expect(NAV_GLASS_MATERIAL.opaque).toBe(true);
     const veil = renderer.root.findByProps({ testID: "primary-tab-glass-veil" });
-    expect(StyleSheet.flatten(veil.props.style).backgroundColor).toBe(NAV_GLASS_MATERIAL.veil);
+    expect(StyleSheet.flatten(veil.props.style).backgroundColor).toBe(NAV_GLASS_MATERIAL.fallback);
     expect(veil.props.pointerEvents).toBe("none");
     expect(veil.props.accessibilityElementsHidden).toBe(true);
   });
@@ -65,7 +59,8 @@ describe("static navigation backdrop blur", () => {
     expect(renderer.root.findAllByType(BlurView)).toHaveLength(0);
     expect(StyleSheet.flatten(renderer.root.findByProps({ testID: "primary-tab-glass-veil" }).props.style).backgroundColor).toBe(NAV_GLASS_MATERIAL.fallback);
   });
-  it("retires and restores light blur on live transparency preference changes", () => {
+  it("retires and restores opt-in blur on live transparency preference changes", () => {
+    jest.replaceProperty(NAV_GLASS_MATERIAL, "opaque", false);
     const target = { current: {} as View };
     act(() => { renderer = TestRenderer.create(<NavigationBarBackdrop blurTarget={target} />); });
     expect(renderer.root.findAllByType(BlurView)).toHaveLength(1);

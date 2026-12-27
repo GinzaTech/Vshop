@@ -3,7 +3,7 @@
 import { StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 import { useEffect, useState } from "react";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 import { formatBundleCountdown } from "~/utils/bundle-display";
 
 // Interface định nghĩa props cho Countdown component
@@ -98,7 +98,7 @@ export function formatCountdown(
  */
 export default function Countdown({
   timestamp,
-  color = COLORS.TEXT_PRIMARY,
+  color: providedColor,
   compact = false,
   format = "default",
   endedLabel,
@@ -107,6 +107,8 @@ export default function Countdown({
   containerStyle,
   textStyle,
 }: props) {
+  const { COLORS } = useDesignSystem();
+  const color = providedColor ?? COLORS.TEXT_PRIMARY;
   // diff: state lưu khoảng thời gian còn lại (ms), khởi tạo = max(0, timestamp - now)
   const [diff, setDiff] = useState(Math.max(0, timestamp - new Date().getTime()));
 
@@ -150,6 +152,7 @@ export default function Countdown({
         style={[
           {
             fontSize: compact ? 11 : 13,
+            fontFamily: "SignalMono",
             color,
           },
           textStyle,

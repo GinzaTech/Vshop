@@ -20,9 +20,9 @@ it.each([undefined, 112, "https://example.invalid/old-pattern.png"])("uses a pla
 });
 
 it("uses the same gray base inside the native shader instead of repainting a white page", () => {
-  expect(COLORS.BACKGROUND).toBe(COLORS.SURFACE_MUTED);
+  expect(COLORS.BACKGROUND).not.toBe(COLORS.SURFACE_MUTED);
   const uniforms = buildMoreGlassSceneUniforms(390, 844, []);
-  expect(uniforms).toMatchObject({ pageColor: [236 / 255, 238 / 255, 240 / 255] });
+  expect(uniforms).toMatchObject({ pageColor: [238 / 255, 233 / 255, 223 / 255] });
   expect(MORE_GLASS_SCENE_SHADER).toContain("uniform float3 pageColor;");
   expect(MORE_GLASS_SCENE_SHADER).toContain("return mix(pageColor, pageBacking, wallpaperStrength);");
 });

@@ -119,15 +119,17 @@ describe("More measured refractive geometry", () => {
     expect(uniforms.cards.every(Number.isFinite)).toBe(true);
   });
 
-  it("uses a low white veil with finite lens controls instead of the rejected opaque frost", () => {
+  it("uses finite neutral optical controls for opaque Signal surfaces", () => {
     const uniforms = buildMoreGlassUniforms(320, 610, complete());
     expect(uniforms.whiteVeil).toBeGreaterThanOrEqual(0);
     expect(uniforms.whiteVeil).toBeLessThanOrEqual(0.2);
     for (const control of [uniforms.refraction, uniforms.bevelWidth, uniforms.cornerRadius, uniforms.zoom]) {
       expect(Number.isFinite(control)).toBe(true);
-      expect(control).toBeGreaterThan(0);
+      expect(control).toBeGreaterThanOrEqual(0);
     }
-    expect(uniforms.zoom).toBeGreaterThan(1);
+    expect(uniforms.zoom).toBe(1);
+    expect(uniforms.refraction).toBe(0);
+    expect(uniforms.bevelWidth).toBe(0);
     expect([...uniforms.baseColor, ...uniforms.silverColor].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)).toBe(true);
     expect(uniforms).not.toHaveProperty("time");
   });

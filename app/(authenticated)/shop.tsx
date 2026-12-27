@@ -1,8 +1,12 @@
+import SignalTab from "~/components/ui/SignalTab";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📦 shop.tsx – Màn hình Cửa hàng chính (Daily Shop) Valorant
 // Hiển thị các skin có sẵn trong cửa hàng hàng ngày, có bộ lọc "Tất cả" / "Yêu thích",
 // kèm đếm ngược thời gian làm mới và số dư VP
 
 import React from "react";
+import { getStorefrontDeadline } from "~/utils/storefront-deadlines";
 import {
   Platform,
   ScrollView,
@@ -17,8 +21,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Countdown from "~/components/Countdown";
 import ShopItem from "~/components/ShopItem";
 import { useUserStore } from "~/hooks/useUserStore";
+import { useBundleOwnership } from "~/hooks/useBundleOwnership";
 import { useWishlistStore } from "~/hooks/useWishlistStore";
-import { COLORS } from "~/constants/DesignSystem";
+
 import EmptyStateCard from "~/components/ui/EmptyStateCard";
 import InfoPill from "~/components/ui/InfoPill";
 import AppRefreshControl from "~/components/ui/AppRefreshControl";
@@ -38,25 +43,24 @@ const TABLET_MIN_CARD_WIDTH = 180;
  * metric row (VP balance + countdown), và danh sách item dạng grid 2 cột
  */
 function Shop() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { width, fontScale } = useAppWindowDimensions();
   const insets = useSafeAreaInsets();
   const user = useUserStore((state) => state.user);
+  const { isOwned, reload: reloadOwnership } = useBundleOwnership("skins");
   const [mode, setMode] = React.useState<"all" | "wishlist">("all");
   const skinIds = useWishlistStore((state) => state.skinIds);
   // refreshShop: pull-to-refresh làm mới daily shop + balances (force = true)
   const refreshShop = React.useCallback(
-    () => refreshShopAndBalances(true),
-    []
+    async () => { await Promise.all([refreshShopAndBalances(true), reloadOwnership()]); },
+    [reloadOwnership]
   );
   const { refreshing, onRefresh } = useAsyncRefresh(refreshShop);
 
-  // FIX (L10): useMemo mốc đếm ngược — tính `Date.now() + remaining` mỗi render
-  // khiến countdown trượt khi re-render bởi state không liên quan.
-  const timestamp = React.useMemo(
-    () => new Date().getTime() + user.shops.remainingSecs.main * 1000,
-    [user.shops.remainingSecs.main]
-  );
+  // The receipt-based deadline stays fixed across renders and cache restoration.
+  const timestamp = getStorefrontDeadline(user.shops.fetchedAt, user.shops.remainingSecs.main);
 
   // filteredItems: item shop theo bộ lọc (memoized) — "all" trả nguyên
   // danh sách, "wishlist" chỉ giữ item có level đầu tiên nằm trong wishlist.
@@ -72,7 +76,7 @@ function Shop() {
     ? Math.min(4, Math.max(2, Math.floor(
         (width - CONTENT_PADDING * 2 + GRID_GAP) / (TABLET_MIN_CARD_WIDTH + GRID_GAP)
       )))
-    : 2;
+    : width < 700 && fontScale >= 1.3 ? 1 : 2;
   // Chiều rộng mỗi card = (width - padding - gap*(n-1)) / n (làm tròn xuống)
   const cardWidth = Math.floor(
     (width - CONTENT_PADDING * 2 - GRID_GAP * (columnCount - 1)) / columnCount
@@ -84,9 +88,9 @@ function Shop() {
   return (
     <ScrollView
       removeClippedSubviews={Platform.OS === "android"}
-      style={styles.screen}
+      style={themedStyles.screen}
       contentContainerStyle={[
-        styles.content,
+        themedStyles.content,
         { paddingBottom: getPrimaryTabContentBottomPadding(insets.bottom) },
       ]}
       refreshControl={
@@ -96,73 +100,77 @@ function Shop() {
       showsVerticalScrollIndicator={false}
     >
       {/* Premium Custom Header Row: avatar, tên, chào, balance VP */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
+      <View style={[themedStyles.headerRow, fontScale >= 1.3 && themedStyles.stackedHeader]}>
+        <View style={[themedStyles.headerLeft, fontScale >= 1.3 && { flex: 0, width: "100%" }]}>
+          <View style={themedStyles.avatar}>
+            <Text style={themedStyles.avatarText}>{initials}</Text>
           </View>
-          <View style={styles.headerTextContainer}>
-            <Text style={styles.headerTitle}>Vshop</Text>
-            <Text style={styles.headerSubtitle}>
+          <View style={themedStyles.headerTextContainer}>
+            <Text style={themedStyles.headerTitle}>Vshop</Text>
+            <Text numberOfLines={2} style={themedStyles.headerSubtitle}>
               {t("shop_page.greeting", { name: user.name || t("shop_page.agent_fallback") })}
             </Text>
           </View>
         </View>
-        <View style={styles.headerBalancePill}>
-          <Text style={styles.headerBalanceText}>{user.balances.vp} {t("vp")}</Text>
-          <View style={styles.headerBalanceIconWrapper}>
-            <Text style={styles.headerBalanceIconText}>Ⓢ</Text>
+        <View style={themedStyles.headerBalancePill}>
+          <Text style={themedStyles.headerBalanceText}>{user.balances.vp} {t("vp")}</Text>
+          <View style={themedStyles.headerBalanceIconWrapper}>
+            <Text style={themedStyles.headerBalanceIconText}>Ⓢ</Text>
           </View>
         </View>
       </View>
 
       {/* Bộ lọc và countdown dùng chung baseline để không bị lệch hàng. */}
-      <View style={styles.filterBar}>
-        <View style={styles.filterOptions}>
-          <TouchableOpacity
-            testID="shop-filter-all"
-            accessibilityRole="tab"
-            accessibilityState={{ selected: mode === "all" }}
-            activeOpacity={0.85}
-            style={[styles.chip, mode === "all" && styles.chipActive]}
-            onPress={() => setMode("all")}
-          >
-            <Text style={[styles.chipLabel, mode === "all" && styles.chipLabelActive]}>
-              {t("shop_page.filters.all")}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            testID="shop-filter-wishlist"
-            accessibilityRole="tab"
-            accessibilityState={{ selected: mode === "wishlist" }}
-            activeOpacity={0.85}
-            style={[styles.chip, mode === "wishlist" && styles.chipActive]}
-            onPress={() => setMode("wishlist")}
-          >
-            <View style={styles.chipWishlistContent}>
-              <View style={styles.wishlistIcon}>
-                <AppIcon
-                  name={mode === "wishlist" ? "wishlistFilled" : "wishlist"}
-                  size={15}
-                  color={mode === "wishlist" ? COLORS.PURE_WHITE : COLORS.TEXT_PRIMARY}
-                  decorative
-                />
-              </View>
-              <Text style={[styles.chipLabel, mode === "wishlist" && styles.chipLabelActive]}>
-                {t("shop_page.filters.wishlist")}
+      <View style={themedStyles.filterBar}>
+        <View style={themedStyles.filterOptions}>
+          <SignalTab>
+            <TouchableOpacity
+              testID="shop-filter-all"
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === "all" }}
+              activeOpacity={0.85}
+              style={[themedStyles.chip, mode === "all" && themedStyles.chipActive]}
+              onPress={() => setMode("all")}
+            >
+              <Text style={[themedStyles.chipLabel, mode === "all" && themedStyles.chipLabelActive]}>
+                {t("shop_page.filters.all")}
               </Text>
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </SignalTab>
+
+          <SignalTab>
+            <TouchableOpacity
+              testID="shop-filter-wishlist"
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === "wishlist" }}
+              activeOpacity={0.85}
+              style={[themedStyles.chip, mode === "wishlist" && themedStyles.chipActive]}
+              onPress={() => setMode("wishlist")}
+            >
+              <View style={themedStyles.chipWishlistContent}>
+                <View style={themedStyles.wishlistIcon}>
+                  <AppIcon
+                    name={mode === "wishlist" ? "wishlistFilled" : "wishlist"}
+                    size={15}
+                    color={mode === "wishlist" ? designTheme.COLORS.ON_SELECTED : designTheme.COLORS.TEXT_PRIMARY}
+                    decorative
+                  />
+                </View>
+                <Text style={[themedStyles.chipLabel, mode === "wishlist" && themedStyles.chipLabelActive]}>
+                  {t("shop_page.filters.wishlist")}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </SignalTab>
         </View>
 
-        <InfoPill testID="shop-refresh-countdown" style={styles.metricPill}>
-          <AppIcon name="clock" size={15} color={COLORS.TEXT_PRIMARY} decorative />
+        <InfoPill testID="shop-refresh-countdown" style={themedStyles.metricPill}>
+          <AppIcon name="clock" size={15} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
           <Countdown
             timestamp={timestamp}
             compact
             showIcon={false}
-            textStyle={styles.countdownText}
+            textStyle={themedStyles.countdownText}
           />
         </InfoPill>
       </View>
@@ -172,19 +180,19 @@ function Shop() {
         <EmptyStateCard variant="flat"
           title={t("shop_page.empty_title")}
           subtitle={t("shop_page.empty_subtitle")}
-          style={styles.emptyState}
+          style={themedStyles.emptyState}
         />
       ) : (
         <>
-          <View style={styles.todayShopHeader}>
-            <Text style={styles.todayShopMeta}>
+          <View style={themedStyles.todayShopHeader}>
+            <Text style={themedStyles.todayShopMeta}>
               {t("shop_page.items_count", { count: filteredItems.length })}
             </Text>
           </View>
-          <View style={styles.list} removeClippedSubviews={Platform.OS === "android"}>
+          <View style={themedStyles.list} removeClippedSubviews={Platform.OS === "android"}>
             {filteredItems.map((item) => (
               <View key={item.uuid} style={{ width: cardWidth }}>
-                <ShopItem item={item} />
+                <ShopItem item={item} owned={isOwned(item)} />
               </View>
             ))}
           </View>
@@ -197,11 +205,11 @@ function Shop() {
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – Định nghĩa styles cho màn hình Shop
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // screen – Container chính
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   // content – Padding ScrollView
   content: {
@@ -210,6 +218,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   // headerRow – Hàng header (avatar + balance)
+  stackedHeader: { flexDirection: "column", gap: 10, alignItems: "flex-start" },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -219,43 +228,45 @@ const styles = StyleSheet.create({
   },
   // headerLeft – Bên trái header (avatar + text)
   headerLeft: {
+    flex: 1, minWidth: 0, marginRight: 8,
     flexDirection: "row",
     alignItems: "center",
   },
   // headerTextContainer – Vùng text bên cạnh avatar
   headerTextContainer: {
+    flex: 1, minWidth: 0,
     marginLeft: 12,
   },
   // headerTitle – Tiêu đề "Vshop"
   headerTitle: {
     fontSize: 26,
     fontWeight: "900",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     letterSpacing: -0.5,
   },
   // headerSubtitle – Câu chào người dùng
   headerSubtitle: {
     fontSize: 13,
     fontWeight: "600",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginTop: 2,
   },
   // headerBalancePill – Pill hiển thị số dư VP
   headerBalancePill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
   },
   // headerBalanceText – Số dư VP
   headerBalanceText: {
     fontSize: 13,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     marginRight: 6,
   },
   // headerBalanceIconWrapper – Icon Ⓢ trong pill
@@ -263,7 +274,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -271,62 +282,66 @@ const styles = StyleSheet.create({
   headerBalanceIconText: {
     fontSize: 10,
     fontWeight: "900",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
   },
   // avatar – Vòng tròn avatar
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
   },
   // avatarText – Chữ cái đầu trong avatar
   avatarText: {
     fontSize: 18,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
-  // filterBar – Filter và countdown cùng một hàng, cùng chiều cao.
+  // filterBar – Wrap filters and timer when space is limited.
   filterBar: {
+    flexWrap: "wrap",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginBottom: 24,
   },
   filterOptions: {
+    flexWrap: "wrap", maxWidth: "100%",
     flexDirection: "row",
     flexShrink: 1,
     gap: 6,
   },
   // chip – Chip filter mặc định
   chip: {
+    maxWidth: "100%",
     minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
   },
-  // chipActive – Chip đang active (nền đen)
+  // chipActive
   chipActive: {
-    backgroundColor: COLORS.PURE_BLACK,
-    borderColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.SELECTED,
+    borderColor: theme.COLORS.SIGNAL_TEXT, borderBottomWidth: 3,
   },
   // chipLabel – Text chip mặc định
   chipLabel: {
-    color: COLORS.TEXT_PRIMARY,
+    flexShrink: 1,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontWeight: "700",
     fontSize: 13,
   },
-  // chipLabelActive – Text chip active (trắng)
+  // chipLabelActive
   chipLabelActive: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.ON_SELECTED,
   },
   // chipWishlistContent – Nội dung chip wishlist (icon + text)
   chipWishlistContent: {
@@ -339,7 +354,7 @@ const styles = StyleSheet.create({
   // metricPill – Pill thông số
   metricPill: {
     minHeight: 44,
-    height: 44,
+    paddingVertical: 6,
     marginLeft: "auto",
     paddingHorizontal: 10,
     gap: 4,
@@ -362,7 +377,7 @@ const styles = StyleSheet.create({
   todayShopMeta: {
     fontSize: 13,
     fontWeight: "700",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   // list – Grid flexWrap (giống Night Market)
   list: {
@@ -376,6 +391,6 @@ const styles = StyleSheet.create({
   emptyState: {
     marginTop: 4,
   },
-});
+})));
 
 export default Shop;

@@ -1,5 +1,43 @@
 {
-  "skin_preview": { "video": "Video", "image": "Image", "variants": "Variants" },
+  "match_preferences": {
+    "title": "Matches and parties",
+    "detect": "Detect matches and parties",
+    "autoOpen": "Open matches automatically in VShop",
+    "score": "Live score",
+    "peak": "Peak rank in match details",
+    "activity": "Live activity across tabs",
+    "live": "In match",
+    "pregame": "Agent select",
+    "party": "Party · {{count}} players",
+    "open": "Open match",
+    "failed": "Could not save preferences"
+  },
+  "battle_pass_page": {
+    "title": "Battle Pass",
+    "subtitle": "Season progress from your Riot account.",
+    "active": "Active contract",
+    "level": "Tier {{value}}",
+    "total_xp": "Total earned XP: {{value}}",
+    "next_level_xp": "XP earned toward the next tier: {{value}}",
+    "unavailable_value": "Unavailable",
+    "refresh": "Refresh",
+    "loading": "Loading Battle Pass…",
+    "refresh_error": "Could not refresh. Showing the last available progress.",
+    "metadata_incomplete": "Some contract details are unavailable. Refresh to try again.",
+    "session_required_title": "Sign in to see your Battle Pass",
+    "session_required_description": "A valid Riot session is required to load your progress.",
+    "error_title": "Could not load Battle Pass",
+    "error_description": "Check your connection and refresh to try again.",
+    "unavailable_title": "Battle Pass details unavailable",
+    "unavailable_description": "The service has not provided enough information to identify your season progress. Refresh to try again.",
+    "empty_title": "No Battle Pass progress",
+    "empty_description": "No seasonal Battle Pass contract was returned for this account."
+  },
+  "skin_preview": {
+    "video": "Video",
+    "image": "Image",
+    "variants": "Variants"
+  },
   "common": {
     "close": "Close",
     "media_load_failed": "Could not load preview. Select another item to retry."
@@ -13,6 +51,7 @@
     "stages": "{{completed}} / {{total}} steps complete"
   },
   "startup_recovery": {
+    "storage_unavailable": "Your saved session could not be read. Retry to load it again; your saved data has not been erased.",
     "unavailable": "Riot services are unavailable. VShop will keep retrying automatically.",
     "retry": "Retry now",
     "maintenance": "VALORANT is under maintenance or temporarily unavailable. You can continue with the latest data saved on this device.",
@@ -345,6 +384,8 @@
       "partial_body": "The match loaded, but this statistic was not returned by Riot."
     },
     "teams": {
+      "own": "Your team",
+      "opponent": "Opponents",
       "team_a": "Team A",
       "team_b": "Team B"
     },
@@ -395,6 +436,10 @@
       "damage": "Damage"
     },
     "scoreboard": {
+      "you": "You",
+      "my_performance": "View your performance",
+      "explore": "Tap a player for details · Swipe for more stats",
+      "swipe_hint": "Swipe for more stats →",
       "player": "Player",
       "kills": "Kills",
       "deaths": "Deaths",
@@ -524,7 +569,7 @@
       "season_selector": "Select ranked season",
       "season_action": "View {{season}} statistics",
       "act_count": "{{count}} Act",
-      "act_count_plural": "{{count}} Acts",
+      "act_count_other": "{{count}} Acts",
       "overall": "Overall",
       "wins": "Wins",
       "losses": "Losses",
@@ -535,7 +580,7 @@
       "acs_avg": "Avg. ACS",
       "performance": "Performance",
       "match_count": "{{count}} match",
-      "match_count_plural": "{{count}} matches",
+      "match_count_other": "{{count}} matches",
       "breakdown_selector": "Statistics category",
       "breakdown_action": "Show statistics by {{label}}",
       "breakdown_agents": "Agents",
@@ -842,9 +887,9 @@
     "skins_label": "Skins",
     "variants_label": "Variants",
     "level_count": "{{count}} level",
-    "level_count_plural": "{{count}} levels",
+    "level_count_other": "{{count}} levels",
     "variant_count": "{{count}} variant",
-    "variant_count_plural": "{{count}} variants",
+    "variant_count_other": "{{count}} variants",
     "upgrade_level": "Upgrade {{level}}",
     "upgrade_title": "Progression",
     "sidegrade_title": "Sidegrade",
@@ -921,7 +966,7 @@
     "reset_toggles_title": "Reset feature flags?",
     "reset_toggles_confirm": "All custom feature flag overrides will be reset to the Riot defaults.",
     "toggle_override_active": "{{count}} feature flag override is stored locally.",
-    "toggle_override_active_plural": "{{count}} feature flag overrides are stored locally."
+    "toggle_override_active_other": "{{count}} feature flag overrides are stored locally."
   },
   "session_labels": {
     "queue": {
@@ -1019,5 +1064,12 @@
     "invalid_riot_id": "Enter a Riot ID as Name#Tag.",
     "join_failed": "Party join failed or the party changed. Check the code, refresh and try again.",
     "join_pending": "Party join accepted. Refresh to confirm the joined party."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "light": "Signal Light",
+    "dark": "Signal Dark",
+    "save_failed": "Appearance changed, but could not be saved for next time.",
+    "retry": "Retry saving"
   }
 }

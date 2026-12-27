@@ -84,31 +84,11 @@ export const normalizeWeaponKey = (value?: string) =>
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
 
-/**
- * getProfileWeaponOrderIndex — Lấy index sắp xếp của vũ khí dựa trên WEAPON_NAME_ORDER.
- *
- * @param {string | undefined} weaponName - Tên vũ khí.
- * @returns {number} Index trong mảng, hoặc length nếu không tìm thấy.
- */
+let weaponOrder: Map<string, number> | undefined;
 export const getProfileWeaponOrderIndex = (weaponName?: string) => {
-  const normalizedWeaponName = normalizeWeaponKey(weaponName);
-  const index = WEAPON_NAME_ORDER.findIndex(
-      (name) => normalizeWeaponKey(name) === normalizedWeaponName
-  );
-
-  return index === -1 ? WEAPON_NAME_ORDER.length : index;
+  weaponOrder ??= new Map(WEAPON_NAME_ORDER.map((name, index) => [normalizeWeaponKey(name), index]));
+  return weaponOrder.get(normalizeWeaponKey(weaponName)) ?? WEAPON_NAME_ORDER.length;
 };
-
-/**
- * delay — Promise-based setTimeout.
- *
- * @param {number} ms - Số milliseconds chờ.
- * @returns {Promise<void>} Promise resolve sau ms.
- */
-export const delay = (ms: number) =>
-    new Promise((resolve) => {
-      setTimeout(resolve, ms);
-    });
 
 /**
  * sameOptionalId — So sánh hai optional ID (null/undefined/string).

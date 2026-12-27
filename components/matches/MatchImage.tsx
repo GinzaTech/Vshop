@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== MatchImage.tsx =====
 // Ảnh dùng trong các màn hình match (agent, rank, map...): hiển thị ảnh cached,
 // tự fallback sang icon khi không có URI hoặc ảnh load lỗi.
@@ -54,6 +56,8 @@ function MatchImageComponent({
   iconSize = 22,
   contentFit = "cover",
 }: MatchImageProps) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   // failed: cờ ảnh load lỗi → chuyển sang icon fallback
   const [failed, setFailed] = React.useState(false);
 
@@ -62,11 +66,11 @@ function MatchImageComponent({
 
   if (!uri || failed) {
     return (
-      <View style={[style, styles.fallback]}>
+      <View style={[style, themedStyles.fallback]}>
         <AppIcon
           name={icon}
           size={iconSize}
-          color={MATCH_COLORS.textMuted}
+          color={themedMATCH_COLORS.textMuted}
           decorative
         />
       </View>
@@ -86,13 +90,13 @@ function MatchImageComponent({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: MATCH_COLORS.surfaceSoft,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceSoft,
   },
-});
+})));
 
 /**
  * MatchImage – Export memo hoá để dùng trong các danh sách match.

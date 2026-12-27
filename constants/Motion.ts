@@ -3,18 +3,9 @@
 // và luôn khai báo reduceMotion: ReduceMotion.System để tôn trọng Reduce Motion
 // của hệ điều hành (quy ước bắt buộc trong AGENTS.md mục Motion).
 import { Easing, ReduceMotion } from "react-native-reanimated";
+import { MOTION_DURATION } from "./MotionDurations";
 
-/**
- * MOTION_DURATION – Thời lượng chuẩn (ms) theo 4 cấp tốc độ.
- * instant: 0 (không animation), fast: 140 (phản hồi nhấn),
- * standard: 220 (chuyển tab/panel), emphasized: 360 (entrance lớn).
- */
-export const MOTION_DURATION = {
-  instant: 0,
-  fast: 140,
-  standard: 220,
-  emphasized: 360,
-} as const;
+export { MOTION_DURATION } from "./MotionDurations";
 
 /**
  * MOTION_TIMING – Cấu hình timing hoàn chỉnh (duration + easing + reduceMotion)

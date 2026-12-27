@@ -56,8 +56,15 @@ export function createProfileLoadoutQueue(options: Options) {
       return base;
     }
   };
+  // Intent updates replace the map. Saving/status notifications alone should
+  // not recreate the displayed guns and trigger another full profile render.
+  let displayedIntents: typeof intents | undefined;
   const publish = () => {
-    snapshot = { confirmed, display: [...intents.values()].reduce(apply, confirmed),
+    const display = displayedIntents === intents && snapshot.confirmed === confirmed
+      ? snapshot.display
+      : [...intents.values()].reduce(apply, confirmed);
+    displayedIntents = intents;
+    snapshot = { confirmed, display,
       revision, saving, uncertain, errorRevision, observerErrorCount, pending: intents.size > 0 || uncertain };
     if (current()) listeners.forEach((listener) => observe(listener));
     snapshot = { ...snapshot, observerErrorCount };

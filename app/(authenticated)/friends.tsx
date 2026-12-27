@@ -1,8 +1,10 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== Import thư viện =====
 import React from "react";
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +18,7 @@ import GlassCard from "~/components/ui/GlassCard";
 import AppIcon from "~/components/ui/AppIcon";
 import { CachedImage } from "~/components/CachedImage";
 import type { AppIconName } from "~/components/ui/app-icon-registry";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useChatStore, type ChatFriend } from "~/utils/chat-store";
 import { refreshFriendsRoster } from "~/utils/chat-service";
 import { router, useFocusEffect, useNavigation } from "expo-router";
@@ -38,14 +40,14 @@ const subscribeFriendCards = (onChange: () => void) => subscribeFriendCardAssets
 type FriendStateInfo = { icon: AppIconName; color: string; label: string };
 
 // STATE_ICONS: mapping trạng thái → icon, màu sắc, label
-const STATE_ICONS: Record<string, FriendStateInfo> = {
-  chat: { icon: "connected", color: COLORS.SUCCESS, label: "friends_page.in_menu" },
-  online: { icon: "connected", color: COLORS.SUCCESS, label: "friends_page.online" },
-  dnd: { icon: "connected", color: COLORS.STATUS_BUSY, label: "friends_page.dnd" },
-  away: { icon: "clock", color: COLORS.STATUS_AWAY, label: "friends_page.idle" },
-  mobile: { icon: "connected", color: COLORS.STATUS_INFO, label: "friends_page.mobile" },
-  offline: { icon: "disconnected", color: COLORS.TEXT_SECONDARY, label: "friends_page.offline" },
-};
+const STATE_ICONS: Record<string, FriendStateInfo> = createThemeValue((theme) => ({
+  chat: { icon: "connected", color: theme.COLORS.SUCCESS, label: "friends_page.in_menu" },
+  online: { icon: "connected", color: theme.COLORS.SUCCESS, label: "friends_page.online" },
+  dnd: { icon: "connected", color: theme.COLORS.STATUS_BUSY, label: "friends_page.dnd" },
+  away: { icon: "clock", color: theme.COLORS.STATUS_AWAY, label: "friends_page.idle" },
+  mobile: { icon: "connected", color: theme.COLORS.STATUS_INFO, label: "friends_page.mobile" },
+  offline: { icon: "disconnected", color: theme.COLORS.TEXT_SECONDARY, label: "friends_page.offline" },
+}));
 
 // FRIEND_STATE_ORDER: thứ tự sắp xếp bạn bè theo trạng thái
 const FRIEND_STATE_ORDER: Record<string, number> = { chat: 0, online: 0, mobile: 0, away: 1, offline: 2, dnd: 3 };
@@ -68,6 +70,9 @@ const FRIEND_STATE_ORDER: Record<string, number> = { chat: 0, online: 0, mobile:
  * @returns {JSX.Element} Màn hình danh sách bạn bè.
  */
 export default function FriendsScreen() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedSTATE_ICONS = useThemeValue(STATE_ICONS);
   const { t } = useTranslation();
   const navigation = useNavigation();
 
@@ -86,7 +91,7 @@ export default function FriendsScreen() {
   React.useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable
+        <SignalPress
           testID="friends-search-toggle"
           onPress={() => {
             setSearchVisible((visible) => {
@@ -95,8 +100,8 @@ export default function FriendsScreen() {
             });
           }}
           style={({ pressed }) => [
-            styles.searchHeaderButton,
-            pressed && styles.friendRowPressed,
+            themedStyles.searchHeaderButton,
+            pressed && themedStyles.friendRowPressed,
           ]}
           accessibilityRole="button"
           accessibilityLabel={
@@ -108,13 +113,13 @@ export default function FriendsScreen() {
           <AppIcon
             name={searchVisible ? "close" : "friendSearch"}
             size={24}
-            color={COLORS.TEXT_PRIMARY}
+            color={designTheme.COLORS.TEXT_PRIMARY}
             decorative
           />
-        </Pressable>
+        </SignalPress>
       ),
     });
-  }, [navigation, searchVisible, t]);
+  }, [designTheme.COLORS.TEXT_PRIMARY, navigation, searchVisible, t, themedStyles.friendRowPressed, themedStyles.searchHeaderButton]);
 
   // friends: mảng bạn bè đã sắp xếp (memoized)
   // Thứ tự: online (chat/mobile) → away → offline → dnd
@@ -207,17 +212,17 @@ export default function FriendsScreen() {
 
     // Xác định thông tin trạng thái dựa trên item.show
     const show = item.show.trim().toLowerCase();
-    let stateInfo = STATE_ICONS.offline;
-    if (show === "chat") stateInfo = STATE_ICONS.chat;
-    if (show === "online") stateInfo = STATE_ICONS.online;
-    if (show === "dnd") stateInfo = STATE_ICONS.dnd;
-    if (show === "away") stateInfo = STATE_ICONS.away;
-    if (show === "mobile") stateInfo = STATE_ICONS.mobile;
+    let stateInfo = themedSTATE_ICONS.offline;
+    if (show === "chat") stateInfo = themedSTATE_ICONS.chat;
+    if (show === "online") stateInfo = themedSTATE_ICONS.online;
+    if (show === "dnd") stateInfo = themedSTATE_ICONS.dnd;
+    if (show === "away") stateInfo = themedSTATE_ICONS.away;
+    if (show === "mobile") stateInfo = themedSTATE_ICONS.mobile;
 
     return (
       // Pressable: khi nhấn vào → mở chat với bạn đó
-      <Pressable
-        style={({ pressed }) => [styles.friendRow, pressed && styles.friendRowPressed]}
+      <SignalPress
+        style={({ pressed }) => [themedStyles.friendRow, pressed && themedStyles.friendRowPressed]}
         onPress={() =>
           router.push({
             pathname: "/chat/[friendId]",
@@ -227,54 +232,54 @@ export default function FriendsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${displayName}, ${item.status ? item.status : t(stateInfo.label)}`}
       >
-        <View style={styles.avatar}>
+        <View style={themedStyles.avatar}>
           {cardArt ? (
             <CachedImage source={{ uri: cardArt }} cacheId={`friend-card:${normalizeFriendCardId(item.presence?.playerCardId)}:${cardArt}`}
-              recyclingKey={cardArt} style={styles.avatar} contentFit="cover" accessible={false} />
-          ) : <Text style={styles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text>}
-          <View style={[styles.statusDot, { backgroundColor: stateInfo.color }]} />
+              recyclingKey={cardArt} style={themedStyles.avatar} contentFit="cover" accessible={false} />
+          ) : <Text style={themedStyles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text>}
+          <View style={[themedStyles.statusDot, { backgroundColor: stateInfo.color }]} />
         </View>
-        <View style={styles.friendInfo}>
-          <Text style={styles.friendName} numberOfLines={1}>{displayName}</Text>
-          <Text style={styles.friendStatus}>{item.status ? item.status : t(stateInfo.label)}</Text>
+        <View style={themedStyles.friendInfo}>
+          <Text style={themedStyles.friendName} numberOfLines={1}>{displayName}</Text>
+          <Text style={themedStyles.friendStatus}>{item.status ? item.status : t(stateInfo.label)}</Text>
         </View>
         {/* Icon trạng thái */}
         <AppIcon name={stateInfo.icon} size={18} color={stateInfo.color} decorative />
-      </Pressable>
+      </SignalPress>
     );
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={themedStyles.screen}>
       {searchVisible ? (
-        <View style={styles.searchBar}>
-          <AppIcon name="friendSearch" size={22} color={COLORS.TEXT_SECONDARY} decorative />
+        <View style={themedStyles.searchBar}>
+          <AppIcon name="friendSearch" size={22} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
           <TextInput
             testID="friends-search-input"
             autoFocus
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder={t("friends_page.search_placeholder")}
-            placeholderTextColor={COLORS.TEXT_SECONDARY}
-            style={styles.searchInput}
+            placeholderTextColor={designTheme.COLORS.TEXT_SECONDARY}
+            style={themedStyles.searchInput}
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel={t("friends_page.search_placeholder")}
           />
           {searchQuery ? (
-            <Pressable
+            <SignalPress
               testID="friends-search-clear"
               onPress={() => setSearchQuery("")}
               style={({ pressed }) => [
-                styles.clearSearchButton,
-                pressed && styles.friendRowPressed,
+                themedStyles.clearSearchButton,
+                pressed && themedStyles.friendRowPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel={t("friends_page.clear_search")}
             >
-              <AppIcon name="close" size={20} color={COLORS.TEXT_SECONDARY} decorative />
-            </Pressable>
+              <AppIcon name="close" size={20} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
+            </SignalPress>
           ) : null}
         </View>
       ) : null}
@@ -284,53 +289,53 @@ export default function FriendsScreen() {
         keyExtractor={(item) => item.id}
         renderItem={renderFriend}
         contentContainerStyle={[
-          styles.listContent,
-          visibleFriends.length === 0 && styles.listContentEmpty,
+          themedStyles.listContent,
+          visibleFriends.length === 0 && themedStyles.listContentEmpty,
         ]}
         ListEmptyComponent={
-          <GlassCard variant="flat" style={styles.emptyCard}>
+          <GlassCard variant="flat" style={themedStyles.emptyCard}>
             {normalizedSearchQuery ? (
               <>
-                <AppIcon name="friendSearch" size={48} color={COLORS.TEXT_SECONDARY} decorative />
-                <Text style={styles.emptyTitle}>{t("friends_page.search_empty_title")}</Text>
-                <Text style={styles.emptySubtitle}>
+                <AppIcon name="friendSearch" size={48} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
+                <Text style={themedStyles.emptyTitle}>{t("friends_page.search_empty_title")}</Text>
+                <Text style={themedStyles.emptySubtitle}>
                   {t("friends_page.search_empty_subtitle", { query: searchQuery.trim() })}
                 </Text>
               </>
             ) : loadingRoster || status === "connecting" ? (
               <>
-                <ActivityIndicator animating color={COLORS.ACCENT} size="large" />
-                <Text style={styles.loadingText}>{t("friends_page.loading")}</Text>
+                <ActivityIndicator animating color={designTheme.COLORS.ACCENT} size="large" />
+                <Text style={themedStyles.loadingText}>{t("friends_page.loading")}</Text>
               </>
             ) : (
               <>
                 <AppIcon
                   name={loadError ? "error" : "accountGroup"}
                   size={48}
-                  color={COLORS.TEXT_SECONDARY}
+                  color={designTheme.COLORS.TEXT_SECONDARY}
                   decorative
                 />
-                <Text style={styles.emptyTitle}>
+                <Text style={themedStyles.emptyTitle}>
                   {loadError ?? t("friends_page.empty_title")}
                 </Text>
-                <Text style={styles.emptySubtitle}>
+                <Text style={themedStyles.emptySubtitle}>
                   {loadError
                     ? t("friends_page.connection_subtitle")
                     : t("friends_page.empty_subtitle")}
                 </Text>
                 {loadError ? (
-                  <Pressable
+                  <SignalPress
                     testID="friends-retry-button"
                     style={({ pressed }) => [
-                      styles.retryButton,
-                      pressed && styles.friendRowPressed,
+                      themedStyles.retryButton,
+                      pressed && themedStyles.friendRowPressed,
                     ]}
                     onPress={retryFriends}
                     accessibilityRole="button"
                     accessibilityLabel={t("friends_page.retry")}
                   >
-                    <Text style={styles.retryButtonText}>{t("friends_page.retry")}</Text>
-                  </Pressable>
+                    <Text style={themedStyles.retryButtonText}>{t("friends_page.retry")}</Text>
+                  </SignalPress>
                 ) : null}
               </>
             )}
@@ -347,9 +352,9 @@ export default function FriendsScreen() {
 }
 
 // ===== StyleSheet =====
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Màn hình: nền tối
-  screen: { flex: 1, backgroundColor: COLORS.BACKGROUND },
+  screen: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
   searchHeaderButton: {
     width: 44,
     height: 44,
@@ -367,13 +372,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderRadius: 26,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
     paddingVertical: 10,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 15,
   },
   clearSearchButton: {
@@ -383,23 +388,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  loadingText: { marginTop: 12, color: COLORS.TEXT_SECONDARY, fontSize: 14 },
+  loadingText: { marginTop: 12, color: theme.COLORS.TEXT_SECONDARY, fontSize: 14 },
   // Danh sách: padding ngang 20, trên 8, dưới 140
   listContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   listContentEmpty: { flexGrow: 1 },
   // Hàng bạn bè: hàng ngang, gap 12, có borderBottom
-  friendRow: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.BORDER },
-  friendRowPressed: { backgroundColor: COLORS.SURFACE_MUTED },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.SURFACE_MUTED },
-  avatarText: { color: COLORS.TEXT_PRIMARY, fontSize: 15, fontWeight: "800" },
-  statusDot: { position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: COLORS.BACKGROUND },
+  friendRow: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.COLORS.BORDER },
+  friendRowPressed: { backgroundColor: theme.COLORS.SURFACE_MUTED },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.COLORS.SURFACE_MUTED },
+  avatarText: { color: theme.COLORS.TEXT_PRIMARY, fontSize: 15, fontWeight: "800" },
+  statusDot: { position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: theme.COLORS.BACKGROUND },
   friendInfo: { flex: 1 },
-  friendName: { fontSize: 15, fontWeight: "700", color: COLORS.TEXT_PRIMARY },
-  friendStatus: { marginTop: 2, fontSize: 12, color: COLORS.TEXT_SECONDARY },
+  friendName: { fontSize: 15, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY },
+  friendStatus: { marginTop: 2, fontSize: 12, color: theme.COLORS.TEXT_SECONDARY },
   // Empty card
   emptyCard: { padding: 32, alignItems: "center", gap: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: COLORS.TEXT_PRIMARY },
-  emptySubtitle: { fontSize: 14, color: COLORS.TEXT_SECONDARY, textAlign: "center", lineHeight: 20 },
-  retryButton: { marginTop: 4, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.ACCENT },
-  retryButtonText: { color: COLORS.TEXT_PRIMARY, fontSize: 14, fontWeight: "800" },
-});
+  emptyTitle: { fontSize: 18, fontWeight: "700", color: theme.COLORS.TEXT_PRIMARY },
+  emptySubtitle: { fontSize: 14, color: theme.COLORS.TEXT_SECONDARY, textAlign: "center", lineHeight: 20 },
+  retryButton: { marginTop: 4, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.COLORS.SIGNAL },
+  retryButtonText: { color: theme.COLORS.ON_SIGNAL, fontSize: 14, fontWeight: "800" },
+})));

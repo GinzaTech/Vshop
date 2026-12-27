@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
 import { Provider as PaperProvider } from "react-native-paper";
 import MediaPopup, { useMediaPopupStore, type MediaPopupEntry } from "~/components/popups/MediaPopup";
-import { SKIN_PREVIEW_MATERIAL } from "~/constants/DesignSystem";
+import { SKIN_PREVIEW_MATERIAL, RADIUS } from "~/constants/DesignSystem";
 
 jest.mock("~/components/ui/AppIcon", () => () => null);
 jest.mock("~/components/CachedImage", () => ({ CachedImage: () => null }));
@@ -43,7 +43,7 @@ it("renders as a centered bounded popup with four rounded corners instead of a f
   const style = StyleSheet.flatten(sheet.props.style);
   expect(style.height).toBeUndefined();
   expect(style.maxHeight).toBeLessThan(844);
-  expect(style).toMatchObject({ borderRadius: 28, width: "100%" });
+  expect(style).toMatchObject({ borderRadius: RADIUS.screen, width: "100%" });
   expect(StyleSheet.flatten(sheet.parent!.props.style).paddingHorizontal).toBe(16);
 });
 it("shows red level selection, actual variant swatch and a native48dp close target", () => {
@@ -114,3 +114,6 @@ it("keeps video-only skin metadata opt-in with an honest missing-image placehold
   act(() => root.findByProps({ testID: "media-video-toggle" }).props.onPress());
   expect(root.findAllByType("VideoView" as React.ElementType)).toHaveLength(1);
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

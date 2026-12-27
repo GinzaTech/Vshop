@@ -21,7 +21,7 @@ export type TabTransitionNavigation = {
  * @param enabled - Công tắc tổng (false = không schedule gì).
  * @param preload - Callback mount một tab theo name (thường là getStateMethods).
  * @param descriptors - Map routeKey → descriptor (lấy navigation để bind event).
- * @returns pause - Hàm tạm dừng hàng đợi (dùng khi bắt đầu transition).
+ * @returns pause / cancel - Pause for a transition or resume after a retired intent.
  */
 export function usePrimaryTabPreload({
   routes,
@@ -86,6 +86,13 @@ export function usePrimaryTabPreload({
     }, MOTION_DURATION.standard);
   }, [schedule]);
 
+  const cancel = useCallback(() => {
+    transitionTarget.current = null;
+    transitionStarted.current = false;
+    clearTimeout(noTransitionTimer.current);
+    schedule();
+  }, [schedule]);
+
   // Child layout effects commit this snapshot before the retained host can emit
   // an immediate transitionEnd on return from a secondary route.
   useLayoutEffect(() => {
@@ -124,5 +131,5 @@ export function usePrimaryTabPreload({
     task.current?.cancel();
     clearTimeout(noTransitionTimer.current);
   }, []);
-  return pause;
+  return { pause, cancel };
 }

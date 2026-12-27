@@ -32,7 +32,7 @@ afterAll(() => {
 });
 
 const i18n = i18next.createInstance();
-void i18n.init({ lng: "vi", initImmediate: false, resources: { vi: { translation: {
+void i18n.init({ lng: "vi", initAsync: false, resources: { vi: { translation: {
   equip_page: { spray_slots: { spray1: "Trước vòng", spray2: "Trong vòng", spray3: "Sau vòng", default: "Mặc định" } },
 } } } });
 const t = i18n.t;
@@ -188,7 +188,8 @@ describe("identity section remains intact", () => {
     expect(portrait).toMatchObject({ width: "33.333333%", height: 120 });
     expect(Number.parseFloat(portrait.width) / 100).toBeCloseTo(1 / 3, 6);
     expect(renderer.root.findAllByType(RefractiveGlassCard)).toHaveLength(0);
-    const container = imageButton.parent!.parent!;
+    let container = imageButton.parent!;
+    while (container.parent && !StyleSheet.flatten(container.props.style)?.backgroundColor) container = container.parent;
     expect(StyleSheet.flatten(container.props.style)).toMatchObject({ backgroundColor: GLASS_MATERIAL.surface, borderColor: GLASS_MATERIAL.border, borderWidth: 1 });
     expect(image.props.cacheId).toBe("player-card:card:display-icon");
     expect(imageButton.props.activeOpacity).toBe(1);
@@ -197,7 +198,7 @@ describe("identity section remains intact", () => {
     const renderedText = renderer.root.findAllByType(Text).map(node => String(node.props.children));
     expect(renderedText.some(text => text.includes("Cấp tài khoản"))).toBe(false);
     expect(renderedText).toContain("42"); // Artwork's level badge remains.
-    expect(StyleSheet.flatten(buttons[2].parent!.props.style).justifyContent).toBe("space-between");
+    expect(StyleSheet.flatten(buttons[2].parent!.parent!.props.style).justifyContent).toBe("space-between");
     expect(StyleSheet.flatten(buttons[2].props.style).marginTop).toBe(SPACING.xs);
     expect(StyleSheet.flatten(buttons[2].props.style).minHeight).toBeGreaterThanOrEqual(48);
     expect(buttons[1].props.accessibilityLabel).toBeTruthy();
@@ -227,3 +228,8 @@ jest.mock("~/components/ui/refractive-glass", () => {
     GlassScrollView: ReactModule.forwardRef((props: Record<string, unknown>, ref: React.Ref<import("react-native").ScrollView>) => ReactModule.createElement(Native.ScrollView, { ...props, ref })),
   };
 });
+
+// Isolate native animation in these layout tests. SignalPress has its own motion tests.
+jest.mock("~/components/ui/SignalTab", () => ({
+  __esModule: true, default: ({ children }: React.PropsWithChildren) => children, ComponentPulse: () => null,
+}));

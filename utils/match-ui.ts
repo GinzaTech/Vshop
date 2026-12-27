@@ -15,14 +15,15 @@ export function formatMatchRelativeTime(
     1,
     Math.floor((now - new Date(startedAt).getTime()) / 60_000)
   );
+  if (!Number.isFinite(elapsedMinutes)) return "--";
   const vietnamese = (locale || "en").toLowerCase().startsWith("vi");
   if (elapsedMinutes < 60) {
-    return vietnamese ? `${elapsedMinutes}ph truoc` : `${elapsedMinutes}m ago`;
+    return vietnamese ? `${elapsedMinutes} phút trước` : `${elapsedMinutes}m ago`;
   }
   const hours = Math.floor(elapsedMinutes / 60);
-  if (hours < 24) return vietnamese ? `${hours}g truoc` : `${hours}h ago`;
+  if (hours < 24) return vietnamese ? `${hours} giờ trước` : `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  return vietnamese ? `${days}ng truoc` : `${days}d ago`;
+  return vietnamese ? `${days} ngày trước` : `${days}d ago`;
 }
 
 export function formatDuration(totalSeconds: number): string {

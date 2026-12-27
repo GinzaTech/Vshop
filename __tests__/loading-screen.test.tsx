@@ -45,6 +45,15 @@ jest.mock("react-native-reanimated", () => {
 });
 
 describe("LoadingScreen recovery controls", () => {
+  it("describes a local session read failure in the existing recovery panel and exposes Retry", () => {
+    const onRetry = jest.fn();
+    let renderer!: TestRenderer.ReactTestRenderer;
+    act(() => { renderer = TestRenderer.create(<LoadingScreen showRecoveryActions recoveryMessage="Saved session could not be read" onRetry={onRetry} />); });
+    expect(renderer.root.findAllByType(Text).some((node) => node.props.children === "Saved session could not be read")).toBe(true);
+    act(() => renderer.root.findByProps({ testID: "startup-retry-button" }).props.onPress());
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    act(() => renderer.unmount());
+  });
   it.each([["prepare", 0], ["session", 1], ["data", 2], ["ready", 3]] as const)("reports real phase %s as %s completed stages", (phase, completed) => {
     let renderer!: TestRenderer.ReactTestRenderer;
     act(() => { renderer = TestRenderer.create(<LoadingScreen phase={phase} />); });

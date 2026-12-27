@@ -39,12 +39,9 @@ export function useProfileCollection({
 
 
   // ─── ownedCollection: Bộ sưu tập skin đã sở hữu ─────────────────────────────
-  const ownedCollection = React.useMemo<OwnedWeaponCollectionItem[]>(() => {
-    const assets = getAssets();
-    const equippedBySkinId = new Map(
-        loadoutDetails.map((weapon) => [weapon.skinId, weapon] as const)
-    );
-
+  // Ownership and catalog order do not change when a weapon is equipped.
+  const skins = getAssets().skins;
+  const catalog = React.useMemo<OwnedWeaponCollectionItem[]>(() => {
     const categoryWeight = (category: string) => {
       const index = CATEGORY_ORDER.indexOf(
           category as (typeof CATEGORY_ORDER)[number]
@@ -52,7 +49,7 @@ export function useProfileCollection({
       return index === -1 ? CATEGORY_ORDER.length : index;
     };
 
-    const ownedSkins = assets.skins
+    return skins
         .filter((skin) => {
           if (!skin.contentTierUuid) {
             return false;
@@ -66,9 +63,8 @@ export function useProfileCollection({
         })
         .map((skin) => {
           const weapon = skinWeaponMetadata.get(skin.uuid);
-          const equippedWeapon = equippedBySkinId.get(skin.uuid);
           const category = normalizeProfileWeaponCategory(resolveCategory(weapon));
-          const weaponName = weapon?.displayName || equippedWeapon?.weaponName || "Unknown";
+          const weaponName = weapon?.displayName || "Unknown";
           const ownedLevels = skin.levels.filter((level) =>
               ownedSkinIdSet.has(level.uuid)
           );
@@ -89,15 +85,12 @@ export function useProfileCollection({
 
           return {
             collectionId: skin.uuid,
-            weaponId: weapon?.uuid || equippedWeapon?.weaponId || skin.uuid,
+            weaponId: weapon?.uuid || skin.uuid,
             weaponName,
             category,
             skinId: skin.uuid,
-            skinLevelId: selectedLevel?.uuid || equippedWeapon?.skinLevelId || "",
-            chromaId: selectedChroma?.uuid || equippedWeapon?.chromaId || "",
-            charmInstanceId: equippedWeapon?.charmInstanceId,
-            charmId: equippedWeapon?.charmId,
-            charmLevelId: equippedWeapon?.charmLevelId,
+            skinLevelId: selectedLevel?.uuid || "",
+            chromaId: selectedChroma?.uuid || "",
             skinName: skin.displayName,
             skinLevelName: selectedLevel?.displayName,
             chromaName: selectedChroma?.displayName,
@@ -106,8 +99,6 @@ export function useProfileCollection({
                 selectedChroma?.displayIcon ||
                 selectedLevel?.displayIcon ||
                 skin.displayIcon,
-            buddyName: equippedWeapon?.buddyName,
-            buddyIcon: equippedWeapon?.buddyIcon,
             contentTierUuid: skin.contentTierUuid,
             contentTierName: tierVisual.label,
             upgradeLevel:
@@ -136,15 +127,35 @@ export function useProfileCollection({
           return a.skinName.localeCompare(b.skinName);
         });
 
-    if (ownedSkins.length > 0) {
-      return ownedSkins;
+  }, [skins, ownedSkinIdSet, skinWeaponMetadata]);
+
+  const ownedCollection = React.useMemo<OwnedWeaponCollectionItem[]>(() => {
+    if (catalog.length) {
+      const equipped = new Map(loadoutDetails.map(item => [item.skinId, item]));
+      return catalog.map(item => {
+        const gun = equipped.get(item.skinId);
+        if (!gun) return item;
+        const metadata = skinWeaponMetadata.get(item.skinId);
+        return {
+          ...item,
+          weaponId: metadata?.uuid || gun.weaponId || item.weaponId,
+          weaponName: metadata?.displayName || gun.weaponName || item.weaponName,
+          skinLevelId: item.skinLevelId || gun.skinLevelId,
+          chromaId: item.chromaId || gun.chromaId,
+          charmInstanceId: gun.charmInstanceId,
+          charmId: gun.charmId,
+          charmLevelId: gun.charmLevelId,
+          buddyName: gun.buddyName,
+          buddyIcon: gun.buddyIcon,
+        };
+      });
     }
 
     return loadoutSorted.map((weapon) => ({
       ...weapon,
       collectionId: weapon.skinId || weapon.weaponId,
     }));
-  }, [loadoutDetails, loadoutSorted, ownedSkinIdSet, skinWeaponMetadata]);
+  }, [catalog, loadoutDetails, loadoutSorted, skinWeaponMetadata]);
 
   // ─── collectionWeaponTabs: Danh sách tab lọc vũ khí trong collection ──────
   const collectionWeaponTabs = React.useMemo(() => {

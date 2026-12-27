@@ -132,6 +132,18 @@ function expectPrimaryDestination(renderer: TestRenderer.ReactTestRenderer, inde
 }
 
 describe("retained liquid navigation scenes", () => {
+  it.each([true, false])("provides secondary Back with history available=%s and a More fallback for deep links", (canGoBack) => {
+    const input = props(5, jest.fn());
+    const navigation = { ...input.navigation, canGoBack: () => canGoBack, goBack: jest.fn(), navigate: jest.fn() };
+    act(() => { renderer = TestRenderer.create(<LiquidNavigationShell {...input} navigation={navigation} />); });
+    const screen = renderer.root.findByProps({ route: input.descriptors["history-key"].route });
+    const headerLeft = screen.props.header.props.headerLeft;
+    expect(headerLeft).toEqual(expect.any(Function));
+    const back = headerLeft({ tintColor: "red" });
+    act(() => back.props.onPress());
+    expect(navigation.goBack).toHaveBeenCalledTimes(canGoBack ? 1 : 0);
+    expect(navigation.navigate.mock.calls).toEqual(canGoBack ? [] : [["settings"]]);
+  });
   it("does not capture or blur the page when the white material is explicitly opaque", () => {
     jest.replaceProperty(NAV_GLASS_MATERIAL as { opaque: boolean }, "opaque", true);
     const emit = jest.fn();

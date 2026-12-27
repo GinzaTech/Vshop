@@ -1,10 +1,11 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // ===== AppRefreshControl.tsx =====
 // RefreshControl dùng chung cho mọi pull-to-refresh trong app.
 // Màu spinner/nền lấy từ DesignSystem để đồng bộ giữa các màn hình.
 import React, { type PropsWithChildren } from "react";
 import { RefreshControl } from "react-native";
 
-import { COLORS } from "~/constants/DesignSystem";
+
 
 /**
  * AppRefreshControlProps – Props của AppRefreshControl.
@@ -36,14 +37,15 @@ export default function AppRefreshControl({
   enabled = true,
   children,
 }: AppRefreshControlProps) {
+  const designTheme = useDesignSystem();
   return (
     <RefreshControl
       enabled={enabled}
       refreshing={refreshing}
       onRefresh={onRefresh}
-      colors={[COLORS.ACCENT]}
-      tintColor={COLORS.ACCENT}
-      progressBackgroundColor={COLORS.SURFACE}
+      colors={[designTheme.COLORS.ACCENT]}
+      tintColor={designTheme.COLORS.ACCENT}
+      progressBackgroundColor={designTheme.COLORS.SURFACE}
     >
       {children}
     </RefreshControl>

@@ -9,6 +9,7 @@ export interface ChatMessage {
   to: string;        // Người nhận ("me" hoặc friend ID)
   body: string;      // Nội dung tin nhắn
   timestamp: number; // Thời gian gửi (Unix timestamp ms)
+  pending?: boolean; // Local optimistic party message awaiting its server echo.
 }
 
 // Zustand selectors must return a stable snapshot when no messages exist.
@@ -56,7 +57,7 @@ interface ChatState {
   addMessage: (friendId: string, message: ChatMessage) => void;
   setPartyChatRoom: (room: string | null) => void;
   setCurrentPartyId: (partyId: string | null) => void;
-  addPartyMessage: (room: string, message: ChatMessage) => void;
+  addPartyMessage: (room: string, message: ChatMessage, options?: { reconcilePendingByBody?: boolean; confirmedId?: string }) => void;
   resetChatSession: () => void;
 }
 
@@ -228,10 +229,19 @@ export const useChatStore = create<ChatState>((set) => ({
   // Thêm tin nhắn vào party chat (kiểm tra trùng lặp)
   // FIX (L16): sort theo timestamp sau khi append (trước đây giữ thứ tự arrival
   // nên tin đến lệch thứ tự sẽ hiển thị sai trật tự) + cap số tin/phòng.
-  addPartyMessage: (room, message) =>
+  addPartyMessage: (room, message, options) =>
     set((state) => {
       const currentMessages = state.partyMessages[room] || [];
       const isOutgoing = message.from === "me";
+      if (isOutgoing && !message.pending) {
+        const exact = currentMessages.findIndex((item) => item.id === message.id);
+        const pendingIndex = exact >= 0 ? exact : options?.reconcilePendingByBody
+          ? currentMessages.findIndex((item) => item.pending && item.from === "me" && item.body === message.body && Math.abs(item.timestamp - message.timestamp) < 30_000)
+          : -1;
+        if (pendingIndex >= 0 && currentMessages[pendingIndex].pending) {
+          return { partyMessages: { ...state.partyMessages, [room]: currentMessages.map((item, index) => index === pendingIndex ? { ...item, id: options?.confirmedId ?? item.id, pending: false } : item) } };
+        }
+      }
       const isDuplicate = currentMessages.some(
         (item) =>
           item.id === message.id ||

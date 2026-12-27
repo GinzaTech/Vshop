@@ -443,6 +443,16 @@ describe("Profile presentation focus isolation", () => {
     equipped.forEach((card) => expect(card.props.weapon.skinId).toBe("second-skin"));
   });
 
+  it("opens the next weapon picker on tap without waiting for idle or a pending save", () => {
+    act(() => mockState.setUpdatingLoadout(true));
+    const card = renderer.root.findAllByType(MockSkin).find(node => !node.props.weapon.collectionId)!;
+    act(() => card.props.onPress());
+    expect(mockState.pickerState).toMatchObject({ type: "weapon", weapon: card.props.weapon });
+    expect(mockState.pickerLoading).toBe(false);
+    expect(mockState.pickerTaskRef.current).toBeNull();
+    expect(mockState.updatingLoadout).toBe(true);
+  });
+
   it("prioritizes collection thumbnails only when their retained page is selected without changing its geometry", () => {
     const collectionCards = () => renderer.root.findAllByType(MockSkin).filter(card => card.props.weapon.collectionId);
     const widths = collectionCards().map(card => card.props.width);

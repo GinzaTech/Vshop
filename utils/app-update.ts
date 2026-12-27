@@ -316,6 +316,13 @@ export const checkForAppUpdate = async (): Promise<AppUpdateCheckResult> => {
     };
   }
 
+  if (!latestVersion) {
+    return {
+      kind: "error", currentVersion, releaseUrl, environment, canUseOta, channel,
+      message: "Unable to check the latest app version right now.",
+    };
+  }
+
   return {
     kind: "up-to-date",
     currentVersion,

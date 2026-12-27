@@ -1,8 +1,9 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // ===== Loading.tsx =====
 // Component hiển thị màn hình loading với ActivityIndicator và thông báo tùy chọn.
 import { View } from "react-native";
 import { ActivityIndicator, Text } from "react-native-paper";
-import { COLORS } from "~/constants/DesignSystem";
+
 
 /**
  * props – Props cho Loading
@@ -22,18 +23,19 @@ interface props {
  * @returns View full màn hình với spinner (+ text tuỳ chọn).
  */
 export default function Loading({ msg }: props) {
+  const designTheme = useDesignSystem();
   return (
     <View
       style={{
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: COLORS.BACKGROUND,
+        backgroundColor: designTheme.COLORS.BACKGROUND,
       }}
     >
-      <ActivityIndicator animating={true} color={COLORS.ACCENT} size="large" />
+      <ActivityIndicator animating={true} color={designTheme.COLORS.ACCENT} size="large" />
       {msg && (
-        <Text style={{ marginTop: 10, color: COLORS.TEXT_PRIMARY }}>{msg}</Text>
+        <Text style={{ marginTop: 10, color: designTheme.COLORS.TEXT_PRIMARY }}>{msg}</Text>
       )}
     </View>
   );

@@ -1,15 +1,18 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 import React from "react";
 import { Switch, Text, View } from "react-native";
 import { useTranslation } from "~/hooks/useAppTranslation";
 import { CachedImage } from "~/components/CachedImage";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+
 import type { PartyMemberView, PartyActions } from "./party-types";
-import { PARTY_ACCENT, partyStyles as s } from "./party.styles";
+import { partyStyles as s } from "./party.styles";
 
 type Props = { member: PartyMemberView; disabled: boolean; busy: boolean; onReady: PartyActions["onReady"] };
 
 export default function PartyMemberCard({ member, disabled, busy, onReady }: Props) {
+  const designTheme = useDesignSystem();
+  const themedS = useThemeValue(s);
   const { t } = useTranslation();
   const name = member.name || t("party_page.name_unavailable", { defaultValue: "Name unavailable" });
   const readyLabel = member.ready ? t("party_page.ready", { defaultValue: "Ready" })
@@ -22,37 +25,37 @@ export default function PartyMemberCard({ member, disabled, busy, onReady }: Pro
     : member.rr == null ? member.rankName
       : t("party_page.rank_rr", { defaultValue: "{{rank}} · {{rr}} RR", rank: member.rankName, rr: member.rr });
   return (
-    <View testID={`party-member-${member.id}`} style={s.memberProfile}>
+    <View testID={`party-member-${member.id}`} style={themedS.memberProfile}>
       {member.avatarUrl ? <CachedImage source={{ uri: member.avatarUrl }} cacheId={`party-member:${member.id}:${member.avatarUrl}`}
-        style={s.avatar} contentFit="cover" accessible={false} />
-        : <View style={[s.avatar, s.avatarFallback]}><AppIcon name="account" size={18} color={COLORS.TEXT_SECONDARY} decorative /></View>}
-      <View style={s.flexible}>
-        <View style={s.nameRow}>
-          <Text style={s.memberName} numberOfLines={1}>{name}</Text>
-          {!!member.tag && <Text style={s.memberCaption} numberOfLines={1}>{member.tag.startsWith("#") ? member.tag : `#${member.tag}`}</Text>}
-          {member.isLeader && <AppIcon name="rank" size={14} color={COLORS.STATUS_AWAY}
+        style={themedS.avatar} contentFit="cover" accessible={false} />
+        : <View style={[themedS.avatar, themedS.avatarFallback]}><AppIcon name="account" size={18} color={designTheme.COLORS.TEXT_SECONDARY} decorative /></View>}
+      <View style={themedS.flexible}>
+        <View style={themedS.nameRow}>
+          <Text style={themedS.memberName} numberOfLines={1}>{name}</Text>
+          {!!member.tag && <Text style={themedS.memberCaption} numberOfLines={1}>{member.tag.startsWith("#") ? member.tag : `#${member.tag}`}</Text>}
+          {member.isLeader && <AppIcon name="rank" size={14} color={designTheme.COLORS.STATUS_AWAY}
             label={t("party_page.leader", { defaultValue: "Party leader" })} />}
-          {member.ready && <AppIcon name="ready" size={14} color={COLORS.SUCCESS} decorative />}
-          {member.isSelf && <View style={s.badge}><Text style={s.badgeText}>{t("party_page.you", { defaultValue: "YOU" })}</Text></View>}
+          {member.ready && <AppIcon name="ready" size={14} color={designTheme.COLORS.SUCCESS} decorative />}
+          {member.isSelf && <View style={themedS.badge}><Text style={themedS.badgeText}>{t("party_page.you", { defaultValue: "YOU" })}</Text></View>}
         </View>
-        <View style={s.metadata}>
-          <Text style={s.memberCaption}>{levelLabel}</Text>
-          <Text style={s.memberCaption}>{pingLabel}</Text>
-          <Text style={s.memberCaption}>{readyLabel}</Text>
+        <View style={themedS.metadata}>
+          <Text style={themedS.memberCaption}>{levelLabel}</Text>
+          <Text style={themedS.memberCaption}>{pingLabel}</Text>
+          <Text style={themedS.memberCaption}>{readyLabel}</Text>
         </View>
       </View>
-      {member.isSelf && <View style={s.readyTouch}>
-        <Switch style={s.readyTouch} value={member.ready} onValueChange={ready => { if (!disabled) void onReady(ready); }} disabled={disabled}
+      {member.isSelf && <View style={themedS.readyTouch}>
+        <Switch style={themedS.readyTouch} value={member.ready} onValueChange={ready => { if (!disabled) void onReady(ready); }} disabled={disabled}
           accessibilityRole="switch" accessibilityLabel={t("party_page.ready", { defaultValue: "Ready" })}
           accessibilityState={{ checked: member.ready, disabled, busy }}
-          trackColor={{ false: COLORS.SURFACE_MUTED, true: PARTY_ACCENT }} thumbColor={COLORS.PURE_WHITE} />
+          trackColor={{ false: designTheme.COLORS.SURFACE_MUTED, true: designTheme.COLORS.WARNING }} thumbColor={designTheme.COLORS.PURE_WHITE} />
       </View>}
-      <View testID={`party-rank-${member.id}`} style={s.rank} accessible
+      <View testID={`party-rank-${member.id}`} style={themedS.rank} accessible
         accessibilityRole="image" accessibilityLabel={rankLabel}>
         {member.rankIconUrl
           ? <CachedImage source={{ uri: member.rankIconUrl }} cacheId={`party-rank:${member.rankIconUrl}`}
-            style={s.rankIcon} contentFit="contain" accessible={false} />
-          : <AppIcon name="unknown" size={20} color={COLORS.TEXT_SECONDARY} decorative />}
+            style={themedS.rankIcon} contentFit="contain" accessible={false} />
+          : <AppIcon name="unknown" size={20} color={designTheme.COLORS.TEXT_SECONDARY} decorative />}
       </View>
     </View>
   );

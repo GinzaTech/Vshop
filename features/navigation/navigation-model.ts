@@ -16,10 +16,26 @@ export function isPrimaryRoute(name: string): name is PrimaryRouteName {
   return Object.prototype.hasOwnProperty.call(PRIMARY_ROUTES, name);
 }
 
-export function getGlassNavigationMetrics(viewportWidth: number, bottomInset: number) {
+/** Remove an unavailable event from Back history without remounting other routes. */
+export function withoutNightMarketHistory<T extends {
+  index: number;
+  routes: { key: string; name: string }[];
+  history?: { type: string; key: string }[];
+}>(state: T): T | null {
+  const nightKey = state.routes.find((route) => route.name === "night_market")?.key;
+  const leavingNight = state.routes[state.index]?.key === nightKey;
+  const shopIndex = state.routes.findIndex((route) => route.name === "shop");
+  if (!nightKey || shopIndex < 0 || (!leavingNight && !state.history?.some((entry) => entry.key === nightKey))) return null;
+  const shopKey = state.routes[shopIndex].key;
+  const history = (state.history ?? []).filter((entry) => entry.key !== nightKey && (!leavingNight || entry.key !== shopKey));
+  return { ...state, index: leavingNight ? shopIndex : state.index,
+    history: leavingNight ? [...history, { type: "route", key: shopKey }] : history };
+}
+
+export function getGlassNavigationMetrics(viewportWidth: number, bottomInset: number, tabCount: number = PRIMARY_ROUTE_ORDER.length) {
   const width = Math.min(GLASS_TAB_BAR.maxWidth, Math.max(0, viewportWidth - GLASS_TAB_BAR.horizontalMargin * 2));
   const contentWidth = Math.max(0, width - GLASS_TAB_BAR.insetHorizontal * 2);
-  const slotWidth = contentWidth / PRIMARY_ROUTE_ORDER.length;
+  const slotWidth = contentWidth / Math.max(1, tabCount);
   const lensWidth = Math.max(GLASS_TAB_BAR.lensMinWidth, Math.min(slotWidth * GLASS_TAB_BAR.lensWidthRatio, GLASS_TAB_BAR.lensMaxWidth));
   const bottom = Math.max(bottomInset, 10) + 4;
   return { width, contentWidth, slotWidth, lensWidth, bottom, height: GLASS_TAB_BAR.height,

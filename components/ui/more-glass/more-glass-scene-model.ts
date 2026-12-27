@@ -1,8 +1,10 @@
+import { createThemeValue } from "~/constants/ThemeValues";
 import type { LayoutRectangle } from "react-native";
 import type { MoreGlassRects } from "./more-glass-model";
 import { MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
 
-export const MORE_GLASS_SCENE_CARD_COUNT = 14;
+export const MORE_GLASS_SCENE_SHORTCUT_COUNT = 11;
+export const MORE_GLASS_SCENE_CARD_COUNT = MORE_GLASS_SCENE_SHORTCUT_COUNT + 4;
 export type MoreGlassPoint = Readonly<{ x: number; y: number }>;
 function valid(layout: LayoutRectangle | null | undefined): layout is LayoutRectangle {
   "worklet";
@@ -24,12 +26,12 @@ export function composeMoreGlassSceneRects(rects: MoreGlassRects, gridOffset: Mo
   return Array.from({ length: MORE_GLASS_SCENE_CARD_COUNT }, (_, index) => {
     const rect = rects[index];
     if (!rect || !valid(rect)) return null;
-    if (index >= 10) return rect;
+    if (index >= MORE_GLASS_SCENE_SHORTCUT_COUNT) return rect;
     return offsetReady ? { ...rect, x: rect.x + gridOffset.x, y: rect.y + gridOffset.y } : null;
   });
 }
-const silverColor = [1, 3, 5].map((offset) => parseInt(MORE_GLASS_MATERIAL.silver.slice(offset, offset + 2), 16) / 255);
-const pageColor = [1, 3, 5].map((offset) => parseInt(MORE_GLASS_MATERIAL.background.slice(offset, offset + 2), 16) / 255);
+const silverColor = createThemeValue((theme) => ([1, 3, 5].map((offset) => parseInt(theme.MORE_GLASS_MATERIAL.silver.slice(offset, offset + 2), 16) / 255)));
+const pageColor = createThemeValue((theme) => ([1, 3, 5].map((offset) => parseInt(theme.MORE_GLASS_MATERIAL.background.slice(offset, offset + 2), 16) / 255)));
 export function buildMoreGlassSceneUniforms(width: number, height: number, rects: MoreGlassRects, scrollY = 0) {
   "worklet";
   const sized = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;

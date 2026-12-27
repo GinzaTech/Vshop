@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { defaultUser } from "~/utils/valorant-api";
 import { shouldAcceptSessionUpdate } from "~/utils/saved-accounts";
 import { secureAppStorage } from "~/utils/storage";
+import { useSessionHydrationStore } from "~/hooks/useSessionHydrationStore";
 
 // --- Định nghĩa store quản lý thông tin user (phiên đăng nhập) ---
 // Persist xuống secureAppStorage vì user chứa access/id/entitlements token.
@@ -60,8 +61,16 @@ export const useUserStore = create<UserState>()(
       /** Chỉ lưu trường user xuống storage */
       partialize: (state) => ({ user: state.user }),
       /** Sau khi rehydrate từ storage, đánh dấu hydrated = true */
-      onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+      onRehydrateStorage: () => {
+        useSessionHydrationStore.getState().setStatus("user", "pending");
+        return (state, error) => {
+          if (error || !state) {
+            useSessionHydrationStore.getState().setStatus("user", "failed");
+            return;
+          }
+          state.setHydrated(true);
+          useSessionHydrationStore.getState().setStatus("user", "ready");
+        };
       },
     }
   )

@@ -1,3 +1,4 @@
+import { NAV_GLASS_MATERIAL } from "~/constants/DesignSystem";
 import React from "react";
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
@@ -22,7 +23,8 @@ function render(element: React.ReactElement) {
   renderers.push(renderer);
   return renderer.root;
 }
-afterEach(() => { act(() => renderers.splice(0).forEach((renderer) => renderer.unmount())); });
+beforeEach(() => { jest.replaceProperty(NAV_GLASS_MATERIAL, "opaque", false); });
+afterEach(() => { jest.restoreAllMocks(); act(() => renderers.splice(0).forEach((renderer) => renderer.unmount())); });
 
 it("flat cards remove every shadow and optical rim while preserving content and press actions", () => {
   const onPress = jest.fn();

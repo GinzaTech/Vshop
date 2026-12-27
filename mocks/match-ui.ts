@@ -5,9 +5,11 @@
 import type {
   MatchDetailViewModel,
   MatchHistoryRecord,
+  MatchHistoryStats,
   MatchPlayerRef,
   PlayerMatchPerformance,
   RoundDetail,
+  RoundEvent,
   ScoreboardPlayer,
   WeaponPerformance,
 } from "~/types/match-ui";
@@ -95,15 +97,15 @@ const mockPlayers: ScoreboardPlayer[] = AGENTS.map(([agentId, agentName], index)
   };
 });
 
-/** mockPlayerRefs – Danh sách tham chiếu gọn từ mockPlayers (cho UI phụ). */
-const mockPlayerRefs: MatchPlayerRef[] = mockPlayers.map((player) => ({
+/** playerRef – Danh sách tham chiếu gọn từ mockPlayers (cho UI phụ). */
+const playerRef = (player: ScoreboardPlayer): MatchPlayerRef => ({
   playerId: player.playerId,
   playerName: player.playerName,
   team: player.team,
   agentName: player.agent.name,
   agentIconUrl: player.agent.iconUrl,
   isCurrentUser: Boolean(player.isCurrentUser),
-}));
+});
 
 /**
  * mockRounds – 25 round sinh theo chu kỳ: đội thắng, side attack/defense,
@@ -177,10 +179,11 @@ const mockWeapons: WeaponPerformance[] = [
  */
 const buildMockPerformance = (
   player: ScoreboardPlayer,
-  index: number
+  index: number,
+  roster = mockPlayers
 ): PlayerMatchPerformance => {
   const agent = AGENTS[index];
-  const opponents = mockPlayers
+  const opponents = roster
     .filter((candidate) => candidate.team !== player.team)
     .map((opponent, opponentIndex) => ({
       opponentPlayerId: opponent.playerId,
@@ -230,7 +233,7 @@ const buildMockPerformance = (
 
 /**
  * mockMatchDetail – ViewModel chi tiết trận mock hoàn chỉnh:
- * 13–11 trên Breeze, 25 round, kinh tế theo round và performance 10 người.
+ * 14–11 trên Breeze, 25 round, kinh tế theo round và performance 10 người.
  */
 export const mockMatchDetail: MatchDetailViewModel = {
   match: {
@@ -244,7 +247,7 @@ export const mockMatchDetail: MatchDetailViewModel = {
     winningTeam: "A",
   },
   players: mockPlayers,
-  playerRefs: mockPlayerRefs,
+  playerRefs: mockPlayers.map(playerRef),
   currentPlayerId: "mock-kona",
   economy: mockRounds.map((round, index) => ({
     roundNumber: round.roundNumber,
@@ -325,3 +328,103 @@ export const mockMatchHistory: MatchHistoryRecord[] = Array.from(
     };
   }
 );
+
+
+// Spread an integer total across buckets without losing fractional remainders.
+function share(total: number, count: number, index: number) {
+  return Math.floor((index + 1) * total / count) - Math.floor(index * total / count);
+}
+
+function historyRounds(stats: MatchHistoryStats, performance: PlayerMatchPerformance): RoundDetail[] {
+  const { roundsPlayed, roundsWon, roundsLost, kills, deaths, assists } = stats;
+  const { weapons, opponents, sideStats } = performance;
+  const me = performance.summary.playerId;
+  const roundCount = roundsWon + roundsLost;
+  const winner = stats.won ? "A" : "B";
+  let killIndex = 0;
+  let deathIndex = 0;
+  for (const side of [sideStats.attack, sideStats.defense]) {
+    side.kills = side.deaths = side.assists = 0;
+  }
+  for (const opponent of opponents) opponent.killsAgainst = opponent.deathsAgainst = 0;
+  performance.weapons = weapons.map(weapon => ({ ...weapon, kills: 0, damage: 0 }));
+
+  const rounds = mockRounds.slice(0, roundCount).map<RoundDetail>((round, index) => {
+    // Allocate the last round to the winner so the game never ends early.
+    const won = share(Math.max(roundsWon, roundsLost), roundCount, index);
+    const winningTeam = won ? winner : stats.won ? "B" : "A";
+    const defending = (winningTeam === "A") === (round.sideForTeamA === "defense");
+    const outcome = round.outcome === "elimination" ? "elimination" : defending ? "spike_defused" : "spike_detonated";
+    const side = sideStats[round.sideForTeamA];
+    const events: RoundEvent[] = [];
+    const addKill = (actorPlayerId: string, targetPlayerId: string, weapon: WeaponPerformance, assisted = false) => {
+      events.push({
+        id: `round-${round.roundNumber}-kill-${events.length}`,
+        timestampSeconds: 18 + 12 * events.length,
+        type: "kill", actorPlayerId, targetPlayerId, assistantPlayerIds: assisted ? [me] : [],
+        weaponId: weapon.weaponId, weaponName: weapon.weaponName, weaponImageUrl: weapon.weaponImageUrl,
+      });
+    };
+    for (let n = share(kills, roundsPlayed, index); n > 0; n--) {
+      const opponent = opponents[killIndex % opponents.length];
+      const weapon = performance.weapons[killIndex % weapons.length];
+      addKill(me, opponent.opponentPlayerId, weapon);
+      side.kills++;
+      weapon.kills++;
+      weapon.damage += 150;
+      opponent.killsAgainst++;
+      killIndex++;
+    }
+    if (share(assists, roundsPlayed, index)) {
+      addKill("mock-player-2", opponents[killIndex % opponents.length].opponentPlayerId, weapons[0], true);
+      side.assists++;
+    }
+    if (share(deaths, roundsPlayed, index)) {
+      const opponent = opponents[(killIndex + 1) % opponents.length];
+      addKill(opponent.opponentPlayerId, me, weapons[deathIndex++ % weapons.length]);
+      opponent.deathsAgainst++;
+      side.deaths++;
+    }
+    events.push({ id: `round-${round.roundNumber}-end`, type: "round_end", timestampSeconds: round.durationSeconds });
+    return { ...round, winningTeam, outcome, events };
+  });
+  for (const side of [sideStats.attack, sideStats.defense]) side.kd = side.kills / Math.max(1, side.deaths);
+  return rounds;
+}
+
+/** Resolve the tapped DEV history card without changing the standalone demo. */
+export function getMockMatchDetail(matchId: string): MatchDetailViewModel {
+  const record = mockMatchHistory.find(item => item.MatchID === matchId);
+  if (!record?.stats) return mockMatchDetail;
+
+  const { stats } = record;
+  const { kills, deaths, assists, kd, adr, acs, placement } = stats;
+  const agentIndex = AGENTS.findIndex(([id]) => id === stats.agentId);
+  const agentAt = (index: number) => index === 0 ? agentIndex : index === agentIndex ? 0 : index;
+  const players = mockPlayers.map((player, index) => {
+    const agent = mockPlayers[agentAt(index)].agent;
+    if (player.isCurrentUser) {
+      return { ...player, agent, kills, deaths, assists, kd, adr, acs,
+        plusMinus: kills - deaths, headshotPercent: stats.headshotPercent ?? undefined };
+    }
+    // The list reports placement by ACS over both teams.
+    const position = index < placement ? index : index + 1;
+    return { ...player, agent, acs: acs + (placement - position) * 12 };
+  });
+  const playerPerformance = Object.fromEntries(players.map((player, index) =>
+    [player.playerId, buildMockPerformance(player, agentAt(index), players)]));
+  const currentPlayerId = mockMatchDetail.currentPlayerId;
+  const rounds = historyRounds(stats, playerPerformance[currentPlayerId]);
+  return {
+    match: {
+      id: matchId, mapName: stats.mapName, mode: stats.gameMode,
+      startedAt: new Date(record.GameStartTime).toISOString(),
+      durationSeconds: rounds.reduce((sum, round) => sum + round.durationSeconds, 0),
+      teamAScore: stats.roundsWon, teamBScore: stats.roundsLost,
+      winningTeam: stats.won ? "A" : "B", result: stats.won ? "win" : "loss",
+    },
+    currentPlayerId, players, playerPerformance, playerRefs: players.map(playerRef), rounds,
+    economy: rounds.map(({ winningTeam, outcome }, index) =>
+      ({ ...mockMatchDetail.economy[index], winningTeam, outcome })),
+  };
+}

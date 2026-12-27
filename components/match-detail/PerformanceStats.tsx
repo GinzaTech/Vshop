@@ -1,9 +1,11 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== PerformanceStats.tsx =====
 // Tập hợp section chi tiết hiệu suất trong tab Performance: panel chi tiết
 // một vòng (sự kiện chiến đấu, kinh tế), chỉ số theo bên (tấn công/phòng ngự),
 // bảng đối đầu và bảng vũ khí.
 import React from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
 import { MatchImage } from "~/components/matches/MatchImage";
@@ -34,12 +36,15 @@ const SPIKE_IMAGE = require("~/assets/images/spike.png");
  * @param subtitle – (tuỳ chọn) Dòng phụ thích bên dưới tiêu đề.
  * @returns View tiêu đề section.
  */
-const SectionHeading = ({ title, subtitle }: { title: string; subtitle?: string }) => (
-  <View style={styles.sectionHeading}>
-    <Text style={styles.sectionTitle}>{title}</Text>
-    {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+const SectionHeading = ({ title, subtitle }: { title: string; subtitle?: string }) => {
+  const themedStyles = useThemeValue(styles);
+  return (
+  <View style={themedStyles.sectionHeading}>
+    <Text style={themedStyles.sectionTitle}>{title}</Text>
+    {subtitle ? <Text style={themedStyles.sectionSubtitle}>{subtitle}</Text> : null}
   </View>
 );
+};
 
 /**
  * formatEventTime – Format giây thành "phút:giây" (VD: 95 → "1:35").
@@ -57,10 +62,10 @@ const formatEventTime = (seconds: number) => {
  * @param team – Đội của chủ thể sự kiện (A/B/undefined).
  * @returns Style nền tương ứng (teamA/teamB/neutral).
  */
-const eventRowTone = (team?: MatchTeam) => {
-  if (team === "A") return styles.eventRowTeamA;
-  if (team === "B") return styles.eventRowTeamB;
-  return styles.eventRowNeutral;
+const eventRowTone = (rowStyles: typeof styles, team?: MatchTeam) => {
+  if (team === "A") return rowStyles.eventRowTeamA;
+  if (team === "B") return rowStyles.eventRowTeamB;
+  return rowStyles.eventRowNeutral;
 };
 
 /**
@@ -68,10 +73,10 @@ const eventRowTone = (team?: MatchTeam) => {
  * @param team – Đội của người chơi (A/B/undefined).
  * @returns Style dải màu tương ứng (xanh A, đỏ B, xám neutral).
  */
-const teamIndicatorTone = (team?: MatchTeam) => {
-  if (team === "A") return styles.teamAIndicator;
-  if (team === "B") return styles.teamBIndicator;
-  return styles.neutralIndicator;
+const teamIndicatorTone = (rowStyles: typeof styles, team?: MatchTeam) => {
+  if (team === "A") return rowStyles.teamAIndicator;
+  if (team === "B") return rowStyles.teamBIndicator;
+  return rowStyles.neutralIndicator;
 };
 
 /**
@@ -97,74 +102,76 @@ function RoundCombatEvent({
   target?: MatchPlayerRef;
   objectiveLabel: string;
 }) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const isKill = event.type === "kill";
 
   return (
-    <View style={[styles.combatEventRow, eventRowTone(actor?.team)]}>
-      <View style={styles.eventAgent}>
+    <View style={[themedStyles.combatEventRow, eventRowTone(themedStyles, actor?.team)]}>
+      <View style={themedStyles.eventAgent}>
         <MatchImage
           uri={actor?.agentIconUrl}
-          cacheId={`round-event:${actor?.playerId ?? "actor"}:agent`}
-          style={styles.eventAgentImage}
+          cacheId={actor?.agentIconUrl}
+          style={themedStyles.eventAgentImage}
           icon="account"
           iconSize={20}
         />
         <View
           style={[
-            styles.leftTeamIndicator,
-            teamIndicatorTone(actor?.team),
+            themedStyles.leftTeamIndicator,
+            teamIndicatorTone(themedStyles, actor?.team),
           ]}
         />
       </View>
 
-      <Text style={styles.eventTime}>
+      <Text style={themedStyles.eventTime}>
         {formatEventTime(event.timestampSeconds)}
       </Text>
 
       {isKill ? (
         <>
           <View
-            style={styles.eventWeaponCell}
+            style={themedStyles.eventWeaponCell}
             accessible
             accessibilityLabel={event.weaponName}
           >
             <MatchImage
               uri={event.weaponImageUrl}
               cacheId={`round-event:${event.weaponId ?? event.id}:weapon`}
-              style={styles.eventWeaponImage}
+              style={themedStyles.eventWeaponImage}
               icon="weaponPistol"
               iconSize={20}
               contentFit="contain"
             />
           </View>
-          <Text style={styles.killDistance}>
+          <Text style={themedStyles.killDistance}>
             {event.distanceMeters === undefined
               ? ""
               : `${event.distanceMeters} m`}
           </Text>
-          <View style={styles.eventAgent}>
+          <View style={themedStyles.eventAgent}>
             <MatchImage
               uri={target?.agentIconUrl}
-              cacheId={`round-event:${target?.playerId ?? "target"}:agent`}
-              style={styles.eventAgentImage}
+              cacheId={target?.agentIconUrl}
+              style={themedStyles.eventAgentImage}
               icon="account"
               iconSize={20}
             />
             <View
               style={[
-                styles.rightTeamIndicator,
-                teamIndicatorTone(target?.team),
+                themedStyles.rightTeamIndicator,
+                teamIndicatorTone(themedStyles, target?.team),
               ]}
             />
           </View>
         </>
       ) : (
-        <View style={styles.objectiveBody}>
-          <View style={styles.objectiveIconCell}>
+        <View style={themedStyles.objectiveBody}>
+          <View style={themedStyles.objectiveIconCell}>
             {event.type === "plant" ? (
               <Image
                 source={SPIKE_IMAGE}
-                style={styles.spikeEventImage}
+                style={themedStyles.spikeEventImage}
                 resizeMode="contain"
                 accessibilityLabel={objectiveLabel}
               />
@@ -176,12 +183,12 @@ function RoundCombatEvent({
                     : "objectiveCrosshair"
                 }
                 size={23}
-                color={MATCH_COLORS.textPrimary}
+                color={themedMATCH_COLORS.textPrimary}
                 decorative
               />
             )}
           </View>
-          <Text style={styles.objectiveLabel} numberOfLines={1}>
+          <Text style={themedStyles.objectiveLabel} numberOfLines={1}>
             {objectiveLabel}
           </Text>
         </View>
@@ -210,6 +217,8 @@ export function RoundDetailPanel({
   selectedPlayerTeam: MatchTeam;
   players: MatchPlayerRef[];
 }) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const { t, i18n } = useTranslation();
   // numberFormatter: format số theo ngôn ngữ hiện tại (không số thập phân)
   const numberFormatter = React.useMemo(
@@ -242,46 +251,46 @@ export function RoundDetailPanel({
   const teamBCredits = round.teamBAverageCredits ?? 0;
 
   return (
-    <View style={styles.sectionBand}>
+    <View style={themedStyles.sectionBand}>
       <SectionHeading
         title={t("match_ui.round.label", { number: round.roundNumber })}
         subtitle={t("match_ui.round.selected_detail")}
       />
-      <View style={styles.roundSummaryGrid}>
-        <View style={styles.roundSummaryItem}>
-          <Text style={styles.statLabel}>{t("match_ui.round.winner")}</Text>
+      <View style={themedStyles.roundSummaryGrid}>
+        <View style={themedStyles.roundSummaryItem}>
+          <Text style={themedStyles.statLabel}>{t("match_ui.round.winner")}</Text>
           <Text
             style={[
-              styles.statValue,
+              themedStyles.statValue,
               {
                 color:
                   round.winningTeam === "A"
-                    ? MATCH_COLORS.teamA
-                    : MATCH_COLORS.teamB,
+                    ? themedMATCH_COLORS.teamA
+                    : themedMATCH_COLORS.teamB,
               },
             ]}
           >
             {round.winningTeam}
           </Text>
         </View>
-        <View style={styles.roundSummaryItem}>
-          <Text style={styles.statLabel}>{t("match_ui.round.outcome")}</Text>
-          <Text style={styles.statValue} numberOfLines={1}>
+        <View style={themedStyles.roundSummaryItem}>
+          <Text style={themedStyles.statLabel}>{t("match_ui.round.outcome")}</Text>
+          <Text style={themedStyles.statValue} numberOfLines={1}>
             {t(`match_ui.outcomes.${round.outcome}`)}
           </Text>
         </View>
-        <View style={styles.roundSummaryItem}>
-          <Text style={styles.statLabel}>{t("match_ui.round.side")}</Text>
-          <Text style={styles.statValue}>{t(`match_ui.sides.${side}`)}</Text>
+        <View style={themedStyles.roundSummaryItem}>
+          <Text style={themedStyles.statLabel}>{t("match_ui.round.side")}</Text>
+          <Text style={themedStyles.statValue}>{t(`match_ui.sides.${side}`)}</Text>
         </View>
-        <View style={styles.roundSummaryItem}>
-          <Text style={styles.statLabel}>{t("match_ui.round.duration")}</Text>
-          <Text style={styles.statValue}>{formatDuration(round.durationSeconds)}</Text>
+        <View style={themedStyles.roundSummaryItem}>
+          <Text style={themedStyles.statLabel}>{t("match_ui.round.duration")}</Text>
+          <Text style={themedStyles.statValue}>{formatDuration(round.durationSeconds)}</Text>
         </View>
       </View>
-      <View style={styles.roundTimelineContainer}>
+      <View style={themedStyles.roundTimelineContainer}>
         {visibleEvents.length > 0 ? (
-          <View style={styles.eventList}>
+          <View style={themedStyles.eventList}>
             {visibleEvents.map((event) => (
               <RoundCombatEvent
                 key={event.id}
@@ -299,33 +308,33 @@ export function RoundDetailPanel({
             ))}
           </View>
         ) : (
-          <Text style={styles.timelineEmptyText}>
+          <Text style={themedStyles.timelineEmptyText}>
             {t("match_ui.states.partial")}
           </Text>
         )}
 
-        <View style={styles.roundEconomySummary}>
-          <Text style={styles.roundEconomyLine}>
-            <Text style={styles.roundEconomyLabel}>
+        <View style={themedStyles.roundEconomySummary}>
+          <Text style={themedStyles.roundEconomyLine}>
+            <Text style={themedStyles.roundEconomyLabel}>
               {t("match_ui.economy.average_loadout")}:{" "}
             </Text>
-            <Text style={styles.teamAValue}>
+            <Text style={themedStyles.teamAValue}>
               {numberFormatter.format(teamALoadout)}
             </Text>
-            <Text style={styles.economySeparator}> / </Text>
-            <Text style={styles.teamBValue}>
+            <Text style={themedStyles.economySeparator}> / </Text>
+            <Text style={themedStyles.teamBValue}>
               {numberFormatter.format(teamBLoadout)}
             </Text>
           </Text>
-          <Text style={styles.roundEconomyLine}>
-            <Text style={styles.roundEconomyLabel}>
+          <Text style={themedStyles.roundEconomyLine}>
+            <Text style={themedStyles.roundEconomyLabel}>
               {t("match_ui.economy.average_credits")}:{" "}
             </Text>
-            <Text style={styles.teamAValue}>
+            <Text style={themedStyles.teamAValue}>
               {numberFormatter.format(teamACredits)}
             </Text>
-            <Text style={styles.economySeparator}> / </Text>
-            <Text style={styles.teamBValue}>
+            <Text style={themedStyles.economySeparator}> / </Text>
+            <Text style={themedStyles.teamBValue}>
               {numberFormatter.format(teamBCredits)}
             </Text>
           </Text>
@@ -353,6 +362,7 @@ const SideBlock = ({
   value: PlayerSideStats["attack"];
   tone: string;
 }) => {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const metrics = [
     [t("match_ui.scoreboard.kills"), formatMetric(value.kills)],
@@ -361,14 +371,14 @@ const SideBlock = ({
     ["K/D", formatMetric(value.kd, 2)],
   ] as const;
   return (
-    <View style={styles.sideBlock}>
-      <View style={[styles.sideAccent, { backgroundColor: tone }]} />
-      <Text style={styles.sideTitle}>{title}</Text>
-      <View style={styles.sideGrid}>
+    <View style={themedStyles.sideBlock}>
+      <View style={[themedStyles.sideAccent, { backgroundColor: tone }]} />
+      <Text style={themedStyles.sideTitle}>{title}</Text>
+      <View style={themedStyles.sideGrid}>
         {metrics.map(([label, metric]) => (
-          <View key={label} style={styles.sideMetric}>
-            <Text style={styles.statLabel}>{label}</Text>
-            <Text style={styles.statValue}>{metric}</Text>
+          <View key={label} style={themedStyles.sideMetric}>
+            <Text style={themedStyles.statLabel}>{label}</Text>
+            <Text style={themedStyles.statValue}>{metric}</Text>
           </View>
         ))}
       </View>
@@ -384,9 +394,11 @@ const SideBlock = ({
  * @returns Section với tiêu đề và 2 khối bên.
  */
 export function SideStatsGrid({ stats }: { stats: PlayerSideStats }) {
+  const themedStyles = useThemeValue(styles);
+  const themedMATCH_COLORS = useThemeValue(MATCH_COLORS);
   const { t } = useTranslation();
   return (
-    <View style={styles.sectionBand}>
+    <View style={themedStyles.sectionBand}>
       <SectionHeading
         title={t("match_ui.performance.all_rounds")}
         subtitle={t("match_ui.performance.round_hint")}
@@ -394,12 +406,12 @@ export function SideStatsGrid({ stats }: { stats: PlayerSideStats }) {
       <SideBlock
         title={t("match_ui.sides.defense")}
         value={stats.defense}
-        tone={MATCH_COLORS.accentBlue}
+        tone={themedMATCH_COLORS.accentBlue}
       />
       <SideBlock
         title={t("match_ui.sides.attack")}
         value={stats.attack}
-        tone={MATCH_COLORS.warning}
+        tone={themedMATCH_COLORS.warning}
       />
     </View>
   );
@@ -417,6 +429,7 @@ export function OpponentBreakdownTable({
 }: {
   opponents: OpponentBreakdown[];
 }) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const headers = [
     t("match_ui.scoreboard.kills"),
@@ -425,38 +438,38 @@ export function OpponentBreakdownTable({
     t("match_ui.performance.damage_taken"),
   ];
   return (
-    <View style={styles.sectionBand}>
+    <View style={themedStyles.sectionBand}>
       <SectionHeading title={t("match_ui.performance.opponents")} />
       {opponents.length === 0 ? (
-        <Text style={styles.partialText}>{t("match_ui.states.partial")}</Text>
+        <Text style={themedStyles.partialText}>{t("match_ui.states.partial")}</Text>
       ) : (
-        <View style={styles.opponentTable}>
-          <View style={styles.opponentHeader} accessibilityRole="header">
+        <View style={themedStyles.opponentTable}>
+          <View style={themedStyles.opponentHeader} accessibilityRole="header">
             {headers.map((header) => (
-              <Text key={header} style={styles.opponentHeaderCell} numberOfLines={2}>
+              <Text key={header} style={themedStyles.opponentHeaderCell} numberOfLines={2}>
                 {header}
               </Text>
             ))}
-            <Text style={[styles.opponentHeaderCell, styles.opponentNameHeader]}>
+            <Text style={[themedStyles.opponentHeaderCell, themedStyles.opponentNameHeader]}>
               {t("match_ui.performance.opponent")}
             </Text>
           </View>
           {opponents.map((opponent) => (
-            <View key={opponent.opponentPlayerId} style={styles.opponentRow}>
-              <Text style={styles.opponentMetric}>{opponent.killsAgainst}</Text>
-              <Text style={styles.opponentMetric}>{opponent.deathsAgainst}</Text>
-              <Text style={styles.opponentMetric}>{opponent.damageDealt}</Text>
-              <Text style={styles.opponentMetric}>{opponent.damageTaken}</Text>
-              <View style={styles.opponentIdentity}>
-                <Text style={styles.vsLabel}>vs</Text>
+            <View key={opponent.opponentPlayerId} style={themedStyles.opponentRow}>
+              <Text style={themedStyles.opponentMetric}>{opponent.killsAgainst}</Text>
+              <Text style={themedStyles.opponentMetric}>{opponent.deathsAgainst}</Text>
+              <Text style={themedStyles.opponentMetric}>{opponent.damageDealt}</Text>
+              <Text style={themedStyles.opponentMetric}>{opponent.damageTaken}</Text>
+              <View style={themedStyles.opponentIdentity}>
+                <Text style={themedStyles.vsLabel}>vs</Text>
                 <MatchImage
                   uri={opponent.opponentAgentIconUrl}
-                  cacheId={`opponent:${opponent.opponentPlayerId}:agent`}
-                  style={styles.opponentIcon}
+                  cacheId={opponent.opponentAgentIconUrl}
+                  style={themedStyles.opponentIcon}
                   icon="account"
                   iconSize={16}
                 />
-                <Text style={styles.opponentName} numberOfLines={1}>
+                <Text style={themedStyles.opponentName} numberOfLines={1}>
                   {opponent.opponentAgentName}
                 </Text>
               </View>
@@ -476,40 +489,41 @@ export function OpponentBreakdownTable({
  * @returns Section bảng vũ khí, hoặc text "partial" nếu rỗng.
  */
 export function WeaponStatsTable({ weapons }: { weapons: WeaponPerformance[] }) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   return (
-    <View style={styles.sectionBand}>
+    <View style={themedStyles.sectionBand}>
       <SectionHeading title={t("match_ui.performance.weapons")} />
-      <View style={styles.weaponHeader} accessibilityRole="header">
-        <Text style={styles.weaponHeaderName}>{t("match_ui.performance.weapon")}</Text>
-        <Text style={styles.weaponHeaderMetric}>{t("match_ui.scoreboard.kills")}</Text>
-        <Text style={styles.weaponHeaderMetric}>{t("match_ui.performance.damage")}</Text>
+      <View style={themedStyles.weaponHeader} accessibilityRole="header">
+        <Text style={themedStyles.weaponHeaderName}>{t("match_ui.performance.weapon")}</Text>
+        <Text style={themedStyles.weaponHeaderMetric}>{t("match_ui.scoreboard.kills")}</Text>
+        <Text style={themedStyles.weaponHeaderMetric}>{t("match_ui.performance.damage")}</Text>
       </View>
       {weapons.length === 0 ? (
-        <Text style={styles.partialText}>{t("match_ui.states.partial")}</Text>
+        <Text style={themedStyles.partialText}>{t("match_ui.states.partial")}</Text>
       ) : (
         weapons.map((weapon, index) => (
           <View
             key={weapon.weaponId}
-            style={[styles.weaponRow, index % 2 === 1 && styles.weaponRowAlternate]}
+            style={[themedStyles.weaponRow, index % 2 === 1 && themedStyles.weaponRowAlternate]}
           >
-            <View style={styles.weaponIdentity}>
-              <View style={styles.weaponTextBlock}>
-                <Text style={styles.weaponName} numberOfLines={1}>
+            <View style={themedStyles.weaponIdentity}>
+              <View style={themedStyles.weaponTextBlock}>
+                <Text style={themedStyles.weaponName} numberOfLines={1}>
                   {weapon.weaponName}
                 </Text>
               </View>
               <MatchImage
                 uri={weapon.weaponImageUrl}
                 cacheId={`weapon:${weapon.weaponId}:display-icon`}
-                style={styles.weaponImage}
+                style={themedStyles.weaponImage}
                 icon="weaponPistol"
                 iconSize={20}
                 contentFit="contain"
               />
             </View>
-            <Text style={styles.weaponMetric}>{weapon.kills}</Text>
-            <Text style={styles.weaponMetric}>{weapon.damage}</Text>
+            <Text style={themedStyles.weaponMetric}>{weapon.kills}</Text>
+            <Text style={themedStyles.weaponMetric}>{weapon.damage}</Text>
           </View>
         ))
       )}
@@ -517,24 +531,24 @@ export function WeaponStatsTable({ weapons }: { weapons: WeaponPerformance[] }) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   sectionBand: {
     paddingVertical: MATCH_SPACING.xl,
     borderBottomWidth: 1,
-    borderBottomColor: MATCH_COLORS.divider,
+    borderBottomColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
   },
   sectionHeading: {
     paddingHorizontal: MATCH_SPACING.lg,
     marginBottom: MATCH_SPACING.md,
   },
   sectionTitle: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 18,
     fontWeight: "900",
   },
   sectionSubtitle: {
     marginTop: MATCH_SPACING.xs,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 11,
     lineHeight: 16,
   },
@@ -550,13 +564,13 @@ const styles = StyleSheet.create({
     paddingRight: MATCH_SPACING.sm,
   },
   statLabel: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "700",
   },
   statValue: {
     marginTop: 2,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -571,6 +585,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   combatEventRow: {
+    borderRadius: Platform.OS === "web" ? 0 : MATCH_RADIUS.small,
     width: "100%",
     height: 40,
     flexDirection: "row",
@@ -578,13 +593,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   eventRowTeamA: {
-    backgroundColor: "#175F5D",
+    backgroundColor: (theme.dark ? "#173326" : "#DFEBDC"),
   },
   eventRowTeamB: {
-    backgroundColor: "#50303D",
+    backgroundColor: theme.COLORS.WARNING_SURFACE,
   },
   eventRowNeutral: {
-    backgroundColor: "#3D4541",
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   eventAgent: {
     position: "relative",
@@ -595,7 +610,7 @@ const styles = StyleSheet.create({
   eventAgentImage: {
     width: 42,
     height: 40,
-    borderRadius: 0,
+    borderRadius: Platform.OS === "web" ? 0 : MATCH_RADIUS.small,
   },
   leftTeamIndicator: {
     position: "absolute",
@@ -612,18 +627,18 @@ const styles = StyleSheet.create({
     width: 4,
   },
   teamAIndicator: {
-    backgroundColor: "#00D7C3",
+    backgroundColor: theme.COLORS.SUCCESS,
   },
   teamBIndicator: {
-    backgroundColor: "#FF3457",
+    backgroundColor: theme.COLORS.WARNING,
   },
   neutralIndicator: {
-    backgroundColor: "#8C979D",
+    backgroundColor: theme.COLORS.TEXT_TERTIARY,
   },
   eventTime: {
     width: 50,
     paddingLeft: 7,
-    color: "#F2F2F2",
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "400",
   },
@@ -642,7 +657,7 @@ const styles = StyleSheet.create({
   killDistance: {
     width: 48,
     paddingRight: 7,
-    color: "#F2F2F2",
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "400",
     textAlign: "right",
@@ -666,13 +681,13 @@ const styles = StyleSheet.create({
   objectiveLabel: {
     flex: 1,
     paddingRight: 18,
-    color: "#F0F4F4",
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 16,
     fontWeight: "400",
     textAlign: "right",
   },
   timelineEmptyText: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
   },
   roundEconomySummary: {
@@ -680,26 +695,26 @@ const styles = StyleSheet.create({
   },
   roundEconomyLine: {
     minHeight: 19,
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     fontSize: 14,
     lineHeight: 19,
   },
   roundEconomyLabel: {
-    color: "#8C979D",
+    color: theme.COLORS.TEXT_TERTIARY,
     fontSize: 14,
     fontWeight: "400",
   },
   teamAValue: {
-    color: "#00E5C4",
+    color: theme.COLORS.SUCCESS,
     fontSize: 14,
     fontWeight: "500",
   },
   economySeparator: {
-    color: "#D8D8D8",
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 14,
   },
   teamBValue: {
-    color: "#FF3D58",
+    color: theme.COLORS.WARNING,
     fontSize: 14,
     fontWeight: "500",
   },
@@ -710,7 +725,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.md,
     paddingVertical: MATCH_SPACING.md,
     borderRadius: MATCH_RADIUS.card,
-    backgroundColor: MATCH_COLORS.surface,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
     overflow: "hidden",
   },
   sideAccent: {
@@ -721,7 +736,7 @@ const styles = StyleSheet.create({
     width: 4,
   },
   sideTitle: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -738,7 +753,7 @@ const styles = StyleSheet.create({
   opponentTable: {
     marginHorizontal: MATCH_SPACING.lg,
     borderWidth: 1,
-    borderColor: MATCH_COLORS.border,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).border,
     borderRadius: MATCH_RADIUS.card,
     overflow: "hidden",
   },
@@ -746,39 +761,39 @@ const styles = StyleSheet.create({
     height: 40,
     flexDirection: "row",
     alignItems: "stretch",
-    backgroundColor: MATCH_COLORS.teamAHeader,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamAHeader,
   },
   opponentHeaderCell: {
     width: 52,
     textAlignVertical: "center",
     textAlign: "center",
-    color: MATCH_COLORS.textPrimary,
+    color: theme.COLORS.ON_DARK_TEXT,
     fontSize: 10,
     fontWeight: "800",
     borderRightWidth: 1,
-    borderRightColor: MATCH_COLORS.divider,
+    borderRightColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
   },
   opponentNameHeader: {
     flex: 1,
-    backgroundColor: MATCH_COLORS.teamBHeader,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).teamBHeader,
   },
   opponentRow: {
     height: 54,
     flexDirection: "row",
     alignItems: "stretch",
     borderTopWidth: 1,
-    borderTopColor: MATCH_COLORS.divider,
-    backgroundColor: MATCH_COLORS.surface,
+    borderTopColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
   },
   opponentMetric: {
     width: 52,
     textAlignVertical: "center",
     textAlign: "center",
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 11,
     fontWeight: "800",
     borderRightWidth: 1,
-    borderRightColor: MATCH_COLORS.divider,
+    borderRightColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
   },
   opponentIdentity: {
     flex: 1,
@@ -786,10 +801,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: MATCH_SPACING.xs,
     paddingHorizontal: MATCH_SPACING.sm,
-    backgroundColor: "rgba(107, 38, 50, 0.42)",
+    backgroundColor: theme.COLORS.WARNING_SURFACE,
   },
   vsLabel: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -800,7 +815,7 @@ const styles = StyleSheet.create({
   },
   opponentName: {
     flex: 1,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 11,
     fontWeight: "800",
   },
@@ -812,17 +827,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.md,
     borderTopLeftRadius: MATCH_RADIUS.card,
     borderTopRightRadius: MATCH_RADIUS.card,
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   weaponHeaderName: {
     flex: 1,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "800",
   },
   weaponHeaderMetric: {
     width: 64,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "800",
     textAlign: "right",
@@ -834,11 +849,11 @@ const styles = StyleSheet.create({
     marginHorizontal: MATCH_SPACING.lg,
     paddingHorizontal: MATCH_SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: MATCH_COLORS.divider,
-    backgroundColor: MATCH_COLORS.surface,
+    borderTopColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
   },
   weaponRowAlternate: {
-    backgroundColor: MATCH_COLORS.surfaceElevated,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surfaceElevated,
   },
   weaponIdentity: {
     flex: 1,
@@ -851,7 +866,7 @@ const styles = StyleSheet.create({
     width: 92,
   },
   weaponName: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -861,14 +876,14 @@ const styles = StyleSheet.create({
   },
   weaponMetric: {
     width: 64,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 13,
     fontWeight: "800",
     textAlign: "right",
   },
   partialText: {
     marginHorizontal: MATCH_SPACING.lg,
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 12,
   },
-});
+})));

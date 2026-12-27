@@ -1,3 +1,4 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 import React from "react";
 import { useFocusEffect } from "expo-router";
 import { LayoutChangeEvent, ScrollView } from "react-native";
@@ -8,7 +9,7 @@ import {
 import { useMotionPreference as useReducedMotion } from "~/hooks/useMotionPreference";
 import { useSystemChromeStore } from "~/hooks/useSystemChromeStore";
 import { TabKey } from "~/components/GalleryProfile";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { MOTION_TIMING } from "~/constants/Motion";
 import { getProfileChromeTone, PROFILE_INFO_COLORS } from "~/features/profile/profile-visual-policy";
 import {
@@ -27,6 +28,8 @@ const PROFILE_STATS_FETCH_DELAY_MS = PROFILE_MODE_MORPH_DURATION_MS + 120;
 type Props = Pick<ReturnType<typeof useProfileSession>, "viewportWidth" | "hasAuth" | "fetchMatches" | "user">;
 
 export function useProfileMotion({ viewportWidth, hasAuth, fetchMatches, user }: Props) {
+  const designTheme = useDesignSystem();
+  const themedPROFILE_INFO_COLORS = useThemeValue(PROFILE_INFO_COLORS);
 
   const [activeTab, setActiveTab] = React.useState<TabKey>("loadout");
   const reduceMotionEnabled = useReducedMotion();
@@ -114,21 +117,21 @@ export function useProfileMotion({ viewportWidth, hasAuth, fetchMatches, user }:
     color: interpolateColor(
         Math.min(1, Math.abs(segmentProgress.value)),
         [0, 1],
-        ["#11181c", "rgba(255,255,255,0.6)"]
+        [designTheme.COLORS.ON_SELECTED, designTheme.COLORS.TEXT_SECONDARY]
     ),
   }));
   const skinsSegmentLabelAnimatedStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
         Math.min(1, Math.abs(segmentProgress.value - 1)),
         [0, 1],
-        ["#11181c", "rgba(255,255,255,0.6)"]
+        [designTheme.COLORS.ON_SELECTED, designTheme.COLORS.TEXT_SECONDARY]
     ),
   }));
   const collectionSegmentLabelAnimatedStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
         Math.min(1, Math.abs(segmentProgress.value - 2)),
         [0, 1],
-        ["#11181c", "rgba(255,255,255,0.6)"]
+        [designTheme.COLORS.ON_SELECTED, designTheme.COLORS.TEXT_SECONDARY]
     ),
   }));
 
@@ -185,19 +188,19 @@ export function useProfileMotion({ viewportWidth, hasAuth, fetchMatches, user }:
     color: interpolateColor(
       pageModeProgress.value,
       [0, 1],
-      [COLORS.TEXT_PRIMARY, PROFILE_INFO_COLORS.textPrimary]
+      [designTheme.COLORS.TEXT_PRIMARY, themedPROFILE_INFO_COLORS.textPrimary]
     ),
   }));
   const profileBalancePillAnimatedStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       pageModeProgress.value,
       [0, 1],
-      [COLORS.PURE_BLACK, PROFILE_INFO_COLORS.card]
+      [designTheme.COLORS.PURE_BLACK, themedPROFILE_INFO_COLORS.card]
     ),
     borderColor: interpolateColor(
       pageModeProgress.value,
       [0, 1],
-      ["transparent", PROFILE_INFO_COLORS.border]
+      ["transparent", themedPROFILE_INFO_COLORS.border]
     ),
   }));
 

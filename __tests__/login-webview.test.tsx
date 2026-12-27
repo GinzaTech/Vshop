@@ -175,6 +175,20 @@ describe("LoginWebView attempt lifecycle", () => {
     expect(JSON.stringify(renderer.toJSON())).not.toMatch(/native-secret|http-secret/);
   });
 
+  it("keeps the error after load end and reloads the existing attempt on retry", async () => {
+    await mount();
+    const url = web().props.source.uri;
+    expect(web().props.nestedScrollEnabled).toBe(true);
+    await act(async () => {
+      web().props.onError({ nativeEvent: { code: -2 } });
+      web().props.onLoadEnd();
+    });
+    const retry = renderer.root.findByProps({ testID: "retry-login-page" });
+    await act(async () => retry.props.onPress());
+    expect(web().props.source.uri).toBe(url);
+    expect(renderer.root.findAllByProps({ testID: "retry-login-page" })).toHaveLength(0);
+  });
+
   it("preserves the host allowlist and ignores empty navigation", async () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await mount();

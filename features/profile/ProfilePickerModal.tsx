@@ -1,3 +1,6 @@
+import { SignalTouch } from "~/components/ui/SignalPress";
+import SignalTab from "~/components/ui/SignalTab";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 // ===== ProfilePickerModal.tsx – Modal chọn skin/spray/flex/card/title =====
 // Presentational component: nhận toàn bộ options + callbacks equip từ
 // ProfileScreen. Hiển thị 5 nhánh theo pickerState.type (weapon/expression/
@@ -15,7 +18,7 @@ import AppIcon from "~/components/ui/AppIcon";
 import ContentCardTouchable from "~/components/ui/ContentCardTouchable";
 import { ProfilePickerSkinMetadata, pickerGlassStyles } from "./ProfilePickerGlassUI";
 import { getProfilePickerGeometry } from "./profile-picker-geometry";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { FALLBACK_IMAGE, formatSpraySlot, type EquippedSpray, type EquippedWeapon, type IdentityDetails } from "~/components/GalleryProfile";
 import { getContentTierVisual } from "~/utils/content-tier";
 import { styles } from "~/features/profile/profile-screen.styles";
@@ -99,6 +102,8 @@ export function ProfilePickerModal({
   setIdentityPickerQuery,
   updatingLoadout,
 }: ProfilePickerModalProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
     const { t } = useTranslation();
     const geometry = getProfilePickerGeometry(useAppWindowDimensions(), pickerState?.type);
     const { closeButtonRef, sheetRef, handleNativeShow } = usePickerModalFocus(Boolean(pickerState), handleDismissPicker);
@@ -173,7 +178,7 @@ export function ProfilePickerModal({
           <Modal
               visible
               onDismiss={handleDismissPicker}
-              contentContainerStyle={styles.pickerModalContainer}
+              contentContainerStyle={themedStyles.pickerModalContainer}
           >
             <View style={[pickerGlassStyles.viewport, { height: geometry.viewportHeight }]}>
             <View
@@ -181,19 +186,19 @@ export function ProfilePickerModal({
                 testID={testID}
                 accessibilityViewIsModal
                 style={[
-                  styles.pickerSheet,
+                  themedStyles.pickerSheet,
                   { backgroundColor: palette.card, borderColor: palette.cardBorder },
                   pickerGlassStyles.sheet,
                 ]}
             >
-              <View style={styles.pickerHandle} />
-              <View style={styles.pickerHeaderRow}>
-                <View style={styles.pickerHeaderText}>
-                  <Text style={[styles.pickerTitle, { color: palette.textPrimary }]}>
+              <View style={themedStyles.pickerHandle} />
+              <View style={themedStyles.pickerHeaderRow}>
+                <View style={themedStyles.pickerHeaderText}>
+                  <Text style={[themedStyles.pickerTitle, { color: palette.textPrimary }]}>
                     {title}
                   </Text>
                   <Text
-                      style={[styles.pickerSubtitle, { color: palette.textSecondary }]}
+                      style={[themedStyles.pickerSubtitle, { color: palette.textSecondary }]}
                   >
                     {subtitle}
                   </Text>
@@ -201,14 +206,14 @@ export function ProfilePickerModal({
                 {pickerLoading || updatingLoadout ? (
                     <ActivityIndicator animating color={palette.accent} />
                 ) : null}
-                <TouchableOpacity
+                <SignalTouch
                     ref={closeButtonRef}
                     accessibilityLabel={t("common.close", { defaultValue: "Đóng" })}
                     accessibilityRole="button"
                     activeOpacity={0.8}
                     onPress={handleDismissPicker}
                     style={[
-                      styles.pickerCloseButton,
+                      themedStyles.pickerCloseButton,
                       {
                         backgroundColor: palette.chipBackground,
                         borderColor: palette.cardBorder,
@@ -221,11 +226,11 @@ export function ProfilePickerModal({
                     name="close"
                     size={18}
                   />
-                </TouchableOpacity>
+                </SignalTouch>
               </View>
 
               {pickerError ? (
-                  <Text style={styles.pickerErrorText}>{pickerError}</Text>
+                  <Text style={themedStyles.pickerErrorText}>{pickerError}</Text>
               ) : null}
 
               {pickerState.type === "player-card" ||
@@ -237,7 +242,7 @@ export function ProfilePickerModal({
                       value={identityPickerQuery}
                       onChangeText={setIdentityPickerQuery}
                       style={[
-                        styles.identityPickerSearch,
+                        themedStyles.identityPickerSearch,
                         pickerGlassStyles.target,
                         {
                           backgroundColor: palette.background,
@@ -259,9 +264,9 @@ export function ProfilePickerModal({
                       keyExtractor={(option) => option.id}
                       key={`${pickerState.type}-${geometry.columns}`}
                       numColumns={geometry.columns}
-                      style={[styles.pickerList, pickerGlassStyles.list]}
-                      contentContainerStyle={styles.pickerListContent}
-                      columnWrapperStyle={styles.pickerGridRow}
+                      style={[themedStyles.pickerList, pickerGlassStyles.list]}
+                      contentContainerStyle={themedStyles.pickerListContent}
+                      columnWrapperStyle={themedStyles.pickerGridRow}
                       showsVerticalScrollIndicator={false}
                       removeClippedSubviews
                       initialNumToRender={6}
@@ -269,13 +274,13 @@ export function ProfilePickerModal({
                       windowSize={5}
                       updateCellsBatchingPeriod={16}
                       ListEmptyComponent={
-                        <View style={styles.pickerEmptyState}>
+                        <View style={themedStyles.pickerEmptyState}>
                           {pickerLoading ? (
                               <ActivityIndicator animating color={palette.accent} />
                           ) : (
                               <Text
                                   style={[
-                                    styles.pickerEmptyText,
+                                    themedStyles.pickerEmptyText,
                                     { color: palette.textSecondary },
                                   ]}
                               >
@@ -306,7 +311,7 @@ export function ProfilePickerModal({
                                     })
                                 }
                                 style={[
-                                  styles.pickerOptionCard,
+                                  themedStyles.pickerOptionCard,
                                   pickerGlassStyles.option,
                                   { width: geometry.cardWidth },
                                   {
@@ -317,7 +322,7 @@ export function ProfilePickerModal({
                             >
                               <View
                                   style={[
-                                    styles.pickerOptionVisual,
+                                    themedStyles.pickerOptionVisual,
                                     pickerGlassStyles.visual,
                                     { height: geometry.artHeight },
                                     {
@@ -331,7 +336,7 @@ export function ProfilePickerModal({
                                         option.chromaId || option.skinLevelId || option.id
                                     }:display`}
                                     source={option.image ? { uri: option.image } : FALLBACK_IMAGE}
-                                    style={styles.pickerOptionImage}
+                                    style={themedStyles.pickerOptionImage}
                                     contentFit="contain"
                                     cachePolicy="memory-disk"
                                     transition={0}
@@ -339,7 +344,7 @@ export function ProfilePickerModal({
                               </View>
                               <Text
                                   style={[
-                                    styles.pickerOptionTitle,
+                                    themedStyles.pickerOptionTitle,
                                   pickerGlassStyles.name,
                                     { color: palette.textPrimary },
                                   ]}
@@ -351,7 +356,7 @@ export function ProfilePickerModal({
                               {option.selected ? (
                                   <Text
                                       style={[
-                                        styles.pickerSelectedText,
+                                        themedStyles.pickerSelectedText,
                                         { color: palette.accent },
                                       ]}
                                   >
@@ -369,7 +374,7 @@ export function ProfilePickerModal({
                     <View
                         accessibilityRole="tablist"
                         style={[
-                          styles.expressionPickerTabs,
+                          themedStyles.expressionPickerTabs,
                           {
                             backgroundColor: palette.chipBackground,
                             borderColor: palette.cardBorder,
@@ -380,46 +385,47 @@ export function ProfilePickerModal({
                         const active = pickerState.mode === mode;
 
                         return (
-                            <TouchableOpacity
-                                key={mode}
-                                accessibilityRole="tab"
-                                accessibilityState={{ selected: active }}
-                                activeOpacity={0.85}
-                                onPress={() =>
-                                    handleOpenExpressionPicker(
-                                        pickerState.expression,
-                                        mode
-                                    )
-                                }
-                                style={[
-                                  styles.expressionPickerTab,
-                                  pickerGlassStyles.target,
-                                  {
-                                    backgroundColor: active
-                                        ? COLORS.PURE_BLACK
-                                        : "transparent",
-                                  },
-                                ]}
-                            >
-                              <Text
+                            <SignalTab key={mode}>
+                              <TouchableOpacity
+                                  accessibilityRole="tab"
+                                  accessibilityState={{ selected: active }}
+                                  activeOpacity={0.85}
+                                  onPress={() =>
+                                      handleOpenExpressionPicker(
+                                          pickerState.expression,
+                                          mode
+                                      )
+                                  }
                                   style={[
-                                    styles.expressionPickerTabText,
+                                    themedStyles.expressionPickerTab,
+                                    pickerGlassStyles.target,
                                     {
-                                      color: active
-                                          ? COLORS.PURE_WHITE
-                                          : palette.textSecondary,
+                                      backgroundColor: active
+                                          ? designTheme.COLORS.PURE_BLACK
+                                          : "transparent",
                                     },
                                   ]}
                               >
-                                {mode === "flex"
-                                    ? t("equip_page.expressions.flex", {
-                                      defaultValue: "Flex",
-                                    })
-                                    : t("equip_page.expressions.graffiti", {
-                                      defaultValue: "Graffiti",
-                                    })}
-                              </Text>
-                            </TouchableOpacity>
+                                <Text
+                                    style={[
+                                      themedStyles.expressionPickerTabText,
+                                      {
+                                        color: active
+                                            ? designTheme.COLORS.PURE_WHITE
+                                            : palette.textSecondary,
+                                      },
+                                    ]}
+                                >
+                                  {mode === "flex"
+                                      ? t("equip_page.expressions.flex", {
+                                        defaultValue: "Flex",
+                                      })
+                                      : t("equip_page.expressions.graffiti", {
+                                        defaultValue: "Graffiti",
+                                      })}
+                                </Text>
+                              </TouchableOpacity>
+                            </SignalTab>
                         );
                       })}
                     </View>
@@ -430,9 +436,9 @@ export function ProfilePickerModal({
                         }
                         key={`${pickerState.type}-${geometry.columns}`}
                       numColumns={geometry.columns}
-                        style={[styles.pickerList, pickerGlassStyles.list]}
-                        contentContainerStyle={styles.pickerListContent}
-                        columnWrapperStyle={styles.pickerGridRow}
+                        style={[themedStyles.pickerList, pickerGlassStyles.list]}
+                        contentContainerStyle={themedStyles.pickerListContent}
+                        columnWrapperStyle={themedStyles.pickerGridRow}
                         showsVerticalScrollIndicator={false}
                         removeClippedSubviews
                         initialNumToRender={6}
@@ -440,13 +446,13 @@ export function ProfilePickerModal({
                         windowSize={5}
                         updateCellsBatchingPeriod={16}
                         ListEmptyComponent={
-                          <View style={styles.pickerEmptyState}>
+                          <View style={themedStyles.pickerEmptyState}>
                             {pickerLoading ? (
                                 <ActivityIndicator animating color={palette.accent} />
                             ) : (
                                 <Text
                                     style={[
-                                      styles.pickerEmptyText,
+                                      themedStyles.pickerEmptyText,
                                       { color: palette.textSecondary },
                                     ]}
                                 >
@@ -475,11 +481,11 @@ export function ProfilePickerModal({
                                     )
                                 }
                                 style={[
-                                  styles.pickerOptionCard,
+                                  themedStyles.pickerOptionCard,
                                   pickerGlassStyles.option,
                                   { width: geometry.cardWidth, minHeight: geometry.optionMinHeight, paddingVertical: geometry.optionPaddingVertical },
                                   {
-                                    backgroundColor: COLORS.SURFACE_MUTED,
+                                    backgroundColor: designTheme.COLORS.SURFACE_MUTED,
                                     borderColor: option.selected
                                         ? palette.accent
                                         : palette.cardBorder,
@@ -488,7 +494,7 @@ export function ProfilePickerModal({
                             >
                               <View
                                   style={[
-                                    styles.pickerOptionVisual,
+                                    themedStyles.pickerOptionVisual,
                                     pickerGlassStyles.visual,
                                     { height: geometry.artHeight },
                                     {
@@ -502,19 +508,19 @@ export function ProfilePickerModal({
                                     source={
                                       option.icon ? { uri: option.icon } : FALLBACK_IMAGE
                                     }
-                                    style={styles.pickerOptionImage}
+                                    style={themedStyles.pickerOptionImage}
                                     contentFit="contain"
                                     cachePolicy="memory-disk"
                                     transition={0}
                                 />
                               </View>
-                              <Text style={[styles.pickerOptionTitle, pickerGlassStyles.name, { color: palette.textPrimary }]}>
+                              <Text style={[themedStyles.pickerOptionTitle, pickerGlassStyles.name, { color: palette.textPrimary }]}>
                                 {option.name}
                               </Text>
                               {option.selected ? (
                                   <Text
                                       style={[
-                                        styles.pickerSelectedText,
+                                        themedStyles.pickerSelectedText,
                                         { color: palette.accent },
                                       ]}
                                   >
@@ -535,19 +541,19 @@ export function ProfilePickerModal({
                       keyExtractor={(option) => option.id}
                       key={`${pickerState.type}-${geometry.columns}`}
                       numColumns={geometry.columns}
-                      style={[styles.pickerList, pickerGlassStyles.list]}
-                      contentContainerStyle={styles.pickerListContent}
-                      columnWrapperStyle={styles.pickerGridRow}
+                      style={[themedStyles.pickerList, pickerGlassStyles.list]}
+                      contentContainerStyle={themedStyles.pickerListContent}
+                      columnWrapperStyle={themedStyles.pickerGridRow}
                       showsVerticalScrollIndicator={false}
                       removeClippedSubviews
                       initialNumToRender={10}
                       maxToRenderPerBatch={8}
                       windowSize={7}
                       ListEmptyComponent={
-                        <View style={styles.pickerEmptyState}>
+                        <View style={themedStyles.pickerEmptyState}>
                           <Text
                               style={[
-                                styles.pickerEmptyText,
+                                themedStyles.pickerEmptyText,
                                 { color: palette.textSecondary },
                               ]}
                           >
@@ -564,7 +570,7 @@ export function ProfilePickerModal({
                               disabled={pickerBusy}
                               onPress={() => handleEquipIdentity("player-card", option.id)}
                               style={[
-                                styles.identityPlayerCardOption,
+                                themedStyles.identityPlayerCardOption,
                                 pickerGlassStyles.option,
                                 { width: geometry.cardWidth },
                                 {
@@ -577,14 +583,14 @@ export function ProfilePickerModal({
                           >
                             <View
                                 style={[
-                                  styles.identityPlayerCardVisual,
+                                  themedStyles.identityPlayerCardVisual,
                                   { backgroundColor: palette.chipBackground },
                                 ]}
                             >
                               <Image
                                   cacheId={`player-card:${option.id}:picker`}
                                   source={option.image ? { uri: option.image } : FALLBACK_IMAGE}
-                                  style={styles.identityPlayerCardImage}
+                                  style={themedStyles.identityPlayerCardImage}
                                   contentFit="cover"
                                   cachePolicy="memory-disk"
                                   recyclingKey={option.id}
@@ -592,12 +598,12 @@ export function ProfilePickerModal({
                               {option.selected ? (
                                   <View
                                       style={[
-                                        styles.identityPickerSelectedBadge,
+                                        themedStyles.identityPickerSelectedBadge,
                                         { backgroundColor: palette.accent },
                                       ]}
                                   >
                                     <AppIcon
-                                      color={COLORS.PURE_WHITE}
+                                      color={designTheme.COLORS.PURE_WHITE}
                                       decorative
                                       name="selected"
                                       size={13}
@@ -607,7 +613,7 @@ export function ProfilePickerModal({
                             </View>
                             <Text
                                 style={[
-                                  styles.identityPlayerCardName,
+                                  themedStyles.identityPlayerCardName,
                                   pickerGlassStyles.cardName,
                                   { color: palette.textPrimary },
                                 ]}
@@ -624,18 +630,18 @@ export function ProfilePickerModal({
                   <FlatList
                       data={filteredPlayerTitleOptions}
                       keyExtractor={(option) => option.id}
-                      style={[styles.pickerList, pickerGlassStyles.list]}
-                      contentContainerStyle={styles.identityTitleListContent}
+                      style={[themedStyles.pickerList, pickerGlassStyles.list]}
+                      contentContainerStyle={themedStyles.identityTitleListContent}
                       showsVerticalScrollIndicator={false}
                       removeClippedSubviews
                       initialNumToRender={12}
                       maxToRenderPerBatch={10}
                       windowSize={7}
                       ListEmptyComponent={
-                        <View style={styles.pickerEmptyState}>
+                        <View style={themedStyles.pickerEmptyState}>
                           <Text
                               style={[
-                                styles.pickerEmptyText,
+                                themedStyles.pickerEmptyText,
                                 { color: palette.textSecondary },
                               ]}
                           >
@@ -646,15 +652,15 @@ export function ProfilePickerModal({
                         </View>
                       }
                       renderItem={({ item: option }) => (
-                          <View style={{ marginBottom: 8, borderRadius: styles.identityTitleOption.borderRadius }}>
-                          <TouchableOpacity
+                          <View style={{ marginBottom: 8, borderRadius: themedStyles.identityTitleOption.borderRadius }}>
+                          <SignalTouch
                               accessibilityRole="button"
                               accessibilityState={{ selected: option.selected, disabled: pickerBusy }}
                               activeOpacity={0.78}
                               disabled={pickerBusy}
                               onPress={() => handleEquipIdentity("player-title", option.id)}
                               style={[
-                                styles.identityTitleOption,
+                                themedStyles.identityTitleOption,
                                 pickerGlassStyles.title,
                                 {
                                   backgroundColor: option.selected ? palette.chipBackground : palette.card,
@@ -668,7 +674,7 @@ export function ProfilePickerModal({
                           >
                             <Text
                                 style={[
-                                  styles.identityTitleOptionText,
+                                  themedStyles.identityTitleOptionText,
                                   { color: palette.textPrimary },
                                 ]}
 
@@ -683,7 +689,7 @@ export function ProfilePickerModal({
                                   option.selected ? palette.accent : palette.textSecondary
                                 }
                             />
-                          </TouchableOpacity>
+                          </SignalTouch>
                           </View>
                       )}
                   />
@@ -694,9 +700,9 @@ export function ProfilePickerModal({
                       keyExtractor={(option) => option.id}
                       key={`${pickerState.type}-${geometry.columns}`}
                       numColumns={geometry.columns}
-                      style={[styles.pickerList, pickerGlassStyles.list]}
-                      contentContainerStyle={styles.pickerListContent}
-                      columnWrapperStyle={styles.pickerGridRow}
+                      style={[themedStyles.pickerList, pickerGlassStyles.list]}
+                      contentContainerStyle={themedStyles.pickerListContent}
+                      columnWrapperStyle={themedStyles.pickerGridRow}
                       showsVerticalScrollIndicator={false}
                       removeClippedSubviews
                       initialNumToRender={6}
@@ -704,13 +710,13 @@ export function ProfilePickerModal({
                       windowSize={5}
                       updateCellsBatchingPeriod={16}
                       ListEmptyComponent={
-                        <View style={styles.pickerEmptyState}>
+                        <View style={themedStyles.pickerEmptyState}>
                           {pickerLoading ? (
                               <ActivityIndicator animating color={palette.accent} />
                           ) : (
                               <Text
                                   style={[
-                                    styles.pickerEmptyText,
+                                    themedStyles.pickerEmptyText,
                                     { color: palette.textSecondary },
                                   ]}
                               >
@@ -727,11 +733,11 @@ export function ProfilePickerModal({
                               disabled={pickerBusy}
                               onPress={() => handleEquipSpray(pickerState.spray, option)}
                               style={[
-                                styles.pickerOptionCard,
+                                themedStyles.pickerOptionCard,
                                 pickerGlassStyles.option,
                                 { width: geometry.cardWidth, minHeight: geometry.optionMinHeight, paddingVertical: geometry.optionPaddingVertical },
                                 {
-                                  backgroundColor: COLORS.SURFACE_MUTED,
+                                  backgroundColor: designTheme.COLORS.SURFACE_MUTED,
                                   borderColor: option.selected
                                       ? palette.accent
                                       : palette.cardBorder,
@@ -740,7 +746,7 @@ export function ProfilePickerModal({
                           >
                             <View
                                 style={[
-                                  styles.pickerOptionVisual,
+                                  themedStyles.pickerOptionVisual,
                                     pickerGlassStyles.visual,
                                     { height: geometry.artHeight },
                                   {
@@ -752,7 +758,7 @@ export function ProfilePickerModal({
                               <Image
                                   cacheId={`spray:${option.id}:display`}
                                   source={option.icon ? { uri: option.icon } : FALLBACK_IMAGE}
-                                  style={styles.pickerOptionImage}
+                                  style={themedStyles.pickerOptionImage}
                                   contentFit="contain"
                                   cachePolicy="memory-disk"
                                   transition={0}
@@ -760,7 +766,7 @@ export function ProfilePickerModal({
                             </View>
                             <Text
                                 style={[
-                                  styles.pickerOptionTitle,
+                                  themedStyles.pickerOptionTitle,
                                   pickerGlassStyles.name,
                                   { color: palette.textPrimary },
                                 ]}
@@ -771,7 +777,7 @@ export function ProfilePickerModal({
                             {option.selected ? (
                                 <Text
                                     style={[
-                                      styles.pickerSelectedText,
+                                      themedStyles.pickerSelectedText,
                                       { color: palette.accent },
                                     ]}
                                 >
@@ -787,20 +793,20 @@ export function ProfilePickerModal({
               {pickerState.type === "weapon" && activeWeaponChroma ? (
                   <View
                       style={[
-                        styles.chromaPanel,
+                        themedStyles.chromaPanel,
                         {
                           backgroundColor: palette.background,
                           borderColor: palette.cardBorder,
                         },
                       ]}
                   >
-                    <TouchableOpacity
+                    <SignalTouch
                         activeOpacity={0.85}
                         accessibilityRole="button"
                         accessibilityLabel="Đóng bảng chọn màu"
                         onPress={() => setActiveWeaponChroma(null)}
                         style={[
-                          styles.chromaPanelClose,
+                          themedStyles.chromaPanelClose,
                           {
                             backgroundColor: palette.chipBackground,
                             borderColor: palette.cardBorder,
@@ -813,24 +819,24 @@ export function ProfilePickerModal({
                         name="close"
                         size={16}
                       />
-                    </TouchableOpacity>
+                    </SignalTouch>
                     <Text
-                        style={[styles.chromaPanelTitle, pickerGlassStyles.chromaHeading, { color: palette.textPrimary }]}
+                        style={[themedStyles.chromaPanelTitle, pickerGlassStyles.chromaHeading, { color: palette.textPrimary }]}
                     >
                       Chọn màu
                     </Text>
                     <Text
                         style={[
-                          styles.chromaPanelSubtitle,
+                          themedStyles.chromaPanelSubtitle,
                           pickerGlassStyles.chromaHeading,
                           { color: palette.textSecondary },
                         ]}
                     >
                       {activeWeaponChroma.option.name}
                     </Text>
-                    <View style={styles.chromaChipRow}>
+                    <View style={themedStyles.chromaChipRow}>
                       {activeWeaponChroma.option.chromas.map((chroma) => (
-                          <TouchableOpacity
+                          <SignalTouch
                               key={chroma.id}
                               accessibilityRole="button"
                               accessibilityLabel={chroma.name}
@@ -847,7 +853,7 @@ export function ProfilePickerModal({
                                   })
                               }
                               style={[
-                                styles.chromaChip,
+                                themedStyles.chromaChip,
                                 pickerGlassStyles.chromaChip,
                                 {
                                   backgroundColor: chroma.selected
@@ -860,7 +866,7 @@ export function ProfilePickerModal({
                                 },
                               ]}
                           >
-                            <View style={styles.chromaChipPreview}>
+                            <View style={themedStyles.chromaChipPreview}>
                               <Image
                                   cacheId={`skin-chroma:${chroma.id}:swatch`}
                                   source={
@@ -870,24 +876,24 @@ export function ProfilePickerModal({
                                             ? { uri: chroma.image }
                                             : FALLBACK_IMAGE
                                   }
-                                  style={styles.chromaChipPreviewImage}
+                                  style={themedStyles.chromaChipPreviewImage}
                                   contentFit="cover"
                               />
                             </View>
                             <Text
                                 style={[
-                                  styles.chromaChipText,
+                                  themedStyles.chromaChipText,
                                   pickerGlassStyles.chromaText,
                                   {
                                     color: chroma.selected
-                                        ? COLORS.PURE_WHITE
+                                        ? designTheme.COLORS.PURE_WHITE
                                         : palette.textPrimary,
                                   },
                                 ]}
                             >
                               {chroma.name}
                             </Text>
-                          </TouchableOpacity>
+                          </SignalTouch>
                       ))}
                     </View>
                   </View>

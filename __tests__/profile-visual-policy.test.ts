@@ -19,13 +19,13 @@ describe("profile visual policy", () => {
     });
   });
 
-  it("retains readable dark data cards on the common gray page", () => {
+  it("uses semantic Signal surfaces for player data", () => {
     expect(PROFILE_INFO_COLORS).toMatchObject({
       background: COLORS.BACKGROUND,
-      card: COLORS.ACCENT_DEEP,
-      surfaceSubtle: COLORS.VALORANT_DARK_BLUE,
-      textPrimary: COLORS.PURE_WHITE,
-      textSecondary: COLORS.ON_DARK_TEXT,
+      card: COLORS.SURFACE,
+      surfaceSubtle: COLORS.SURFACE_MUTED,
+      textPrimary: COLORS.TEXT_PRIMARY,
+      textSecondary: COLORS.TEXT_SECONDARY,
     });
     expect(PROFILE_INFO_COLORS.accent).not.toBe("#D5D1FF");
   });

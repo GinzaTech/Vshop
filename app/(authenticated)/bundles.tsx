@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== Import các thư viện =====
 import React from "react";
 import { Platform, ScrollView, StyleSheet, Text } from "react-native";
@@ -8,7 +10,7 @@ import BundleImage from "~/components/BundleImage";
 import CurrencyIcon from "~/components/CurrencyIcon";
 import { useUserStore } from "~/hooks/useUserStore";
 import { useBundleOwnership } from "~/hooks/useBundleOwnership";
-import { COLORS } from "~/constants/DesignSystem";
+
 import EmptyStateCard from "~/components/ui/EmptyStateCard";
 import InfoPill from "~/components/ui/InfoPill";
 import PageIntro from "~/components/ui/PageIntro";
@@ -31,6 +33,8 @@ import { formatVp } from "~/utils/bundle-display";
  * @returns {JSX.Element} Danh sách bundle hoặc EmptyStateCard nếu trống.
  */
 function Bundles() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   // Hook dịch thuật đa ngôn ngữ
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -51,9 +55,9 @@ function Bundles() {
   return (
     <ScrollView
       removeClippedSubviews={Platform.OS === "android"}
-      style={styles.screen}
+      style={themedStyles.screen}
       contentContainerStyle={[
-        styles.content,
+        themedStyles.content,
         { paddingBottom: getPrimaryTabContentBottomPadding(insets.bottom) },
       ]}
       refreshControl={
@@ -69,7 +73,7 @@ function Bundles() {
             <AppIcon
               name="bundle"
               size={38}
-              color={COLORS.TEXT_PRIMARY}
+              color={designTheme.COLORS.TEXT_PRIMARY}
               decorative
             />
           }
@@ -81,13 +85,13 @@ function Bundles() {
       {/* Tiêu đề trang */}
       <PageIntro
         title={t("bundles_page.title")}
-        style={styles.header}
+        style={themedStyles.header}
       />
 
       {/* Hiển thị số dư VP (Valorant Points) trên nền sáng */}
-      <InfoPill style={styles.balancePill}>
-        <CurrencyIcon icon="vp" style={styles.balanceIcon} />
-        <Text style={styles.balanceText}>{formatVp(user.balances.vp)}</Text>
+      <InfoPill style={themedStyles.balancePill}>
+        <CurrencyIcon icon="vp" style={themedStyles.balanceIcon} />
+        <Text style={themedStyles.balanceText}>{formatVp(user.balances.vp)}</Text>
       </InfoPill>
 
       {/* Mỗi bundle là một card detail trắng tự chứa (hero + giá + carousel) */}
@@ -95,8 +99,9 @@ function Bundles() {
         <BundleImage
           key={bundle.uuid}
           bundle={bundle}
-          // remainingSecs: thời gian còn lại của bundle (tính bằng giây)
+          // Durations share the original storefront receipt time across mounts.
           remainingSecs={user.shops.remainingSecs.bundles[index]}
+          fetchedAt={user.shops.fetchedAt}
           // isOwned: badge "đã sở hữu" theo entitlement của tài khoản hiện tại
           isOwned={isOwned}
         />
@@ -108,11 +113,11 @@ function Bundles() {
 }
 
 // ===== StyleSheet định nghĩa giao diện (chỉ token sáng) =====
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Shared gray page background; compact cards retain their own materials.
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   // Nội dung ScrollView: padding 20, bottom chừa chỗ cho tab bar
   content: {
@@ -129,21 +134,21 @@ const styles = StyleSheet.create({
   balancePill: {
     alignSelf: "flex-start",
     marginBottom: 22,
-    backgroundColor: COLORS.SURFACE,
-    borderColor: COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE,
+    borderColor: theme.COLORS.BORDER,
   },
   // Icon VP: 14x14, màu chữ chính, cách phải 8
   balanceIcon: {
     width: 14,
     height: 14,
     marginRight: 8,
-    tintColor: COLORS.TEXT_PRIMARY,
+    tintColor: theme.COLORS.TEXT_PRIMARY,
   },
   // Text số dư: màu chữ chính, đậm
   balanceText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontWeight: "700",
   },
-});
+})));
 
 export default Bundles;

@@ -17,7 +17,7 @@ export let defaultUser = {
       nightMarket: 0,
       accessory: 0,
     },
-  },
+  } as StorefrontSnapshot,
   balances: {                          // Số dư tiền tệ
     vp: 0,                              // Valorant Points (VP)
     rad: 0,                             // Radianite Points

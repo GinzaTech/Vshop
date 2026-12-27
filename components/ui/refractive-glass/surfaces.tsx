@@ -1,9 +1,11 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { AppState, StyleSheet, type View, type ViewProps } from "react-native";
 import Animated, { useAnimatedRef, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useIsFocused } from "expo-router";
-import { COLORS, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+
 import { useNativeGlassPreferences } from "~/components/ui/liquid-glass-native-policy";
 import { MORE_WHITE_WALLPAPER } from "../more-glass/MoreGlassWallpaper";
 import { MoreGlassRim } from "../more-glass/MoreGlassCard";
@@ -23,6 +25,7 @@ function FocusedGlassViewport(props: GlassViewportProps) {
   return <GlassViewportContent {...props} focused={focused} />;
 }
 function GlassViewportContent({ children, enabled, focused, wallpaperSource = MORE_WHITE_WALLPAPER, onLayout, ...props }: GlassViewportProps & { focused: boolean }) {
+  const designTheme = useDesignSystem();
   const root = useAnimatedRef<View>();
   const revision = useSharedValue(0), ready = useSharedValue(false);
   const revisionSequence = React.useRef(0);
@@ -81,7 +84,7 @@ function GlassViewportContent({ children, enabled, focused, wallpaperSource = MO
   const initialEnvironment = React.useMemo(() => ({ signals: [], clips: [] }), []);
   return <GlassSceneContext.Provider value={context}><GlassEnvironmentContext.Provider value={initialEnvironment}>
     <Animated.View {...props} ref={root} collapsable={false} testID={props.testID ?? "refractive-glass-viewport"}
-      style={[props.style, { backgroundColor: COLORS.BACKGROUND }]} onLayout={event => {
+      style={[props.style, { backgroundColor: designTheme.COLORS.BACKGROUND }]} onLayout={event => {
         const { width, height } = event.nativeEvent.layout;
         setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
         invalidate(); onLayout?.(event);
@@ -94,17 +97,19 @@ function GlassViewportContent({ children, enabled, focused, wallpaperSource = MO
   </GlassEnvironmentContext.Provider></GlassSceneContext.Provider>;
 }
 export function RefractiveGlassCard({ children, compact: _compact, onLayout, style, ...props }: GlassCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const scene = React.useContext(GlassSceneContext), environment = React.useContext(GlassEnvironmentContext);
   const ref = useAnimatedRef<View>(), id = React.useId();
   const register = scene?.register;
   React.useLayoutEffect(() => register?.({ id, ref, ...environment }), [register, id, ref, environment]);
   const opaque = scene?.opaque ?? false;
-  const material = useAnimatedStyle(() => ({ backgroundColor: opaque ? COLORS.SURFACE :
-    scene?.ready.value && scene.projection.value.visibleIds.includes(id) ? "transparent" : MORE_GLASS_MATERIAL.tint }), [scene, id, opaque]);
+  const material = useAnimatedStyle(() => ({ backgroundColor: opaque ? designTheme.COLORS.SURFACE :
+    scene?.ready.value && scene.projection.value.visibleIds.includes(id) ? "transparent" : designTheme.MORE_GLASS_MATERIAL.tint }), [scene, id, opaque]);
   const rim = useAnimatedStyle(() => ({ opacity: opaque || scene?.ready.value && scene.projection.value.visibleIds.includes(id) ? 0 : 1 }), [scene, id, opaque]);
   const descendants = React.useMemo(() => ({ signals: environment.signals,
-    clips: [...environment.clips, { ref, radius: MORE_GLASS_MATERIAL.radius }] }), [environment, ref]);
-  return <Animated.View {...props} ref={ref} collapsable={false} style={[style, styles.card, material]}
+    clips: [...environment.clips, { ref, radius: designTheme.MORE_GLASS_MATERIAL.radius }] }), [designTheme.MORE_GLASS_MATERIAL.radius, environment.clips, environment.signals, ref]);
+  return <Animated.View {...props} ref={ref} collapsable={false} style={[style, themedStyles.card, material]}
     onLayout={event => { scene?.invalidate(); onLayout?.(event); }}>
     <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, rim]}><MoreGlassRim /></Animated.View>
@@ -120,5 +125,5 @@ export function GlassClip({ children, height, materialOnly = false, onLayout, st
     style={[style, !materialOnly && { overflow: "hidden" }, clipStyle]} onLayout={event => { scene?.invalidate(); onLayout?.(event); }}>{children}</Animated.View></GlassEnvironmentContext.Provider>;
 }
 
-const styles = StyleSheet.create({ card: { borderRadius: MORE_GLASS_MATERIAL.radius, overflow: "hidden",
-  shadowOpacity: 0, shadowRadius: 0, elevation: 0, boxShadow: "none" } });
+const styles = createThemeValue((theme) => (StyleSheet.create({ card: { borderRadius: theme.MORE_GLASS_MATERIAL.radius, overflow: "hidden",
+  shadowOpacity: 0, shadowRadius: 0, elevation: 0, boxShadow: "none" } })));

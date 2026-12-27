@@ -1,9 +1,11 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
 // ===== ProfileHeroCard.tsx – Hero biến hình giữa hồ sơ trang bị và thông tin =====
 // Hai trạng thái dùng chung một bề mặt: nội dung trang bị tách/mờ khi card co,
 // sau đó nội dung hồ sơ ngang xuất hiện. Chiều quay về chạy ngược tự nhiên.
 
 import React from "react";
-import { LayoutChangeEvent, Pressable, Text, View } from "react-native";
+import { LayoutChangeEvent, Text, View } from "react-native";
 import Animated, {
   interpolate,
   interpolateColor,
@@ -22,7 +24,7 @@ import RankSplitGroup, {
 import TypewriterSwapText from "~/components/profile/TypewriterSwapText";
 import AppIcon from "~/components/ui/AppIcon";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { styles } from "~/features/profile/profile-screen.styles";
 import {
   PROFILE_HERO_COMPACT_HEIGHT,
@@ -89,21 +91,23 @@ export function ProfileHeroCard({
   synced,
   tagLine,
 }: ProfileHeroCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const { width, fontScale } = useAppWindowDimensions();
   const statRowHeight = Math.max(72, Math.ceil(72 * fontScale));
   const equipmentModeLabel = t("profile_page.hero_badge");
   const infoModeLabel = t("profile_page.player_info");
-  const modeLabelReserve = styles.heroModeLabelEquipmentSlot.paddingLeft + styles.heroModeLabelEquipmentSlot.paddingRight;
+  const modeLabelReserve = themedStyles.heroModeLabelEquipmentSlot.paddingLeft + themedStyles.heroModeLabelEquipmentSlot.paddingRight;
   // Keep both localized labels on one line while reserving the moving thumb.
-  const localizedModeWidth = Math.max(equipmentModeLabel.length, infoModeLabel.length) * styles.heroModeLabel.fontSize * Math.max(1, fontScale) * 0.52 + modeLabelReserve;
+  const localizedModeWidth = Math.max(equipmentModeLabel.length, infoModeLabel.length) * themedStyles.heroModeLabel.fontSize * Math.max(1, fontScale) * 0.52 + modeLabelReserve;
   const modeWidth = Math.min(
     Math.max(48, width - 64),
-    Math.ceil(Math.max(styles.heroModeToggle.width * Math.max(1, Math.min(fontScale, 1.25)), localizedModeWidth)),
+    Math.ceil(Math.max(themedStyles.heroModeToggle.width * Math.max(1, Math.min(fontScale, 1.25)), localizedModeWidth)),
   );
-  const modeVisualHeight = Math.max(styles.heroModeSurface.height, Math.ceil(styles.heroModeLabel.lineHeight * fontScale + 10));
-  const modeHeight = Math.max(styles.heroModeToggle.height, modeVisualHeight);
-  const regionTextMinWidth = Math.ceil(regionLabel.length * styles.heroRegionText.fontSize * 0.8 * Math.max(1, fontScale)) + 3;
+  const modeVisualHeight = Math.max(themedStyles.heroModeSurface.height, Math.ceil(themedStyles.heroModeLabel.lineHeight * fontScale + 10));
+  const modeHeight = Math.max(themedStyles.heroModeToggle.height, modeVisualHeight);
+  const regionTextMinWidth = Math.ceil(regionLabel.length * themedStyles.heroRegionText.fontSize * 0.8 * Math.max(1, fontScale)) + 3;
   const [heroLayoutHeight, setHeroLayoutHeight] = React.useState(
     PROFILE_HERO_EXPANDED_FALLBACK_HEIGHT
   );
@@ -170,19 +174,19 @@ export function ProfileHeroCard({
     backgroundColor: interpolateColor(
       heroModeProgress.value,
       [0, 1],
-      ["rgba(48, 164, 108, 0.18)", "rgba(255, 70, 85, 0.22)"]
+      [designTheme.COLORS.SURFACE_MUTED, designTheme.COLORS.SELECTED]
     ),
   }));
   const modeThumbStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: interpolate(heroModeProgress.value, [0, 1], [0, modeWidth - 2 * styles.heroModeThumb.left - styles.heroModeThumb.width]) },
+      { translateX: interpolate(heroModeProgress.value, [0, 1], [0, modeWidth - 2 * themedStyles.heroModeThumb.left - themedStyles.heroModeThumb.width]) },
     ],
   }));
   const modeLabelStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
       heroModeProgress.value,
       [0, 1],
-      [COLORS.SUCCESS, COLORS.VALORANT_RED]
+      [designTheme.COLORS.SUCCESS, designTheme.COLORS.ON_SELECTED]
     ),
   }));
   const balanceStatsStyle = useAnimatedStyle(() => ({
@@ -207,15 +211,15 @@ export function ProfileHeroCard({
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.heroCard, { height: heroLayoutHeight }]}
+      style={[themedStyles.heroCard, { height: heroLayoutHeight }]}
     >
       <Animated.View
         pointerEvents="none"
-        style={[styles.heroSurface, styles.heroExpandedSurface, expandedStyle]}
+        style={[themedStyles.heroSurface, themedStyles.heroExpandedSurface, expandedStyle]}
       />
       <Animated.View
         pointerEvents="none"
-        style={[styles.heroSurface, styles.heroCompactSurface, compactStyle]}
+        style={[themedStyles.heroSurface, themedStyles.heroCompactSurface, compactStyle]}
       />
       <Animated.View
         accessibilityElementsHidden={isPlayerInfoMode}
@@ -224,11 +228,11 @@ export function ProfileHeroCard({
         }
         onLayout={handleExpandedHeroLayout}
         pointerEvents={isPlayerInfoMode ? "none" : "auto"}
-        style={[styles.heroExpandedLayer, expandedStyle]}
+        style={[themedStyles.heroExpandedLayer, expandedStyle]}
       >
-        <View style={styles.heroTopRow}>
-          <Animated.View style={[styles.heroModeToggle, { width: modeWidth, height: modeHeight }]}>
-            <Pressable
+        <View style={themedStyles.heroTopRow}>
+          <Animated.View style={[themedStyles.heroModeToggle, { width: modeWidth, height: modeHeight }]}>
+            <SignalPress
               accessibilityHint={t("profile_page.switch_info_hint")}
               accessibilityLabel={t("profile_page.player_info")}
               accessibilityRole="button"
@@ -240,25 +244,25 @@ export function ProfileHeroCard({
               disabled={profileModeTransitioning}
               onPress={onToggleMode}
               style={({ pressed }) => [
-                styles.heroModePressTarget,
-                pressed && !profileModeTransitioning && styles.heroModePressed,
+                themedStyles.heroModePressTarget,
+                pressed && !profileModeTransitioning && themedStyles.heroModePressed,
               ]}
             >
               <Animated.View
                 pointerEvents="none"
                 testID="profile-mode-pill-surface"
                 style={[
-                  styles.heroModeSurface,
+                  themedStyles.heroModeSurface,
                   { height: modeVisualHeight, top: (modeHeight - modeVisualHeight) / 2 },
                   modeToggleStyle,
                 ]}
               />
               <Animated.View
                 pointerEvents="none"
-                style={[styles.heroModeThumb, { top: (modeHeight - styles.heroModeThumb.height) / 2 }, modeThumbStyle]}
+                style={[themedStyles.heroModeThumb, { top: (modeHeight - themedStyles.heroModeThumb.height) / 2 }, modeThumbStyle]}
               >
                 <AppIcon
-                  color={COLORS.PURE_WHITE}
+                  color={isPlayerInfoMode ? designTheme.COLORS.SIGNAL_TEXT : designTheme.COLORS.SUCCESS}
                   decorative
                   name={
                     isPlayerInfoMode
@@ -269,8 +273,8 @@ export function ProfileHeroCard({
                 />
               </Animated.View>
               <View pointerEvents="none" style={[
-                styles.heroModeLabelViewport,
-                isPlayerInfoMode ? styles.heroModeLabelInfoSlot : styles.heroModeLabelEquipmentSlot,
+                themedStyles.heroModeLabelViewport,
+                isPlayerInfoMode ? themedStyles.heroModeLabelInfoSlot : themedStyles.heroModeLabelEquipmentSlot,
               ]}>
                 <TypewriterSwapText
                   animate={!profileModeTransitioning}
@@ -278,7 +282,7 @@ export function ProfileHeroCard({
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.78}
-                  style={[styles.heroModeLabel, modeLabelStyle]}
+                  style={[themedStyles.heroModeLabel, modeLabelStyle]}
                   text={
                     isPlayerInfoMode
                       ? infoModeLabel
@@ -286,59 +290,59 @@ export function ProfileHeroCard({
                   }
                 />
               </View>
-            </Pressable>
+            </SignalPress>
           </Animated.View>
-          <Pressable
+          <SignalPress
             accessibilityLabel={regionLabel}
             accessibilityRole="button"
             onPress={onRegionPress}
             style={({ pressed }) => [
-              styles.heroRegionPill,
-              pressed && styles.heroModePressed,
+              themedStyles.heroRegionPill,
+              pressed && themedStyles.heroModePressed,
             ]}
           >
-            <View style={styles.heroRegionSurface}>
+            <View style={themedStyles.heroRegionSurface}>
               <AppIcon
-                color={COLORS.PURE_WHITE}
+                color={designTheme.COLORS.TEXT_SECONDARY}
                 decorative
                 name="region"
                 size={13}
               />
-              <Text numberOfLines={1} style={[styles.heroRegionText, { minWidth: regionTextMinWidth }]}>{regionLabel}</Text>
+              <Text numberOfLines={1} style={[themedStyles.heroRegionText, { minWidth: regionTextMinWidth }]}>{regionLabel}</Text>
             </View>
-          </Pressable>
+          </SignalPress>
         </View>
 
-        <View style={styles.heroNameRow}>
-          <Text style={styles.heroTitle}>
+        <View style={themedStyles.heroNameRow}>
+          <Text style={themedStyles.heroTitle}>
             {name}
           </Text>
           {tagLine ? (
-            <View style={styles.heroTagPill}>
-              <Text numberOfLines={1} style={styles.heroTagText}>#{tagLine}</Text>
+            <View style={themedStyles.heroTagPill}>
+              <Text numberOfLines={1} style={themedStyles.heroTagText}>#{tagLine}</Text>
             </View>
           ) : null}
         </View>
-        <View style={styles.heroMetaRow}>
-          <View style={styles.heroMetaPill}>
+        <View style={themedStyles.heroMetaRow}>
+          <View style={themedStyles.heroMetaPill}>
             <AppIcon
-              color="rgba(255,255,255,0.7)"
+              color={designTheme.COLORS.TEXT_SECONDARY}
               decorative
               name="rank"
               size={13}
             />
-            <Text style={styles.heroMetaText}>
+            <Text style={themedStyles.heroMetaText}>
               {t("profile_page.level", { level: accountLevel })}
             </Text>
           </View>
-          <View style={styles.heroMetaPill}>
+          <View style={themedStyles.heroMetaPill}>
             <AppIcon
-              color="rgba(255,255,255,0.7)"
+              color={hasAuth ? designTheme.COLORS.SUCCESS : designTheme.COLORS.WARNING}
               decorative
               name={hasAuth ? "accountSynced" : "accountWarning"}
               size={13}
             />
-            <Text style={styles.heroMetaText}>
+            <Text style={themedStyles.heroMetaText}>
               {hasAuth
                 ? t("profile_page.account_synced")
                 : t("profile_page.sign_in_required")}
@@ -347,9 +351,9 @@ export function ProfileHeroCard({
         </View>
 
         <Animated.View
-          style={[styles.heroStatsViewport, statsVisibilityStyle]}
+          style={[themedStyles.heroStatsViewport, statsVisibilityStyle]}
         >
-          <View style={styles.heroStatsRow}>
+          <View style={themedStyles.heroStatsRow}>
             {profileStats.map((balanceStat, index) => {
               const visibleStat = balanceStat;
               const splitStyle =
@@ -362,23 +366,23 @@ export function ProfileHeroCard({
               return (
                 <Animated.View
                   key={balanceStat.key}
-                  style={[styles.heroStatCard, splitStyle]}
+                  style={[themedStyles.heroStatCard, splitStyle]}
                 >
-                  <View style={styles.heroStatLabelRow}>
-                    <View style={styles.heroStatIconViewport}>
+                  <View style={themedStyles.heroStatLabelRow}>
+                    <View style={themedStyles.heroStatIconViewport}>
                       <Animated.View
-                        style={[styles.heroStatIconLayer, balanceStatsStyle]}
+                        style={[themedStyles.heroStatIconLayer, balanceStatsStyle]}
                       >
                         <CurrencyIcon
                           icon={balanceStat.icon}
-                          style={styles.heroStatIcon}
+                          style={themedStyles.heroStatIcon}
                         />
                       </Animated.View>
                       <Animated.View
-                        style={[styles.heroStatIconLayer, playerStatsStyle]}
+                        style={[themedStyles.heroStatIconLayer, playerStatsStyle]}
                       >
                         <AppIcon
-                          color={COLORS.VALORANT_RED}
+                          color={designTheme.COLORS.SIGNAL_TEXT}
                           decorative
                           name="playerStats"
                           size={15}
@@ -394,8 +398,8 @@ export function ProfileHeroCard({
                       numberOfLines={1}
                       showCursor={false}
                       style={[
-                        styles.heroStatLabel,
-                        isPlayerInfoMode && styles.playerStatLabel,
+                        themedStyles.heroStatLabel,
+                        isPlayerInfoMode && themedStyles.playerStatLabel,
                       ]}
                       text={visibleStat.label}
                       typingSpeed={36}
@@ -405,7 +409,7 @@ export function ProfileHeroCard({
                     adjustsFontSizeToFit
                     minimumFontScale={0.82}
                     numberOfLines={1}
-                    style={styles.heroStatValue}
+                    style={themedStyles.heroStatValue}
                   >
                     {String(visibleStat.value)}
                   </Text>
@@ -415,14 +419,14 @@ export function ProfileHeroCard({
           </View>
         </Animated.View>
 
-        <View style={[styles.heroRankRow, { height: statRowHeight }]}>
-          <Animated.View style={[styles.heroRankHalf, leftRankSplitStyle]}>
+        <View style={[themedStyles.heroRankRow, { height: statRowHeight }]}>
+          <Animated.View style={[themedStyles.heroRankHalf, leftRankSplitStyle]}>
             <RankSplitGroup
               animateText={!profileModeTransitioning}
               contentMode={rankSplitContentMode}
               rankIconCacheId={
                 competitiveRank?.currentTier
-                  ? `rank:${competitiveRank.currentTier}:icon`
+                  ? `rank:current-v2:${competitiveRank.currentTier}:icon`
                   : undefined
               }
               rankIconUrl={competitiveRank?.currentIcon}
@@ -434,13 +438,13 @@ export function ProfileHeroCard({
               stats={actRankSummaryStats.left}
             />
           </Animated.View>
-          <Animated.View style={[styles.heroRankHalf, rightRankSplitStyle]}>
+          <Animated.View style={[themedStyles.heroRankHalf, rightRankSplitStyle]}>
             <RankSplitGroup
               animateText={!profileModeTransitioning}
               contentMode={rankSplitContentMode}
               rankIconCacheId={
                 competitiveRank?.peakTier
-                  ? `rank:${competitiveRank.peakTier}:icon`
+                  ? `rank:current-v2:${competitiveRank.peakTier}:icon`
                   : undefined
               }
               rankIconUrl={competitiveRank?.peakIcon}
@@ -461,9 +465,9 @@ export function ProfileHeroCard({
           isPlayerInfoMode ? "auto" : "no-hide-descendants"
         }
         pointerEvents={isPlayerInfoMode ? "auto" : "none"}
-        style={[styles.heroCompactLayer, compactStyle]}
+        style={[themedStyles.heroCompactLayer, compactStyle]}
       >
-        <Pressable
+        <SignalPress
           accessibilityHint={t("profile_page.switch_info_hint")}
           accessibilityLabel={t("profile_page.hero_badge")}
           accessibilityRole="button"
@@ -475,8 +479,8 @@ export function ProfileHeroCard({
           disabled={profileModeTransitioning}
           onPress={onToggleMode}
           style={({ pressed }) => [
-            styles.heroCompactPressTarget,
-            pressed && !profileModeTransitioning && styles.heroModePressed,
+            themedStyles.heroCompactPressTarget,
+            pressed && !profileModeTransitioning && themedStyles.heroModePressed,
           ]}
         >
           <CompactPlayerProfileCard
@@ -492,7 +496,7 @@ export function ProfileHeroCard({
             synced={synced}
             tag={tagLine ? `#${tagLine.replace(/^#/, "")}` : ""}
           />
-        </Pressable>
+        </SignalPress>
       </Animated.View>
     </Animated.View>
   );

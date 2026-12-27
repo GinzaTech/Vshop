@@ -1,10 +1,12 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // Stable scene content: opacity belongs to the retained navigation host;
 // exactly one committed scene is opaque; focus gates touch/accessibility.
 import { useContext, type ReactNode } from "react";
 import { useIsFocused } from "expo-router";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { AppSceneLanguageBoundary } from "~/components/AppSceneLanguageBoundary";
 import { NavigationSceneContext } from "~/features/navigation/NavigationSceneContext";
 import { PRIMARY_ROUTE_ORDER, type PrimaryRouteName } from "~/features/navigation/navigation-model";
@@ -18,6 +20,7 @@ import { PRIMARY_ROUTE_ORDER, type PrimaryRouteName } from "~/features/navigatio
  * @returns View full màn hình (nền BACKGROUND) bọc nội dung tab.
  */
 export default function PrimaryTabScene({ children, routeName }: { children: ReactNode; routeName?: PrimaryRouteName }) {
+  const themedStyles = useThemeValue(styles);
   // focused: tab hiện tại có đang hiển thị không (expo-router useIsFocused)
   const focused = useIsFocused();
   const transition = useContext(NavigationSceneContext);
@@ -32,7 +35,7 @@ export default function PrimaryTabScene({ children, routeName }: { children: Rea
       pointerEvents={focused ? "auto" : "none"}
       accessibilityElementsHidden={!focused}
       importantForAccessibility={focused ? "auto" : "no-hide-descendants"}
-      style={[styles.scene, animatedStyle]}
+      style={[themedStyles.scene, animatedStyle]}
     >
       <AppSceneLanguageBoundary active={focused}>{children}</AppSceneLanguageBoundary>
     </Animated.View>
@@ -41,6 +44,6 @@ export default function PrimaryTabScene({ children, routeName }: { children: Rea
 
 // styles:
 //   scene  – flex 1, nền BACKGROUND đồng bộ với app
-const styles = StyleSheet.create({
-  scene: { flex: 1, backgroundColor: COLORS.BACKGROUND },
-});
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  scene: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
+})));

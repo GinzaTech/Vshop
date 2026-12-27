@@ -47,3 +47,8 @@ it("history press keeps agent media and card geometry sharp while the real match
     expect(touch.props.accessibilityRole).toBe("button");
   } finally { act(() => renderer?.unmount()); }
 });
+
+// Isolate native animation in these layout tests. SignalPress has its own motion tests.
+jest.mock("~/components/ui/SignalTab", () => ({
+  __esModule: true, default: ({ children }: React.PropsWithChildren) => children, ComponentPulse: () => null,
+}));

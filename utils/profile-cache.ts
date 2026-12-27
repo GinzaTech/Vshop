@@ -61,7 +61,7 @@ export const PROFILE_WARM_CACHE_TTL = 5 * 60 * 1000;
 // with the server Version unchanged. Exclude those snapshots from initial authority.
 export const PROFILE_LOADOUT_CACHE_VERSION = 6;
 // Phiên bản cache thứ hạng hiện tại
-export const PROFILE_RANK_CACHE_VERSION = 11;
+export const PROFILE_RANK_CACHE_VERSION = 12;
 
 // Map lưu các Promise đang thực hiện fetch profile warm cache theo authKey
 // Giúp tránh gọi API đồng thời cho cùng một user

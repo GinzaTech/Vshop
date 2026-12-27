@@ -1,3 +1,4 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // 📦 BatteryOptimizationWarning.tsx – Cảnh báo tối ưu pin Android
 // Hiển thị banner khi thông báo wishlist được bật nhưng thiết bị
 // đang có chế độ tối ưu pin, có thể ảnh hưởng đến background fetch
@@ -10,7 +11,7 @@ import { startActivityAsync, ActivityAction } from "expo-intent-launcher";
 import { useWishlistStore } from "~/hooks/useWishlistStore";
 import { AppState, Platform } from "react-native";
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+
 
 /**
  * BatteryOptimizationWarning – Component hiển thị cảnh báo tối ưu pin
@@ -19,6 +20,7 @@ import { COLORS } from "~/constants/DesignSystem";
  * cầu quyền miễn trừ trực tiếp vì quyền đó không phù hợp với một companion app.
  */
 export default function BatteryOptimizationWarning() {
+  const designTheme = useDesignSystem();
   // State: có đang bị tối ưu pin không?
   const [batteryOptimizationEnabled, setBatteryOptimizationEnabled] =
     useState(false);
@@ -75,10 +77,10 @@ export default function BatteryOptimizationWarning() {
     <Banner
       visible={notificationEnabled && batteryOptimizationEnabled}
       style={{
-        backgroundColor: COLORS.WARNING_SURFACE,
+        backgroundColor: designTheme.COLORS.WARNING_SURFACE,
         borderRadius: 24,
         borderWidth: 1,
-        borderColor: COLORS.WARNING_BORDER,
+        borderColor: designTheme.COLORS.WARNING_BORDER,
         marginBottom: 16,
       }}
       actions={[
@@ -90,7 +92,7 @@ export default function BatteryOptimizationWarning() {
       icon={({ size }) => (
         <AppIcon
           name="batteryWarning"
-          color={COLORS.WARNING}
+          color={designTheme.COLORS.WARNING}
           size={size}
           decorative
         />

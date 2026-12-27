@@ -1,13 +1,15 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // ====== ValorantButton – Nút bấm phong cách Valorant ======
 // Hỗ trợ 3 biến thể: primary, secondary và glass dạng tonal surface.
 // Tích hợp haptic feedback và flow tracking.
 
 import React from "react";
-import { ActivityIndicator, Pressable, Text, StyleSheet, View, StyleProp, ViewStyle, TextStyle } from "react-native";
+import { ActivityIndicator, Text, StyleSheet, View, StyleProp, ViewStyle, TextStyle } from "react-native";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 import * as Haptics from "expo-haptics";                       // Thư viện rung haptic (cảm ứng vật lý)
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { MOTION_SPRING } from "~/constants/Motion";
 import { flowTracer } from "~/utils/flow-tracer";              // Công cụ theo dõi luồng sự kiện
 
@@ -59,6 +61,7 @@ export default function ValorantButton({
     disabled = false,
     loading = false,
 }: ValorantButtonProps) {
+  const designTheme = useDesignSystem();
     // reduceMotion: tôn trọng Reduce Motion của hệ điều hành
     const reduceMotion = useMotionPreference();
     // unavailable: nút không tương tác được khi disabled hoặc đang loading
@@ -98,14 +101,14 @@ export default function ValorantButton({
     //   glass    → "transparent" (content dùng tonal surface riêng)
     const backgroundColor =
         variant === "primary"
-            ? COLORS.PURE_BLACK
+            ? designTheme.COLORS.SIGNAL
             : variant === "secondary"
-                ? COLORS.SURFACE_MUTED
+                ? designTheme.COLORS.SURFACE_MUTED
                 : "transparent";
 
     // `borderColor`: viền chỉ áp dụng cho secondary (COLORS.BORDER).
     const borderColor =
-        variant === "secondary" ? COLORS.BORDER : "transparent";
+        variant === "secondary" ? designTheme.COLORS.BORDER : "transparent";
 
     // scale: shared value hiệu ứng nhấn giữ (thu 0.96 → nở về 1)
     const scale = useSharedValue(1);
@@ -126,9 +129,9 @@ export default function ValorantButton({
     // === Content (thành phần nội dung bên trong nút) ===
     // glass → nền đỏ mờ rgba(255,70,85,0.1); secondary → viền 1px
     const Content = (
-        <View style={[styles.contentContainer, { backgroundColor: isGlass ? "rgba(255,70,85, 0.1)" : backgroundColor, borderColor, borderWidth: variant === "secondary" ? 1 : 0 }]}>
+        <View style={[styles.contentContainer, { backgroundColor: isGlass ? designTheme.COLORS.SELECTED : backgroundColor, borderColor, borderWidth: variant === "secondary" ? 1 : 0 }]}>
             {/* Icon bên trái (nếu có) */}
-            {(loading || icon) && <View style={styles.iconContainer}>{loading ? <ActivityIndicator color={variant === "primary" ? COLORS.PURE_WHITE : COLORS.TEXT_PRIMARY} /> : icon}</View>}
+            {(loading || icon) && <View style={styles.iconContainer}>{loading ? <ActivityIndicator color={variant === "primary" ? designTheme.COLORS.ON_SIGNAL : designTheme.COLORS.TEXT_PRIMARY} /> : icon}</View>}
             {/* Chữ trên nút – màu phụ thuộc variant */}
             <Text
                 style={[
@@ -136,10 +139,10 @@ export default function ValorantButton({
                     {
                         color:
                             variant === "primary"
-                                ? COLORS.PURE_WHITE       // primary → chữ trắng
+                                ? designTheme.COLORS.ON_SIGNAL       // primary → chữ trắng
                                 : variant === "secondary"
-                                    ? COLORS.TEXT_PRIMARY   // secondary → chữ đen
-                                    : COLORS.PURE_BLACK,    // glass → chữ đen
+                                    ? designTheme.COLORS.TEXT_PRIMARY   // secondary → chữ đen
+                                    : designTheme.COLORS.ON_SELECTED,    // glass → chữ đen
                     },
                     textStyle,
                 ]}
@@ -150,7 +153,7 @@ export default function ValorantButton({
     );
 
     return (
-            <Pressable
+            <SignalPress
                 accessibilityRole="button"
                 accessibilityState={{ disabled: unavailable, busy: loading }}
                 disabled={unavailable}
@@ -166,7 +169,7 @@ export default function ValorantButton({
               <Animated.View style={animatedStyle}>
                 {Content}
               </Animated.View>
-            </Pressable>
+            </SignalPress>
     );
 }
 

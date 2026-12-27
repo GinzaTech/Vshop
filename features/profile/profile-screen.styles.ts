@@ -1,18 +1,19 @@
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== profile-screen.styles.ts – Styles màn Profile (ProfileScreen + picker) =====
 // Nhóm theo vùng, tên style bắt đầu bằng prefix mục đích: hero* (hero card),
 // picker*/identity*/chroma* (picker modal), segment* (thanh tab), profileSkin*
 // (card skin), collection* (tab bộ sưu tập). Xem chú thích chi tiết ở ProfileScreen.
 import { StyleSheet } from "react-native";
 
-import { COLORS, RADIUS, SPACING } from "~/constants/DesignSystem";
+import { RADIUS, SPACING } from "~/constants/DesignSystem";
 import { PROFILE_METRIC_CARD_STYLE } from "~/components/profile/profile-metric.styles";
 import { PROFILE_HERO_COMPACT_HEIGHT } from "~/features/profile/profile-transition";
 
-export const styles = StyleSheet.create({
+export const styles = createThemeValue((theme) => (StyleSheet.create({
   // ── Khung màn + pager ngang giữa các tab ──
   container: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
     overflow: "hidden",
   },
   profilePager: {
@@ -61,9 +62,9 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -82,19 +83,19 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
     borderWidth: 2,
-    borderColor: COLORS.SURFACE,
+    borderColor: theme.COLORS.SURFACE,
   },
   topAvatarText: {
     fontSize: 15,
     fontWeight: "800",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   topHeaderTitle: {
     fontSize: 26,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     letterSpacing: -0.5,
   },
   topHeaderSpacer: {
@@ -115,15 +116,15 @@ export const styles = StyleSheet.create({
     right: 0,
     left: 0,
     borderRadius: RADIUS.card,
-    backgroundColor: COLORS.ACCENT_DEEP,
+    backgroundColor: theme.COLORS.SURFACE,
+    borderWidth: 1,
+    borderColor: theme.COLORS.BORDER,
   },
   heroExpandedSurface: {
     bottom: 0,
   },
   heroCompactSurface: {
     height: PROFILE_HERO_COMPACT_HEIGHT,
-    borderWidth: 1,
-    borderColor: "rgba(48,56,66,1)",
   },
   heroExpandedLayer: {
     position: "absolute",
@@ -180,7 +181,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "rgba(0,0,0,0.24)",
+    backgroundColor: theme.COLORS.SURFACE,
   },
   heroModeLabelViewport: {
     ...StyleSheet.absoluteFill,
@@ -194,7 +195,7 @@ export const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     width: "100%",
-    fontWeight: "700",
+    fontWeight: "800",
     textAlign: "center",
   },
   // Pill region (double-tap mở/thu hàng stats)
@@ -211,14 +212,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 5,
     minHeight: 30,
     borderRadius: 999,
-    backgroundColor: COLORS.ON_DARK_BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   heroRegionText: {
     fontSize: 11,
     flexShrink: 0,
     paddingEnd: 3,
-    fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    fontWeight: "800",
+    color: theme.COLORS.TEXT_PRIMARY,
     letterSpacing: 0.6,
   },
   // Tên người chơi + tagline
@@ -234,21 +235,21 @@ export const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 28,
     paddingRight: 8,
-    fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    fontWeight: "800",
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   heroTagPill: {
     flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: RADIUS.chip,
-    backgroundColor: "rgba(255,255,255,0.14)",
+    backgroundColor: theme.COLORS.SELECTED,
   },
   heroTagText: {
     fontSize: 11,
     paddingHorizontal: 2,
-    fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    fontWeight: "800",
+    color: theme.COLORS.ON_SELECTED,
     letterSpacing: 0.3,
   },
   // Hàng meta pill (cấp tài khoản, trạng thái sync)
@@ -264,13 +265,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.ON_DARK_BORDER,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   heroMetaText: {
     marginLeft: 6,
     fontSize: 11,
     fontWeight: "600",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // Hàng 3 stat card (balances hoặc hiệu suất)
   heroStatsRow: {
@@ -285,7 +286,7 @@ export const styles = StyleSheet.create({
     marginTop: 8,
   },
   heroStatCard: {
-    ...PROFILE_METRIC_CARD_STYLE,
+    ...resolveThemeValue(PROFILE_METRIC_CARD_STYLE, theme.mode),
     flex: 1,
     minWidth: 0,
     paddingHorizontal: 10,
@@ -307,6 +308,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   heroStatIcon: {
+    tintColor: theme.COLORS.TEXT_PRIMARY,
     width: 14,
     height: 14,
   },
@@ -315,11 +317,11 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     marginLeft: 6,
     fontSize: 12,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.72)",
+    fontWeight: "800",
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   playerStatLabel: {
-    color: COLORS.ON_DARK_TEXT,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   heroStatValue: {
     width: "100%",
@@ -328,8 +330,8 @@ export const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 18,
     lineHeight: 22,
-    fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    fontWeight: "800",
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // Hàng rank hiện tại + peak (RankSplitGroup)
   heroRankRow: {
@@ -378,7 +380,7 @@ export const styles = StyleSheet.create({
     width: 52,
     height: 5,
     borderRadius: 999,
-    backgroundColor: COLORS.BORDER,
+    backgroundColor: theme.COLORS.BORDER,
     marginBottom: 14,
   },
   // Header sheet: tiêu đề + spinner + nút đóng
@@ -410,7 +412,7 @@ export const styles = StyleSheet.create({
   },
   pickerErrorText: {
     marginBottom: 12,
-    color: "#9b3f3f",
+    color: theme.COLORS.WARNING,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -693,6 +695,7 @@ export const styles = StyleSheet.create({
   },
   // ── Thanh segment (tab chính + tab stats) ──
   segmentContainer: {
+    backgroundColor: theme.COLORS.SURFACE,
     position: "relative",
     height: 50,
     borderRadius: 25,
@@ -713,7 +716,7 @@ export const styles = StyleSheet.create({
     top: 6,
     bottom: 6,
     borderRadius: 19,
-    backgroundColor: COLORS.PURE_WHITE,
+    backgroundColor: theme.COLORS.SELECTED,
   },
   segmentButton: {
     flex: 1,
@@ -739,8 +742,8 @@ export const styles = StyleSheet.create({
     borderRadius: RADIUS.card,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
-    backgroundColor: COLORS.SURFACE,
+    borderColor: theme.COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   identityImageFrame: {
     width: "33.333333%",
@@ -797,7 +800,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   identityActionText: {
     flex: 1,
@@ -805,7 +808,7 @@ export const styles = StyleSheet.create({
     paddingRight: 4,
   },
   identityActionLabel: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -828,7 +831,7 @@ export const styles = StyleSheet.create({
     padding: 12,
     alignItems: "center",
     borderWidth: 1,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
   },
   sprayImage: {
     width: 77,
@@ -948,8 +951,8 @@ export const styles = StyleSheet.create({
   },
   // Card skin nhỏ gọn (CompactProfileSkinCard)
   profileSkinCard: {
-    backgroundColor: COLORS.SURFACE,
-    borderRadius: 8,
+    backgroundColor: theme.COLORS.SURFACE,
+    borderRadius: RADIUS.sm,
     borderWidth: 1,
     marginBottom: 8,
     overflow: "hidden",
@@ -985,7 +988,7 @@ export const styles = StyleSheet.create({
   profileSkinTierBadge: {
     flexShrink: 1,
     minWidth: 0,
-    borderRadius: 4,
+    borderRadius: RADIUS.sm,
     maxWidth: "78%",
     paddingHorizontal: 4,
     paddingVertical: 2,
@@ -995,13 +998,13 @@ export const styles = StyleSheet.create({
     fontWeight: "800",
   },
   profileSkinLevelBadge: {
-    backgroundColor: COLORS.PURE_BLACK,
-    borderRadius: 4,
+    backgroundColor: theme.COLORS.PURE_BLACK,
+    borderRadius: RADIUS.sm,
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
   profileSkinLevelText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 11,
     fontWeight: "800",
   },
@@ -1011,13 +1014,13 @@ export const styles = StyleSheet.create({
     paddingBottom: 5,
   },
   profileSkinWeaponName: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 11,
     fontWeight: "500",
     marginBottom: 2,
   },
   profileSkinName: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 13,
     fontWeight: "700",
     lineHeight: 16,
@@ -1050,22 +1053,22 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     marginRight: 8,
   },
   collectionFilterChipActive: {
-    backgroundColor: COLORS.PURE_BLACK,
-    borderColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
+    borderColor: theme.COLORS.PURE_BLACK,
   },
   collectionFilterChipText: {
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 12,
     fontWeight: "600",
   },
   collectionFilterChipTextActive: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
   },
   // Hàng grid collection.
   collectionRow: {
@@ -1089,4 +1092,4 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 32,
   },
-});
+})));

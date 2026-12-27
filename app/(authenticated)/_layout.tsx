@@ -1,3 +1,6 @@
+import { MatchMonitor } from "~/features/combat/MatchMonitor";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useMemo } from "react";
 import { Tabs } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
@@ -7,7 +10,7 @@ import MediaPopup, { useMediaPopupStore } from "~/components/popups/MediaPopup";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import PrimaryTabScene from "~/components/ui/PrimaryTabScene";
 import SecondaryTabScene from "~/components/ui/SecondaryTabScene";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { MOTION_TIMING } from "~/constants/Motion";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 import { isPrimaryRoute, type PrimaryRouteName } from "~/features/navigation/navigation-model";
@@ -17,6 +20,8 @@ import { createPrimaryTabScreenOptions, getPrimaryTabNavigatorPolicy, PRIMARY_TA
 export { FloatingTabBar } from "~/features/navigation/FloatingTabBar";
 
 function Layout() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const reduceMotionEnabled = useMotionPreference();
   const mediaPopupOpen = useMediaPopupStore((state) => state.entries.length > 0);
@@ -39,9 +44,10 @@ function Layout() {
         }
         pointerEvents={mediaPopupOpen ? "none" : "auto"}
         testID="authenticated-navigation-content"
-        style={styles.authenticatedContent}
+        style={themedStyles.authenticatedContent}
       >
         <AppWarmup />
+        {Platform.OS !== "web" && <MatchMonitor paused={mediaPopupOpen} />}
         <Tabs
         initialRouteName="profile"
         backBehavior="history"
@@ -60,7 +66,7 @@ function Layout() {
           headerShown: false,
           tabBarShowLabel: false,
           freezeOnBlur: navigatorPolicy.secondaryFreezeOnBlur,
-          sceneStyle: { backgroundColor: COLORS.BACKGROUND },
+          sceneStyle: { backgroundColor: designTheme.COLORS.BACKGROUND },
         }}
       >
         {/* ── Tab chính ── */}
@@ -92,8 +98,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("accessories"),
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -103,8 +109,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("agent") || "Agent",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -114,8 +120,8 @@ function Layout() {
             href: null,
             headerShown: false,
             title: t("combat") || "Combat",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -125,8 +131,8 @@ function Layout() {
             href: null,
             headerShown: false,
             title: t("combat_session_page.title") || "Session",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -136,8 +142,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("crosshair") || "Crosshair",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -147,8 +153,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("equip"),
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -158,8 +164,8 @@ function Layout() {
             href: null,
             headerShown: false,
             title: t("gallery"),
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -177,8 +183,19 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("contracts_page.title") || "Contracts",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
+            headerShadowVisible: false,
+          }}
+        />
+        <Tabs.Screen
+          name="battle_pass"
+          options={{
+            href: null,
+            headerShown: true,
+            title: t("battle_pass_page.title"),
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -188,8 +205,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("leaderboard_page.title") || "Leaderboard",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -199,8 +216,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("item_upgrades_page.title") || "Upgrades",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -210,8 +227,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("friends_page.title") || "Friends",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -221,8 +238,8 @@ function Layout() {
             href: null,
             headerShown: true,
             title: t("about_page.title") || "About",
-            headerStyle: styles.secondaryHeader,
-            headerTintColor: COLORS.TEXT_PRIMARY,
+            headerStyle: themedStyles.secondaryHeader,
+            headerTintColor: designTheme.COLORS.TEXT_PRIMARY,
             headerShadowVisible: false,
           }}
         />
@@ -233,9 +250,9 @@ function Layout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   authenticatedContent: { flex: 1 },
-  secondaryHeader: { backgroundColor: COLORS.BACKGROUND },
-});
+  secondaryHeader: { backgroundColor: theme.COLORS.BACKGROUND },
+})));
 
 export default Layout;

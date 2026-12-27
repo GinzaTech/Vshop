@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== RankSplitGroup.tsx =====
 // Khối rank trên header profile với animation "tách" bề mặt: từ một pill
 // rank liền khối tách thành 2 ô hiển thị act stats. Toàn bộ chuyển động
@@ -19,7 +21,7 @@ import {
   resolveAppIconName,
   type AppIconName,
 } from "~/components/ui/app-icon-registry";
-import { COLORS, SPACING } from "~/constants/DesignSystem";
+import { SPACING } from "~/constants/DesignSystem";
 
 /**
  * RankSplitContentMode – Chế độ nội dung hiển thị:
@@ -112,6 +114,8 @@ function RankSplitGroup({
   rankIconCacheId,
   stats,
 }: RankSplitGroupProps) {
+  const themedStyles = useThemeValue(styles);
+  const { COLORS } = useDesignSystem();
   // === Animated styles (đều chạy trên UI thread theo splitProgress) ===
   // mergedSurfaceAnimatedStyle: pill liền mờ đi ngay khi bắt đầu tách
   const mergedSurfaceAnimatedStyle = useAnimatedStyle(() => ({
@@ -170,18 +174,18 @@ function RankSplitGroup({
 
   if (contentMode === "rank") {
     return (
-      <View style={styles.container}>
-        <View pointerEvents="none" style={styles.mergedSurface} />
-        <View style={styles.staticRankContent}>
-          <Text style={[styles.rankLabel, styles.staticRankLabel]}>
+      <View style={themedStyles.container}>
+        <View pointerEvents="none" style={themedStyles.mergedSurface} />
+        <View style={themedStyles.staticRankContent}>
+          <Text style={[themedStyles.rankLabel, themedStyles.staticRankLabel]}>
             {rankLabel}
           </Text>
-          <View style={[styles.rankValueRow, styles.staticRankValueRow]}>
+          <View style={[themedStyles.rankValueRow, themedStyles.staticRankValueRow]}>
             {rankIconUrl ? (
               <Image
                 cacheId={rankIconCacheId}
                 source={{ uri: rankIconUrl }}
-                style={styles.rankIcon}
+                style={themedStyles.rankIcon}
                 contentFit="contain"
                 cachePolicy="memory-disk"
                 priority="normal"
@@ -189,7 +193,7 @@ function RankSplitGroup({
               />
             ) : (
               <AppIcon
-                color="rgba(255,255,255,0.6)"
+                color={COLORS.TEXT_SECONDARY}
                 decorative
                 name="shield"
                 size={18}
@@ -199,7 +203,7 @@ function RankSplitGroup({
               adjustsFontSizeToFit
               minimumFontScale={0.85}
               numberOfLines={2}
-              style={[styles.rankValue, styles.staticRankValue]}
+              style={[themedStyles.rankValue, themedStyles.staticRankValue]}
             >
               {rankValue}
             </Text>
@@ -210,23 +214,23 @@ function RankSplitGroup({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={themedStyles.container}>
       <Animated.View
         pointerEvents="none"
-        style={[styles.mergedSurface, mergedSurfaceAnimatedStyle]}
+        style={[themedStyles.mergedSurface, mergedSurfaceAnimatedStyle]}
       />
-      <View pointerEvents="none" style={styles.surfaces}>
+      <View pointerEvents="none" style={themedStyles.surfaces}>
         <Animated.View
           style={[
-            styles.surface,
-            styles.leftSurface,
+            themedStyles.surface,
+            themedStyles.leftSurface,
             leftSurfaceAnimatedStyle,
           ]}
         />
         <Animated.View
           style={[
-            styles.surface,
-            styles.rightSurface,
+            themedStyles.surface,
+            themedStyles.rightSurface,
             rightSurfaceAnimatedStyle,
           ]}
         />
@@ -234,7 +238,7 @@ function RankSplitGroup({
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.rankContent, rankContentAnimatedStyle]}
+        style={[themedStyles.rankContent, rankContentAnimatedStyle]}
       >
         <TypewriterSwapText
           animate={animateText}
@@ -243,14 +247,14 @@ function RankSplitGroup({
           typingSpeed={34}
           deletingSpeed={22}
           initialDelay={60}
-          style={styles.rankLabel}
+          style={themedStyles.rankLabel}
         />
-        <View style={styles.rankValueRow}>
+        <View style={themedStyles.rankValueRow}>
           {rankIconUrl ? (
             <Image
               cacheId={rankIconCacheId}
               source={{ uri: rankIconUrl }}
-              style={styles.rankIcon}
+              style={themedStyles.rankIcon}
               contentFit="contain"
               cachePolicy="memory-disk"
               priority="normal"
@@ -258,7 +262,7 @@ function RankSplitGroup({
             />
           ) : (
             <AppIcon
-              color="rgba(255,255,255,0.6)"
+              color={COLORS.TEXT_SECONDARY}
               decorative
               name="shield"
               size={18}
@@ -268,7 +272,7 @@ function RankSplitGroup({
             adjustsFontSizeToFit
             minimumFontScale={0.85}
             numberOfLines={2}
-            style={styles.rankValue}
+            style={themedStyles.rankValue}
           >
             {rankTextTarget}
           </Text>
@@ -277,13 +281,13 @@ function RankSplitGroup({
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.actContent, actContentAnimatedStyle]}
+        style={[themedStyles.actContent, actContentAnimatedStyle]}
       >
         {stats.map((stat) => (
-          <View key={stat.key} style={styles.actCell}>
-            <View style={styles.actLabelRow}>
+          <View key={stat.key} style={themedStyles.actCell}>
+            <View style={themedStyles.actLabelRow}>
               <AppIcon
-                color="#ff4655"
+                color={COLORS.SIGNAL_TEXT}
                 decorative
                 name={resolveRankSplitIconName(stat.icon)}
                 size={11}
@@ -296,8 +300,8 @@ function RankSplitGroup({
                 deletingSpeed={20}
                 initialDelay={55}
                 style={[
-                  styles.actLabel,
-                  stat.label.length > 8 && styles.actLabelCompact,
+                  themedStyles.actLabel,
+                  stat.label.length > 8 && themedStyles.actLabelCompact,
                 ]}
               />
             </View>
@@ -308,7 +312,7 @@ function RankSplitGroup({
               typingSpeed={36}
               deletingSpeed={20}
               initialDelay={55}
-              style={styles.actValue}
+              style={themedStyles.actValue}
             />
           </View>
         ))}
@@ -325,7 +329,7 @@ function RankSplitGroup({
  *   actContent/actCell/actLabelRow/actLabel/actValue: nội dung act stats
  *   (label > 8 ký tự dùng actLabelCompact co chữ lại cho vừa ô).
  */
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   container: {
     position: "relative",
     flex: 1,
@@ -338,15 +342,13 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   mergedSurface: {
-    ...PROFILE_METRIC_CARD_STYLE,
+    ...resolveThemeValue(PROFILE_METRIC_CARD_STYLE, theme.mode),
     ...StyleSheet.absoluteFill,
     borderRadius: 18,
   },
   surface: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: "rgba(255,70,85,0.18)",
-    backgroundColor: "rgba(255,70,85,0.08)",
+    ...resolveThemeValue(PROFILE_METRIC_CARD_STYLE, theme.mode),
   },
   leftSurface: {
     borderTopLeftRadius: 18,
@@ -388,7 +390,7 @@ const styles = StyleSheet.create({
   rankLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "rgba(255,255,255,0.72)",
+    color: theme.COLORS.TEXT_SECONDARY,
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
@@ -409,7 +411,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   actContent: {
     ...StyleSheet.absoluteFill,
@@ -435,7 +437,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     fontSize: 9,
     fontWeight: "700",
-    color: "rgba(255,255,255,0.78)",
+    color: theme.COLORS.TEXT_SECONDARY,
     textTransform: "uppercase",
   },
   actLabelCompact: {
@@ -447,8 +449,8 @@ const styles = StyleSheet.create({
     marginTop: 5,
     fontSize: 15,
     fontWeight: "700",
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
-});
+})));
 
 export default React.memo(RankSplitGroup);

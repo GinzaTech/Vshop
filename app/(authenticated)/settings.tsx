@@ -1,3 +1,8 @@
+import { useMatchPreferences } from "~/hooks/useMatchPreferences";
+import AppearanceSelector from "~/components/settings/AppearanceSelector";
+import { useAppWindowDimensions } from "~/components/ui/AppViewport";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📦 settings.tsx – Màn hình Cài đặt (Settings)
 // Cho phép người dùng quản lý tài khoản, ngôn ngữ, thông báo, các shortcut tính năng,
 // kiểm tra cập nhật, và các liên kết hữu ích
@@ -35,7 +40,7 @@ import { initBackgroundFetch, stopBackgroundFetch } from "~/utils/wishlist";
 import { useWishlistStore } from "~/hooks/useWishlistStore";
 import BatteryOptimizationWarning from "~/components/BatteryOptimizationWarning";
 import UpdatePopup from "~/components/popups/UpdatePopup";
-import { COLORS, RADIUS, MORE_GLASS_MATERIAL } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import {
   AppUpdateCheckResult,
   applyOtaUpdate,
@@ -62,10 +67,14 @@ import { getPrimaryTabContentBottomPadding } from "~/constants/Layout";
  * links (Discord, credits, privacy), account (copy ID, logout), và update popup
  */
 function Settings() {
+  const designTheme = useDesignSystem();
+  const { fontScale } = useAppWindowDimensions();
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // User store: thông tin user + hàm reset
+  const preferences = useMatchPreferences();
   const user = useUserStore((state) => state.user);
   const savedAccounts = useAccountStore((state) => state.accounts);
   const removeAccount = useAccountStore((state) => state.removeAccount);
@@ -293,6 +302,7 @@ function Settings() {
     { key: "equip", label: t("equip"), icon: "equipmentProfile", route: "/equip" },
     { key: "accessories", label: t("accessories"), icon: "accessory", route: "/accessories" },
     { key: "gallery", label: t("gallery"), icon: "imageGrid", route: "/gallery" },
+    { key: "battle-pass", label: t("battle_pass_page.title"), icon: "contract", route: "/battle_pass" },
     { key: "agent", label: t("agent"), icon: "accountGroup", route: "/agent" },
     { key: "combat", label: t("combat"), icon: "target", route: "/combat" },
     { key: "history", label: t("history"), icon: "history", route: "/history" },
@@ -337,33 +347,33 @@ function Settings() {
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
-      style={[styles.row, compact && styles.rowCompact]}
+      style={[themedStyles.row, compact && themedStyles.rowCompact]}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={title}
       accessibilityState={{ disabled: !onPress }}
     >
-      <View style={[styles.rowLeft, compact && styles.rowLeftCompact]}>
+      <View style={[themedStyles.rowLeft, compact && themedStyles.rowLeftCompact]}>
         <View
           style={[
-            styles.rowIcon,
-            compact && styles.rowIconCompact,
-            danger && styles.rowIconDanger,
+            themedStyles.rowIcon,
+            compact && themedStyles.rowIconCompact,
+            danger && themedStyles.rowIconDanger,
           ]}
         >
           <AppIcon
             name={icon}
             size={compact ? 16 : 18}
-            color={danger ? COLORS.PURE_WHITE : COLORS.TEXT_PRIMARY}
+            color={danger ? designTheme.COLORS.PURE_WHITE : designTheme.COLORS.TEXT_PRIMARY}
             decorative
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.rowTitle, compact && styles.rowTitleCompact]}>
+          <Text style={[themedStyles.rowTitle, compact && themedStyles.rowTitleCompact]}>
             {title}
           </Text>
           {description ? (
-            <Text style={[styles.rowDescription, compact && styles.rowDescriptionCompact]}>
+            <Text style={[themedStyles.rowDescription, compact && themedStyles.rowDescriptionCompact]}>
               {description}
             </Text>
           ) : null}
@@ -373,7 +383,7 @@ function Settings() {
         <AppIcon
           name="chevronRight"
           size={20}
-          color={COLORS.TEXT_SECONDARY}
+          color={designTheme.COLORS.TEXT_SECONDARY}
           decorative
         />
       )}
@@ -386,7 +396,7 @@ function Settings() {
         importantForAccessibility={accountPopupVisible ? "no-hide-descendants" : "auto"}>
       {({ onShortcutGridLayout, onShortcutLayout, onCardLayout, onScroll }) => <Animated.ScrollView
         removeClippedSubviews={Platform.OS === "android"}
-        style={styles.screen}
+        style={themedStyles.screen}
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={
@@ -395,50 +405,56 @@ function Settings() {
         alwaysBounceVertical
         showsVerticalScrollIndicator={false}
       >
-      <View style={[styles.content, { paddingBottom: getPrimaryTabContentBottomPadding(insets.bottom) }]}>
+      <View style={[themedStyles.content, { paddingBottom: getPrimaryTabContentBottomPadding(insets.bottom) }]}>
         {/* Hero: tiêu đề */}
-        <View style={styles.hero}>
-          <Text style={styles.title}>{t("settings_page.title")}</Text>
+        <View style={themedStyles.hero}>
+          <Text style={themedStyles.title}>{t("settings_page.title")}</Text>
         </View>
 
-        {/* Cảnh báo tối ưu pin Android */}
+        {/* Current account inline; the count opens other saved accounts. */}
+        <View style={themedStyles.sectionHeading}>
+          <Text accessibilityRole="header" style={themedStyles.sectionTitleInline}>
+            {t("settings_page.accounts.logged_in")}
+          </Text>
+          <TouchableOpacity testID="settings-account-count"
+            accessibilityRole="button" accessibilityState={{ expanded: accountPopupVisible, disabled: Boolean(switchingAccountId) }}
+            disabled={Boolean(switchingAccountId)} onPress={() => { if (!switchingAccountId) setAccountPopupVisible(true); }}
+            style={{ minHeight: 48, minWidth: 48, alignItems: "center", justifyContent: "center" }}
+            accessibilityLabel={t("settings_page.accounts.logged_in_count", { count: accountDisplayRows.length })}>
+            <View style={themedStyles.accountCountBadge}>
+              <Text style={themedStyles.accountCountText}>{accountDisplayRows.length}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+        <MoreGlassCard index={shortcutItems.length} onLayout={(event) => onCardLayout(shortcutItems.length, event)} style={themedStyles.card} contentStyle={themedStyles.groupContent}>
+          {currentAccount ? <AccountSwitcherRow account={currentAccount} isCurrent
+            busy={Boolean(switchingAccountId)} switching={switchingAccountId === currentAccount.id} /> : null}
+        </MoreGlassCard>
+
+        <AppearanceSelector />
+        {Platform.OS !== "web" && <>
+          <Text accessibilityRole="header" style={themedStyles.sectionTitle}>{t("match_preferences.title")}</Text>
+          <View style={{ backgroundColor: designTheme.COLORS.SURFACE, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6 }}>
+            {(["detect", "autoOpen", "score", "peak", "activity"] as const).map(name => {
+              const enabled = preferences.values[name];
+              const label = t(`match_preferences.${name}`);
+              return <TouchableOpacity key={name} testID={`match-setting-${name}`} accessibilityRole="switch"
+                accessibilityLabel={label} accessibilityState={{ checked: enabled }}
+                onPress={() => preferences.toggle(name)} style={[themedStyles.row, { minHeight: 50 }]}>
+                <Text style={[themedStyles.rowTitle, { flex: 1 }]}>{label}</Text>
+                <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <Switch value={enabled} color={designTheme.COLORS.SIGNAL_TEXT} />
+                </View>
+              </TouchableOpacity>;
+            })}
+            {preferences.failed && <Text accessibilityRole="alert" style={{ color: designTheme.COLORS.WARNING }}>{t("match_preferences.failed")}</Text>}
+          </View>
+        </>}
         <BatteryOptimizationWarning />
 
-        {/* Grid các shortcut tính năng */}
-        <View style={styles.shortcutGrid} onLayout={onShortcutGridLayout}>
-          {shortcutItems.map((item, index) => (
-            <TouchableOpacity
-              key={item.key}
-              testID={`settings-shortcut-${item.key}`}
-              accessibilityRole="button"
-              accessibilityLabel={item.label}
-              activeOpacity={0.85}
-              style={styles.shortcutCard}
-              onLayout={(event) => onShortcutLayout(index, event)}
-              onPress={() => {
-                if (item.onPress) {
-                  item.onPress();
-                  return;
-                }
-
-                if (item.route) {
-                  router.push(item.route as never);
-                }
-              }}
-            >
-              <MoreGlassCard index={index} style={styles.shortcutGlass} contentStyle={styles.shortcutContent}>
-                <View style={styles.shortcutIcon}>
-                  <AppIcon name={item.icon} size={20} color={COLORS.TEXT_PRIMARY} decorative />
-                </View>
-                <Text style={styles.shortcutLabel}>{item.label}</Text>
-              </MoreGlassCard>
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {/* Section Preferences: ngôn ngữ, thông báo, screenshot mode */}
-        <Text style={styles.sectionTitle}>{t("settings_page.preferences")}</Text>
-        <MoreGlassCard index={10} onLayout={(event) => onCardLayout(10, event)} style={styles.card} contentStyle={styles.groupContent}>
+        <Text style={themedStyles.sectionTitle}>{t("settings_page.preferences")}</Text>
+        <MoreGlassCard index={shortcutItems.length + 1} onLayout={(event) => onCardLayout(shortcutItems.length + 1, event)} style={themedStyles.card} contentStyle={themedStyles.groupContent}>
           {renderRow({
             icon: "settingsLanguage",
             title: t("language"),
@@ -454,7 +470,7 @@ function Settings() {
                   <Switch
                     value={notificationEnabled}
                     onValueChange={toggleNotificationState}
-                    color={COLORS.PURE_BLACK}
+                    color={designTheme.COLORS.SIGNAL_TEXT}
                   />
                 ),
               })
@@ -468,16 +484,49 @@ function Settings() {
                   <Switch
                     value={screenshotModeEnabled}
                     onValueChange={toggleScreenshotMode}
-                    color={COLORS.PURE_BLACK}
+                    color={designTheme.COLORS.SIGNAL_TEXT}
                   />
                 ),
               })
             : null}
         </MoreGlassCard>
 
+        {/* Grid các shortcut tính năng */}
+        <View style={themedStyles.shortcutGrid} onLayout={onShortcutGridLayout}>
+          {shortcutItems.map((item, index) => (
+            <TouchableOpacity
+              key={item.key}
+              testID={`settings-shortcut-${item.key}`}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              activeOpacity={0.85}
+              style={[themedStyles.shortcutCard, fontScale >= 1.3 && { width: "100%" }, item.key === "update" && themedStyles.updateRow]}
+              onLayout={(event) => onShortcutLayout(index, event)}
+              onPress={() => {
+                if (item.onPress) {
+                  item.onPress();
+                  return;
+                }
+
+                if (item.route) {
+                  router.push(item.route as never);
+                }
+              }}
+            >
+              <MoreGlassCard index={index} style={[themedStyles.shortcutGlass, item.key === "update" && themedStyles.updateSurface]}
+                contentStyle={[themedStyles.shortcutContent, item.key === "update" && themedStyles.updateContent]}>
+                <View style={[themedStyles.shortcutIcon, item.key === "update" && { marginBottom: 0 }]}>
+                  <AppIcon name={item.icon} size={20} color={designTheme.COLORS.TEXT_PRIMARY} decorative />
+                </View>
+                <Text style={themedStyles.shortcutLabel}>{item.label}</Text>
+              </MoreGlassCard>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* Section Links: Discord, credits, privacy, xóa tài khoản */}
-        <Text style={styles.sectionTitle}>{t("settings_page.links")}</Text>
-        <MoreGlassCard index={11} onLayout={(event) => onCardLayout(11, event)} style={styles.card} contentStyle={styles.groupContent}>
+        <Text style={themedStyles.sectionTitle}>{t("settings_page.links")}</Text>
+        <MoreGlassCard index={shortcutItems.length + 2} onLayout={(event) => onCardLayout(shortcutItems.length + 2, event)} style={themedStyles.card} contentStyle={themedStyles.groupContent}>
           {renderRow({
             icon: "accountGroup",
             title: t("discord_server"),
@@ -505,31 +554,11 @@ function Settings() {
 
         <MobileAccountMirrorPanel mode="accounts" />
 
-        {/* Current account inline; the count opens other saved accounts. */}
-        <View style={styles.sectionHeading}>
-          <Text accessibilityRole="header" style={styles.sectionTitleInline}>
-            {t("settings_page.accounts.logged_in")}
-          </Text>
-          <TouchableOpacity testID="settings-account-count"
-            accessibilityRole="button" accessibilityState={{ expanded: accountPopupVisible, disabled: Boolean(switchingAccountId) }}
-            disabled={Boolean(switchingAccountId)} onPress={() => { if (!switchingAccountId) setAccountPopupVisible(true); }}
-            style={{ minHeight: 48, minWidth: 48, alignItems: "center", justifyContent: "center" }}
-            accessibilityLabel={t("settings_page.accounts.logged_in_count", { count: accountDisplayRows.length })}>
-            <View style={styles.accountCountBadge}>
-              <Text style={styles.accountCountText}>{accountDisplayRows.length}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-        <MoreGlassCard index={12} onLayout={(event) => onCardLayout(12, event)} style={styles.card} contentStyle={styles.groupContent}>
-          {currentAccount ? <AccountSwitcherRow account={currentAccount} isCurrent
-            busy={Boolean(switchingAccountId)} switching={switchingAccountId === currentAccount.id} /> : null}
-        </MoreGlassCard>
-
         {/* Account management actions */}
-        <Text accessibilityRole="header" style={styles.sectionTitle}>
+        <Text accessibilityRole="header" style={themedStyles.sectionTitle}>
           {t("settings_page.accounts.manage")}
         </Text>
-        <MoreGlassCard index={13} onLayout={(event) => onCardLayout(13, event)} style={styles.card} contentStyle={styles.groupContent}>
+        <MoreGlassCard index={shortcutItems.length + 3} onLayout={(event) => onCardLayout(shortcutItems.length + 3, event)} style={themedStyles.card} contentStyle={themedStyles.groupContent}>
           {renderRow({
             icon: "settingsAccount",
             title: t("settings_page.accounts.add"),
@@ -551,7 +580,7 @@ function Settings() {
         </MoreGlassCard>
 
         {/* Disclaimer */}
-        <Text style={styles.disclaimer}>{t("settings_page.disclaimer")}</Text>
+        <Text style={themedStyles.disclaimer}>{t("settings_page.disclaimer")}</Text>
       </View>
       </Animated.ScrollView>}
       </MoreGlassScene>
@@ -583,7 +612,7 @@ function Settings() {
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – Định nghĩa styles cho màn hình Settings
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // screen – Container chính
   screen: {
     flex: 1,
@@ -602,15 +631,16 @@ const styles = StyleSheet.create({
   // title – Tiêu đề chính
   title: {
     fontSize: 28,
+    fontFamily: "SignalDisplay",
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // subtitle – Phụ đề (không dùng nhưng định nghĩa)
   subtitle: {
     marginTop: 6,
     fontSize: 15,
     lineHeight: 22,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   // shortcutGrid – Grid 2 cột chứa các shortcut
   shortcutGrid: {
@@ -622,7 +652,7 @@ const styles = StyleSheet.create({
   // shortcutCard – Một card shortcut
   shortcutCard: {
     width: "48%",
-    minHeight: 112,
+    minHeight: 96,
     marginBottom: 10,
     padding: 0,
     borderRadius: RADIUS.card,
@@ -630,8 +660,8 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   shortcutGlass: {
-    flex: 1,
-    minHeight: 112,
+    flexGrow: 1,
+    minHeight: 96,
     borderRadius: RADIUS.card,
     shadowOpacity: 0,
     shadowRadius: 0,
@@ -639,8 +669,12 @@ const styles = StyleSheet.create({
     elevation: 0,
     boxShadow: "none",
   },
+  updateRow: { width: "100%", minHeight: 58 },
+  updateSurface: { minHeight: 58 },
+  updateContent: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   shortcutContent: {
-    padding: 14,
+    flexShrink: 0,
+    padding: 12,
   },
   // shortcutIcon – Icon trong card shortcut
   shortcutIcon: {
@@ -649,23 +683,24 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: MORE_GLASS_MATERIAL.tint,
+    backgroundColor: theme.MORE_GLASS_MATERIAL.tint,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.ON_DARK_BORDER,
-    marginBottom: 12,
+    borderColor: theme.COLORS.ON_DARK_BORDER,
+    marginBottom: 6,
   },
   // shortcutLabel – Label của shortcut
   shortcutLabel: {
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // sectionTitle – Tiêu đề section
   sectionTitle: {
     marginBottom: 12,
     fontSize: 18,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   sectionHeading: {
     minHeight: 32,
@@ -679,7 +714,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   accountCountBadge: {
     minWidth: 32,
@@ -688,10 +723,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.PURE_BLACK,
+    backgroundColor: theme.COLORS.PURE_BLACK,
   },
   accountCountText: {
-    color: COLORS.PURE_WHITE,
+    color: theme.COLORS.PURE_WHITE,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -702,6 +737,7 @@ const styles = StyleSheet.create({
   groupContent: { padding: 16 },
   // row – Một hàng trong card settings
   row: {
+    minHeight: 44,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -730,7 +766,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.chip,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.SURFACE_MUTED,
+    backgroundColor: theme.COLORS.SURFACE_MUTED,
   },
   // rowIconCompact – Icon compact
   rowIconCompact: {
@@ -739,13 +775,13 @@ const styles = StyleSheet.create({
   },
   // rowIconDanger – Icon màu đỏ danger
   rowIconDanger: {
-    backgroundColor: COLORS.ACCENT,
+    backgroundColor: theme.COLORS.ACCENT,
   },
   // rowTitle – Tiêu đề của row
   rowTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // rowTitleCompact – Title compact
   rowTitleCompact: {
@@ -754,7 +790,7 @@ const styles = StyleSheet.create({
   // rowDescription – Mô tả trong row
   rowDescription: {
     marginTop: 2,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 13,
   },
   // rowDescriptionCompact – Description compact
@@ -766,10 +802,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     lineHeight: 18,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     paddingHorizontal: 12,
   },
-});
+})));
 
 export default Settings;
 

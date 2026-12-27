@@ -1,3 +1,4 @@
+import { notifyOwnPresence } from "~/features/combat/live-rounds";
 // Import Platform/NativeModules để gate chat trên web (thiếu TcpSockets)
 import { NativeModules, Platform } from "react-native";
 // Import XMPPClient để giao tiếp qua giao thức XMPP
@@ -21,6 +22,7 @@ import { Buffer } from "buffer";
 import { sanitizeErrorForLog } from "~/utils/log-redaction";
 import { captureFriendCardResponse } from "~/utils/friend-card-response-log";
 import { parsePartyPresence } from "~/features/party/party-presence";
+import { getSessionGeneration } from "~/utils/session-operations";
 
 // Map các region -> chat host fallback (khi không lấy được từ server)
 const fallbackChatHosts: Record<string, string> = {
@@ -42,6 +44,15 @@ let xmppClientInstance: XMPPClient | null = null;
 let rosterNameResolveKey: string | null = null;
 // Key của kết nối đang hoạt động (accessToken:entitlementsToken:region)
 let activeConnectionKey: string | null = null;
+let connectionRevision = 0;
+export type PartyChatOwner = {
+  accessToken: string; entitlementsToken: string; region: string; userId: string; partyId: string;
+};
+type PartyChatTarget = { key: string; connectionKey: string; owner: PartyChatOwner; generation: number; revision: number; isCurrent: () => boolean };
+let partyChatRevision = 0;
+let partyChatTarget: PartyChatTarget | null = null;
+let confirmedPartyRoom: { target: PartyChatTarget; client: XMPPClient; revision: number; room: string; isCurrent: () => boolean } | null = null;
+const connectionKeyFor = (accessToken: string, entitlementsToken: string, region?: string) => `${getSessionGeneration()}:${accessToken}:${entitlementsToken}:${region || ""}`;
 // User ID hiện tại (đã normalize)
 let currentUserId: string | null = null;
 // Timer để thử lại resolve tên bạn bè
@@ -55,7 +66,7 @@ let reconnectAttempt = 0;
 // đang init sẽ AWAIT promise đang chạy thay vì return undefined im lặng.
 const initializingConnectionKeys = new Map<string, Promise<void>>();
 // Một lần focus có thể trùng với pull-to-refresh; dùng chung request đang chạy.
-let rosterRefreshPromise: Promise<void> | null = null;
+let rosterRefreshPromise: { key: string; promise: Promise<void> } | null = null;
 // Tăng sau mỗi roster response, kể cả roster rỗng, để phân biệt response mới.
 let rosterRevision = 0;
 // Một effect có thể chạy lại khi party presence vừa tới, trong khi request MUC
@@ -156,13 +167,14 @@ function decodeBase64Utf8(value: string) {
  * @param status - Chuỗi status từ presence
  * @returns string | null - Party ID hoặc null nếu không tìm thấy
  */
-function getPartyIdFromPresence(status: string) {
+function getPartyIdFromPresence(status: string, subject: string, region?: string) {
   const presenceMatch = /<valorant[\s\S]*?<p>([\s\S]*?)<\/p>/.exec(status);
   if (!presenceMatch) return null;
   if (!/^[A-Za-z0-9+/=]+$/.test(presenceMatch[1])) return null;
 
   try {
     const payload = JSON.parse(decodeBase64Utf8(presenceMatch[1]));
+    notifyOwnPresence({ subject, region, payload });
     const partyId =
       payload?.partyPresenceData?.partyId ||
       payload?.partyId ||
@@ -256,7 +268,7 @@ export async function initChatService(
   }
 
   // Key xác định duy nhất một kết nối
-  const connectionKey = `${accessToken}:${entitlementsToken}:${region || ""}`;
+  const connectionKey = connectionKeyFor(accessToken, entitlementsToken, region);
   const connectionChanged = activeConnectionKey !== connectionKey;
   if (userId) {
     currentUserId = normalizeFriendId(userId);
@@ -280,6 +292,9 @@ export async function initChatService(
   if (inFlightInit) return inFlightInit;
 
   const initTask = (async () => {
+    const revision = ++connectionRevision;
+    const generation = getSessionGeneration();
+    const ownsConnection = () => activeConnectionKey === connectionKey && connectionRevision === revision && generation === getSessionGeneration();
     clearReconnectTimer();
     if (connectionChanged) reconnectAttempt = 0;
 
@@ -293,6 +308,8 @@ export async function initChatService(
     const previousClient = xmppClientInstance;
     xmppClientInstance = null;
     activeConnectionKey = connectionKey;
+    confirmedPartyRoom = null;
+    useChatStore.getState().setPartyChatRoom(null);
     previousClient?.disconnect();
 
     // Tham chiếu giữ riêng để catch có thể dọn socket mồ côi khi task này
@@ -314,7 +331,7 @@ export async function initChatService(
         pasToken
       );
 
-      if (activeConnectionKey !== connectionKey) return;
+      if (!ownsConnection()) return;
 
       const client = new XMPPClient({
         rsoToken: accessToken,
@@ -327,7 +344,7 @@ export async function initChatService(
       xmppClientInstance = client;
     // Hàm kiểm tra client hiện tại còn là active không
     const isActiveClient = () =>
-      xmppClientInstance === client && activeConnectionKey === connectionKey;
+      xmppClientInstance === client && ownsConnection();
 
     // Sự kiện: trạng thái kết nối thay đổi
     client.onStateChange = (state) => {
@@ -354,6 +371,9 @@ export async function initChatService(
         console.info("[friend-card-response]", JSON.stringify(captureFriendCardResponse("roster", { friends })));
       }
       rosterRevision += 1;
+      const responseRevision = rosterRevision;
+      const ownsRoster = () => isActiveClient() && rosterRevision === responseRevision;
+      if (rosterNameRetryTimer) { clearTimeout(rosterNameRetryTimer); rosterNameRetryTimer = null; }
       const friendIds = friends.map((friend) => normalizeFriendId(friend.jid));
       useChatStore.getState().setFriends(
         friends.map((friend) => {
@@ -377,7 +397,7 @@ export async function initChatService(
 
       // Resolve tên bạn bè từ API nếu có region
       if (region && friendIds.length > 0) {
-        const resolveKey = `${connectionKey}:${friendIds
+        const resolveKey = `${connectionKey}:${responseRevision}:${friendIds
           .slice()
           .sort()
           .join(",")}`;
@@ -387,15 +407,17 @@ export async function initChatService(
             accessToken,
             entitlementsToken,
             region,
-            friendIds
+            friendIds,
+            ownsRoster
           ).then((resolved) => {
-            if (resolved || rosterNameResolveKey !== resolveKey) return;
+            if (!ownsRoster() || resolved || rosterNameResolveKey !== resolveKey) return;
 
             // Nếu chưa resolve được, thử lại sau 2.5s. Reset resolveKey TRƯỚC
             // khi retry để roster event đến trong lúc retry vẫn có thể
             // trigger một chu kỳ resolve mới (fix M13).
             rosterNameRetryTimer = setTimeout(() => {
               rosterNameRetryTimer = null;
+              if (!ownsRoster()) return;
               if (rosterNameResolveKey === resolveKey) {
                 rosterNameResolveKey = null;
               }
@@ -403,7 +425,8 @@ export async function initChatService(
                 accessToken,
                 entitlementsToken,
                 region,
-                friendIds
+                friendIds,
+                ownsRoster
               );
             }, 2500);
           });
@@ -421,7 +444,7 @@ export async function initChatService(
       }
       const partyId =
         currentUserId && fromUserId === currentUserId
-          ? getPartyIdFromPresence(raw)
+          ? getPartyIdFromPresence(raw, fromUserId, region)
           : null;
       if (partyId) {
         if (__DEV__ && useChatStore.getState().currentPartyId !== partyId) {
@@ -454,16 +477,16 @@ export async function initChatService(
     };
 
     // Sự kiện: nhận tin nhắn từ party chat
-    client.onGroupMessage = (room, from, body) => {
+    client.onGroupMessage = (room, from, body, metadata) => {
       if (!isActiveClient()) return;
       const senderId = normalizeRoomSender(from);
       useChatStore.getState().addPartyMessage(room, {
-        id: `${room}:${senderId}:${Date.now()}:${Math.random().toString(36).slice(2)}`,
+        id: metadata?.id || `${room}:${senderId}:${Date.now()}:${Math.random().toString(36).slice(2)}`,
         from: senderId === currentUserId ? "me" : senderId,
         to: room,
         body,
-        timestamp: Date.now(),
-      });
+        timestamp: metadata?.timestamp ?? Date.now(),
+      }, { reconcilePendingByBody: !metadata?.isDelayed, confirmedId: metadata?.id });
     };
 
       client.connect();
@@ -478,7 +501,7 @@ export async function initChatService(
       // mới (đang kết nối tốt) tự hủy ở guard post-await. Giờ đây: chỉ đụng
       // global/status khi key này vẫn đang giữ quyền; ngược lại chỉ ngắt
       // socket mồ côi do task này tạo ra (nếu có).
-      if (activeConnectionKey !== connectionKey) {
+      if (!ownsConnection()) {
         createdClient?.disconnect();
         return;
       }
@@ -531,10 +554,11 @@ export async function ensureChatService(
  * Timeout sau timeoutMs mili giây.
  * @param timeoutMs - Thời gian chờ tối đa (mặc định 15s)
  */
-async function waitForChatAuthentication(timeoutMs = 15_000) {
+async function waitForChatAuthentication(timeoutMs = 15_000, isCurrent: () => boolean = () => true) {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
+    if (!isCurrent()) throw new Error("Riot chat request is no longer current");
     const status = useChatStore.getState().status;
     if (status === "authenticated") return;
     if (status === "error") {
@@ -557,11 +581,13 @@ async function waitForChatAuthentication(timeoutMs = 15_000) {
  */
 async function waitForRosterRevision(
   previousRevision: number,
-  timeoutMs = 10_000
+  timeoutMs = 10_000,
+  isCurrent: () => boolean = () => true
 ) {
   const startedAt = Date.now();
 
   while (Date.now() - startedAt < timeoutMs) {
+    if (!isCurrent()) throw new Error("Riot friends request is no longer current");
     if (rosterRevision > previousRevision) return;
     const status = useChatStore.getState().status;
     if (status === "error" || status === "disconnected") {
@@ -588,37 +614,45 @@ export async function refreshFriendsRoster({
   region: string;
   userId: string;
 }) {
-  if (rosterRefreshPromise) return rosterRefreshPromise;
+  const key = connectionKeyFor(accessToken, entitlementsToken, region);
+  if (rosterRefreshPromise?.key === key) return rosterRefreshPromise.promise;
 
   const refreshTask = (async () => {
     await initChatService(accessToken, entitlementsToken, region, userId);
-    await waitForChatAuthentication();
+    let client = xmppClientInstance;
+    let revision = connectionRevision;
+    const isCurrent = () => activeConnectionKey === key && xmppClientInstance === client && connectionRevision === revision &&
+      key === connectionKeyFor(accessToken, entitlementsToken, region);
+    await waitForChatAuthentication(15_000, isCurrent);
 
     let previousRevision = rosterRevision;
-    let requested = xmppClientInstance?.requestRoster() ?? false;
+    let requested = client?.requestRoster() ?? false;
 
     // Socket có thể chết mà state chưa kịp cập nhật. Đánh dấu lỗi để
     // initChatService dựng client mới rồi thử đúng một lần nữa.
     if (!requested) {
       useChatStore.getState().setStatus("error");
       await initChatService(accessToken, entitlementsToken, region, userId);
-      await waitForChatAuthentication();
+      client = xmppClientInstance;
+      revision = connectionRevision;
+      await waitForChatAuthentication(15_000, isCurrent);
       previousRevision = rosterRevision;
-      requested = xmppClientInstance?.requestRoster() ?? false;
+      requested = client?.requestRoster() ?? false;
     }
 
     if (!requested) {
       throw new Error("Could not request Riot friends list");
     }
 
-    await waitForRosterRevision(previousRevision);
+    await waitForRosterRevision(previousRevision, 10_000, isCurrent);
   })();
 
-  rosterRefreshPromise = refreshTask;
+  const request = { key, promise: refreshTask };
+  rosterRefreshPromise = request;
   try {
     await refreshTask;
   } finally {
-    if (rosterRefreshPromise === refreshTask) {
+    if (rosterRefreshPromise === request) {
       rosterRefreshPromise = null;
     }
   }
@@ -657,9 +691,11 @@ async function resolveRosterNames(
   accessToken: string,
   entitlementsToken: string,
   region: string,
-  friendIds: string[]
+  friendIds: string[],
+  isCurrent: () => boolean
 ) {
   try {
+    if (!isCurrent()) return false;
     // Loại bỏ các ID trùng lặp
     const seenFriendIds = new Set<string>();
     const uniqueFriendIds: string[] = [];
@@ -680,6 +716,7 @@ async function resolveRosterNames(
       uniqueFriendIds,
       region
     );
+    if (!isCurrent()) return false;
 
     // Cập nhật tên bạn bè trong store
     useChatStore.getState().updateFriendNames(
@@ -767,6 +804,7 @@ export async function joinPartyXmppChat({
   partyId,
   userId,
   roomName,
+  isCurrent = () => true,
 }: {
   accessToken: string;
   entitlementsToken: string;
@@ -774,17 +812,31 @@ export async function joinPartyXmppChat({
   partyId: string;
   userId: string;
   roomName?: string | null;
+  isCurrent?: () => boolean;
 }) {
+  if (!isCurrent()) throw new Error("Party chat request is no longer current");
   currentUserId = normalizeFriendId(userId);
-  const requestKey = `${activeConnectionKey ?? "connecting"}:${partyId}`;
-  return partyJoinRequests.run(requestKey, async () => {
+  const connectionKey = connectionKeyFor(accessToken, entitlementsToken, region);
+  const requestKey = `${connectionKey}:${normalizeFriendId(userId)}:${partyId}:${roomName ?? ""}`;
+  if (partyChatTarget?.key !== requestKey || partyChatTarget.generation !== getSessionGeneration() || !partyChatTarget.isCurrent()) {
+    partyChatTarget = { key: requestKey, connectionKey, owner: { accessToken, entitlementsToken, region, userId, partyId }, generation: getSessionGeneration(), revision: ++partyChatRevision, isCurrent };
+    confirmedPartyRoom = null;
+    useChatStore.getState().setPartyChatRoom(null);
+  }
+  const target = partyChatTarget;
+  const ownsTarget = () => partyChatTarget === target && target.generation === getSessionGeneration() && isCurrent();
+  return partyJoinRequests.run(`${requestKey}:${target.revision}`, async () => {
     await ensureChatService(accessToken, entitlementsToken, region, userId);
+    const client = xmppClientInstance;
+    const revision = connectionRevision;
+    const ownsClient = () => ownsTarget() && activeConnectionKey === connectionKey && xmppClientInstance === client && connectionRevision === revision;
+    if (!client || !ownsClient()) throw new Error("Party chat request is no longer current");
 
     const chatState = useChatStore.getState();
     if (
       roomName &&
       chatState.partyChatRoom === roomName &&
-      chatState.status === "authenticated"
+      chatState.status === "authenticated" && confirmedPartyRoom?.target === target && confirmedPartyRoom.client === client && confirmedPartyRoom.isCurrent()
     ) {
       return roomName;
     }
@@ -800,8 +852,9 @@ export async function joinPartyXmppChat({
     // Lấy MUC token và chờ xác thực song song.
     const [mucToken] = await Promise.all([
       getPartyMucToken(accessToken, entitlementsToken, region, partyId),
-      waitForChatAuthentication(),
+      waitForChatAuthentication(15_000, ownsClient),
     ]);
+    if (!ownsClient()) throw new Error("Party chat request is no longer current");
     const room = mucToken?.Room || roomName;
     if (!mucToken?.Token) {
       throw new Error(`Could not get party chat token for party ${partyId}`);
@@ -810,12 +863,12 @@ export async function joinPartyXmppChat({
       throw new Error("Could not join party chat room");
     }
 
-    const client = xmppClientInstance;
-    if (!client || useChatStore.getState().status === "error") {
+    if (useChatStore.getState().status !== "authenticated") {
       throw new Error("Party chat connection is not available");
     }
 
-    client.joinRoom(room, mucToken.Token, userId);
+    if (!client.joinRoom(room, mucToken.Token, userId)) throw new Error("Could not write party chat room join");
+    confirmedPartyRoom = { target, client, revision, room, isCurrent: ownsClient };
     useChatStore.getState().setPartyChatRoom(room);
     return room;
   });
@@ -826,26 +879,32 @@ export async function joinPartyXmppChat({
  * @param message - Nội dung tin nhắn
  * @throws Error nếu phòng chat chưa kết nối
  */
-export function sendPartyXmppMessage(message: string) {
+export function sendPartyXmppMessage(message: string, expected: PartyChatOwner & { roomName: string }) {
   const chatState = useChatStore.getState();
   const room = chatState.partyChatRoom;
   const body = message.trim();
   if (!body) return;
-  if (!xmppClientInstance || !room || chatState.status !== "authenticated") {
+  const confirmed = confirmedPartyRoom;
+  if (!confirmed || !confirmed.isCurrent() || confirmed.client !== xmppClientInstance || confirmed.revision !== connectionRevision ||
+    confirmed.target !== partyChatTarget || confirmed.target.owner.partyId !== expected.partyId ||
+    confirmed.target.connectionKey !== connectionKeyFor(expected.accessToken, expected.entitlementsToken, expected.region) ||
+    normalizeFriendId(confirmed.target.owner.userId) !== normalizeFriendId(expected.userId) ||
+    room !== confirmed.room || room !== expected.roomName || chatState.status !== "authenticated") {
     throw new Error("Party chat room is not connected");
   }
 
-  const sent = xmppClientInstance.sendGroupMessage(room, body);
+  const sent = confirmed.client.sendGroupMessage(confirmed.room, body);
   if (!sent) {
     throw new Error("Could not send message to party chat");
   }
 
-  useChatStore.getState().addPartyMessage(room, {
-    id: `${room}:me:${Date.now()}:${Math.random().toString(36).slice(2)}`,
+  useChatStore.getState().addPartyMessage(confirmed.room, {
+    id: sent.id,
     from: "me",
-    to: room,
+    to: confirmed.room,
     body,
-    timestamp: Date.now(),
+    timestamp: sent.timestamp,
+    pending: true,
   });
 }
 
@@ -866,6 +925,11 @@ export function sendPartyXmppMessage(message: string) {
 export function disconnectChatService(options?: {
   keepSessionData?: boolean;
 }) {
+  connectionRevision += 1;
+  partyChatTarget = null;
+  confirmedPartyRoom = null;
+  initializingConnectionKeys.clear();
+  useChatStore.getState().setPartyChatRoom(null);
   clearReconnectTimer();
   reconnectAttempt = 0;
   if (rosterNameRetryTimer) {

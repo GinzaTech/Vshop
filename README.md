@@ -12,6 +12,41 @@
 
 A third-party companion app for **Valorant** — browse the daily store, check match history, view your profile loadout, track competitive rank, chat with friends, and more.
 
+### Signal: giao diện sáng và tối
+
+VShop dùng Signal (technical editorial): nền ngà/mực, viền gọn, typography Archivo và điểm nhấn cam.
+Vào **Cài đặt → Giao diện → Signal Sáng / Signal Tối**. Lựa chọn áp dụng ngay, lưu riêng với tài khoản,
+không remount navigator hoặc xóa bộ lọc. Sáng là mặc định. Nếu lưu trữ lỗi, giao diện vẫn đổi trong phiên
+và có nút thử lưu lại.
+
+Preview component thật, dữ liệu mẫu: chạy `pnpm start --web --port 8088`, mở
+`http://127.0.0.1:8088/ui-qa?demo=1&appearance=1`. Fixture chỉ có trong DEV;
+Metro bỏ toàn bộ module QA ở bản production. Đây là bản xem trên trình duyệt, không phải bản cài điện thoại.
+Xem kế hoạch và bằng chứng tại `markdown/plans/2026-11-13-signal-light-dark.md`.
+
+Bản **4.3.3 (Android 97)** dùng màu Signal sáng và tối cho [thẻ hồ sơ](markdown/plans/profile-signal-contrast.md), số dư, hạng, tab thông tin người chơi và bộ chọn mùa.
+
+Bản **4.3.2 (Android 96)** đưa kết quả, tỉ số, bản đồ và chỉ số cá nhân lên thẻ [lịch sử đấu](markdown/plans/history-signal.md). Mở một trận để xem bảng điểm với đội của bạn ở trên. Chạm vào hàng cá nhân hoặc tên một người chơi để xem hiệu suất. Tab Kinh tế hiển thị biểu đồ riêng.
+
+VShop dùng hiệu ứng Matrix trên điện thoại. Các điểm sáng lan từ tâm tới viền của nút, thẻ và tab khi nhấn. Bật Giảm chuyển động trên thiết bị để tắt hiệu ứng.
+Xem [kế hoạch kiểm tra Matrix](markdown/plans/signal-matrix-wave.md). Lịch sử bản 4.3.0 nằm trong
+[biên bản Expo build](markdown/plans/2026-11-15-expo-android-build.md).
+
+**Prototype thiết kế ban đầu:** run `pnpm run web:theme`, then open
+[localhost:4173](http://127.0.0.1:4173). This interactive design exploration covers
+Store, Bundles, Night Market, Profile, Collection/Wishlist, History and Settings
+at desktop and phone sizes. It uses local sample data/artwork and isolated demo
+browser storage, without Riot sign-in. The native application now uses the two Signal appearances described above. See the
+[demo guide and attribution](web-demo/signal/README.md) and
+[design/acceptance plan](markdown/plans/2026-10-23-signal-theme-web-demo.md).
+
+Current unreleased fixes preserve interaction flows and address session-storage
+recovery, account/party chat ownership, secondary Back navigation, catalogue
+refresh, cache-based offer deadlines and accessible Wishlist actions. See the
+[implementation and validation plan](markdown/plans/2026-10-18-logic-ui-corrections.md)
+and [unreleased changelog](CHANGELOG.md#unreleased). Native interaction and
+screen-reader acceptance for these fixes remain separate from source/export checks.
+
 The 4.2.1 launcher icon uses the same sculpted cart as the startup screen,
 with an opaque common icon and a safely padded Android adaptive foreground.
 See [asset provenance](assets/generated/production/startup/vshop-app-icon-v1.provenance.md).
@@ -345,6 +380,9 @@ pnpm exec expo start --clear
 dependency audit, Android export and bundle budget. `check:source` and
 `check:android` are available separately; the Android step removes its own
 temporary export directory on success or failure.
+
+Run `pnpm audit` to include development tools and `pnpm exec expo install --check`
+to verify SDK compatibility. Rebuild the native client after native package updates.
 
 Diagnostics are off by default. Opt in only in a development build with
 `EXPO_PUBLIC_FLOW_TRACING=1` or `EXPO_PUBLIC_API_LOGGING=1`, then restart Metro.
@@ -704,6 +742,9 @@ pnpm exec expo start --clear
 app, audit dependency, Android export và giới hạn dung lượng bundle. Có thể
 chạy riêng `check:source` hoặc `check:android`; bước Android tự dọn thư mục
 export tạm của lần chạy, kể cả khi lỗi.
+
+Chạy `pnpm audit` để kiểm tra cả công cụ phát triển và `pnpm exec expo install --check`
+để kiểm tra tương thích SDK. Build lại ứng dụng khi cập nhật thư viện native.
 
 Trace và API logging mặc định tắt. Chỉ bật để chẩn đoán bản dev bằng
 `EXPO_PUBLIC_FLOW_TRACING=1` hoặc `EXPO_PUBLIC_API_LOGGING=1`, rồi khởi động

@@ -83,6 +83,22 @@ describe("background synchronization ownership", () => {
     mockFetchMatches.mockResolvedValue(true);
   });
 
+  it("retains shop receipt time while waiting for a slower account progress response", async () => {
+    const progress = deferred<object>();
+    mockGetProgress.mockReturnValueOnce(progress.promise);
+    const shop = { receipt: true };
+    mockGetShop.mockResolvedValueOnce(shop);
+    const clock = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      const pending = refreshShopAndBalances(true);
+      await new Promise<void>((done) => setImmediate(done));
+      clock.mockReturnValue(1_010_000);
+      progress.resolve({});
+      await pending;
+      expect(mockParseShop).toHaveBeenCalledWith(shop, mockUserState.user.shops.bundles, 1_000_000);
+    } finally { clock.mockRestore(); }
+  });
+
   it.each(["entitlements", "generation"])("does not publish background data after %s changed", async (changed) => {
     const pendingShop = deferred<object>();
     const pendingMatches = deferred<boolean>();

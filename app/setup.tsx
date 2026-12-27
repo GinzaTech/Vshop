@@ -1,3 +1,6 @@
+import PhoneSetup from "~/components/PhoneSetup";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📄 app/setup.tsx — Màn hình thiết lập lần đầu (onboarding)
 // Gồm 2-3 trang cuộn ngang:
 //   1. Giới thiệu (hero image + welcome)
@@ -6,7 +9,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "~/hooks/useAppTranslation";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
   Button,
   Paragraph,
@@ -21,7 +24,7 @@ import { useUserStore } from "~/hooks/useUserStore";
 import LoginWebView from "~/components/LoginWebView";
 import GlassCard from "~/components/ui/GlassCard";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ─── Hằng số layout ───────────────────────────────────────────────────────────
@@ -46,6 +49,8 @@ const HORIZONTAL_PADDING = 20;    // Padding ngang cho các trang
  * @returns {JSX.Element} Màn hình onboarding.
  */
 function Setup() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   const scrollViewRef = useRef<ScrollView>(null);
   const [offsetX, setOffsetX] = useState(0);            // Vị trí cuộn ngang (px)
   const { t } = useTranslation();
@@ -71,10 +76,10 @@ function Setup() {
   const loginHeight = Math.max(430, pageHeight - 144);
 
   return (
-    <View style={styles.root}>
+    <View style={themedStyles.root}>
       {/* ScrollView paging ngang – mỗi slide là một "trang" */}
       <ScrollView
-        style={styles.pager}
+        style={themedStyles.pager}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -110,15 +115,15 @@ function Setup() {
                 padding: 20,
               }}
             >
-              <Paragraph style={{ color: COLORS.TEXT_SECONDARY }}>
+              <Paragraph style={{ color: designTheme.COLORS.TEXT_SECONDARY }}>
                 VShop mobile
               </Paragraph>
               <Title
-                style={{ fontSize: 30, fontWeight: "700", color: COLORS.TEXT_PRIMARY }}
+                style={{ fontSize: 30, fontWeight: "700", color: designTheme.COLORS.TEXT_PRIMARY }}
               >
                 {t("welcome")}
               </Title>
-              <Paragraph style={{ color: COLORS.TEXT_SECONDARY }}>
+              <Paragraph style={{ color: designTheme.COLORS.TEXT_SECONDARY }}>
                 {t("promotional")}
               </Paragraph>
             </View>
@@ -137,11 +142,11 @@ function Setup() {
         >
           <GlassCard variant="flat" style={{ flex: 1 }} contentStyle={{ flex: 1 }}>
             <Title
-              style={{ fontSize: 28, fontWeight: "700", color: COLORS.TEXT_PRIMARY }}
+              style={{ fontSize: 28, fontWeight: "700", color: designTheme.COLORS.TEXT_PRIMARY }}
             >
               {t("region")}
             </Title>
-            <Paragraph style={{ color: COLORS.TEXT_SECONDARY, marginBottom: 10 }}>
+            <Paragraph style={{ color: designTheme.COLORS.TEXT_SECONDARY, marginBottom: 10 }}>
               {t("region_info")}
             </Paragraph>
             <RadioButton.Group
@@ -156,9 +161,9 @@ function Setup() {
                   key={region}
                   label={`${t(`regions.${region}`)} (${region.toUpperCase()})`}
                   value={region}
-                  color={COLORS.PURE_BLACK}
-                  uncheckedColor={COLORS.TEXT_SECONDARY}
-                  labelStyle={{ color: COLORS.TEXT_PRIMARY }}
+                  color={designTheme.COLORS.PURE_BLACK}
+                  uncheckedColor={designTheme.COLORS.TEXT_SECONDARY}
+                  labelStyle={{ color: designTheme.COLORS.TEXT_PRIMARY }}
                 />
               ))}
             </RadioButton.Group>
@@ -183,11 +188,11 @@ function Setup() {
                 }}
               >
                 <Title
-                  style={{ fontSize: 26, fontWeight: "700", color: COLORS.TEXT_PRIMARY }}
+                  style={{ fontSize: 26, fontWeight: "700", color: designTheme.COLORS.TEXT_PRIMARY }}
                 >
                   {t("signin")}
                 </Title>
-                <Paragraph style={{ marginBottom: 4, color: COLORS.TEXT_SECONDARY }}>
+                <Paragraph style={{ marginBottom: 4, color: designTheme.COLORS.TEXT_SECONDARY }}>
                   {t("signin_info")}
                 </Paragraph>
               </View>
@@ -215,7 +220,7 @@ function Setup() {
               }}
               style={{ width: "50%" }}
               disabled={Math.round(offsetX) === 0}
-              labelStyle={{ color: COLORS.TEXT_SECONDARY }}
+              labelStyle={{ color: designTheme.COLORS.TEXT_SECONDARY }}
             >
               {t("back")}
             </Button>
@@ -233,7 +238,7 @@ function Setup() {
                 (Math.round(offsetX / windowWidth) === 1 &&
                   user.region.length <= 0)
               }
-              labelStyle={{ color: COLORS.PURE_BLACK }}
+              labelStyle={{ color: designTheme.COLORS.PURE_BLACK }}
             >
               {t("next")}
             </Button>
@@ -247,15 +252,15 @@ function Setup() {
   );
 }
 
-export default Setup;
+export default Platform.OS === "web" ? Setup : PhoneSetup;
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   pager: {
     flex: 1,     // ScrollView chiếm phần còn lại sau footer
   },
-});
+})));

@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // Shared optical glass with the original View/content/entrance contract.
 // Repeated cards use static frost and specular light, without native blur.
 
@@ -7,7 +9,7 @@ import Animated, {
     FadeInDown,
     ReduceMotion,
 } from "react-native-reanimated";
-import { COLORS, GLASS_MATERIAL, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import { FLAT_CARD_STYLE, LIQUID_GLASS_CARD_STYLE, LiquidGlassDecoration } from "./LiquidGlassSurface";
 import { MOTION_DURATION } from "~/constants/Motion";
 
@@ -53,21 +55,24 @@ export default function GlassCard({
     variant = "glass",
     ...props
 }: GlassCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
     const outer = StyleSheet.flatten(style);
     const inner = StyleSheet.flatten(contentStyle);
-    const tone = outer?.backgroundColor === COLORS.ACCENT_DEEP ||
-        outer?.backgroundColor === COLORS.PURE_BLACK ||
-        outer?.backgroundColor === COLORS.VALORANT_DARK_BLUE ? "dark" : "light";
+    const tone = outer?.backgroundColor === designTheme.COLORS.ACCENT_DEEP ||
+        outer?.backgroundColor === designTheme.COLORS.PURE_BLACK ||
+        outer?.backgroundColor === designTheme.COLORS.VALORANT_DARK_BLUE ? "dark" : "light";
     const isLegacyLight = (color: ViewStyle["backgroundColor"]) =>
-        color === COLORS.SURFACE || color === COLORS.BACKGROUND || color === COLORS.SURFACE_MUTED;
+        color === designTheme.COLORS.SURFACE || color === designTheme.COLORS.BACKGROUND || color === designTheme.COLORS.SURFACE_MUTED;
     const flat = variant === "flat";
-    const surfaceStyle = [styles.container, flat && FLAT_CARD_STYLE, style,
-        !flat && isLegacyLight(outer?.backgroundColor) && { backgroundColor: GLASS_MATERIAL.surface },
+    const surfaceStyle = [themedStyles.container, flat && themedFLAT_CARD_STYLE, style,
+        !flat && isLegacyLight(outer?.backgroundColor) && { backgroundColor: designTheme.GLASS_MATERIAL.surface },
         flat && { shadowOpacity: 0, shadowRadius: 0, elevation: 0, boxShadow: "none" }];
     const childrenContent = <>
         {!flat && <LiquidGlassDecoration radius={typeof outer?.borderRadius === "number" ? outer.borderRadius : RADIUS.card} tone={tone} />}
-        <View style={[styles.content, contentStyle,
-            !flat && isLegacyLight(inner?.backgroundColor) && { backgroundColor: GLASS_MATERIAL.clear }]}>{children}</View>
+        <View style={[themedStyles.content, contentStyle,
+            !flat && isLegacyLight(inner?.backgroundColor) && { backgroundColor: designTheme.GLASS_MATERIAL.clear }]}>{children}</View>
     </>;
     if (animated) {
         return (
@@ -100,9 +105,9 @@ export default function GlassCard({
  *   - padding 16px tạo khoảng cách giữa nội dung và viền
  *   - flexShrink: 1 – co lại khi cần
  */
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
     container: {
-        ...LIQUID_GLASS_CARD_STYLE,
+        ...resolveThemeValue(LIQUID_GLASS_CARD_STYLE, theme.mode),
         overflow: "hidden",
         borderRadius: RADIUS.card,
         flexShrink: 1,
@@ -111,4 +116,4 @@ const styles = StyleSheet.create({
         padding: 16,
         flexShrink: 1,
     },
-});
+})));

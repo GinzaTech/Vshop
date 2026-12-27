@@ -80,3 +80,8 @@ describe("content-only press feedback", () => {
     expect(StyleSheet.flatten(renderer.root.findByProps({ testID: "content-card-press-outline" }).props.style).opacity).toBe(0);
   });
 });
+
+// Isolate native animation in these layout tests. SignalPress has its own motion tests.
+jest.mock("~/components/ui/SignalTab", () => ({
+  __esModule: true, default: ({ children }: React.PropsWithChildren) => children, ComponentPulse: () => null,
+}));

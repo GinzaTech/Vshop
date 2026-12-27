@@ -11,7 +11,7 @@ export type PublicContractDefinition = {
   uuid: string;
   displayName: string;
   displayIcon?: string | null;
-  content?: { relationType?: string; relationUuid?: string };
+  content?: { relationType?: string | null; relationUuid?: string | null };
 };
 
 export type PublicWeaponMetadata = {

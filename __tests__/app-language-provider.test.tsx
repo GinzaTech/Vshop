@@ -12,7 +12,7 @@ jest.mock("~/utils/localization", () => ({ __esModule: true, default: null }));
 it("uses one language listener while every memoized consumer updates text and derived labels", async () => {
   const instance = createInstance();
   await instance.use(initReactI18next).init({
-    lng: "vi", fallbackLng: "en", initImmediate: false,
+    lng: "vi", fallbackLng: "en", initAsync: false,
     resources: { vi: { translation: { label: "Ngôn ngữ" } }, en: { translation: { label: "Language" } } },
     react: { useSuspense: false },
   });
@@ -43,7 +43,7 @@ it("uses one language listener while every memoized consumer updates text and de
 
 it("updates the visible tab first and keeps hidden locale work until focus without remounting", async () => {
   const instance = createInstance();
-  await instance.use(initReactI18next).init({ lng: "vi", initImmediate: false,
+  await instance.use(initReactI18next).init({ lng: "vi", initAsync: false,
     resources: { vi: { translation: { label: "Ngôn ngữ" } }, en: { translation: { label: "Language" } } },
     react: { useSuspense: false } });
   const renders = { visible: 0, hidden: 0 };
@@ -73,7 +73,7 @@ it("updates the visible tab first and keeps hidden locale work until focus witho
 
 it("does not retain a speculative locale from a suspended active render after an urgent blur", async () => {
   const instance = createInstance();
-  await instance.use(initReactI18next).init({ lng: "vi", initImmediate: false,
+  await instance.use(initReactI18next).init({ lng: "vi", initAsync: false,
     resources: { vi: { translation: { label: "Ngôn ngữ" } }, en: { translation: { label: "Language" } } },
     react: { useSuspense: false } });
   const pending = new Promise<void>(() => undefined);
@@ -104,7 +104,7 @@ it("does not retain a speculative locale from a suspended active render after an
 
 it.each(["default", "fallback", "prefix"] as const)("preserves namespace, tuple and explicit locale semantics for %s", async (mode) => {
   const instance = createInstance();
-  await instance.use(initReactI18next).init({ lng: "vi", fallbackLng: "en", initImmediate: false,
+  await instance.use(initReactI18next).init({ lng: "vi", fallbackLng: "en", initAsync: false,
     resources: {
       vi: { translation: { onlyDefault: "Tiếng Việt" } },
       en: { translation: { onlyDefault: "Default only" }, feature: { group: { label: "Scoped Hello" } } },

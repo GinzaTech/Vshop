@@ -79,3 +79,6 @@ describe("Profile pickers remain interactive while saving", () => {
     act(() => { renderer.unmount(); });
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

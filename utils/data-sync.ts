@@ -10,7 +10,7 @@
  * 5. UI luôn đọc từ store, không bao giờ đọc trực tiếp từ API response
  */
 
-import { buildAuthenticatedUser } from "./auth-session";
+import { buildAuthenticatedUserWithOutcomes } from "./auth-session";
 import { fetchProfileWarmCache } from "./profile-cache";
 import { useUserStore } from "~/hooks/useUserStore";
 import { useMatchStore } from "~/hooks/useMatchStore";
@@ -179,18 +179,19 @@ async function syncAllDataInternal(
   // --- Bước 2: Làm mới entitlement/session trước mọi request phụ thuộc auth ---
   // buildAuthenticatedUser dùng access token còn hạn để xin entitlement mới.
   // Credential mới phải được persist ngay cả khi shop/balance không thay đổi.
-  const authUser = await buildAuthenticatedUser(user.accessToken, region, user);
+  const { user: preparedUser, refreshed } = await buildAuthenticatedUserWithOutcomes(user.accessToken, region, user);
   const latestUser = assertCurrent();
-  useUserStore.getState().setUser({
+  const authUser = {
     ...latestUser,
-    name: authUser.name,
-    TagLine: authUser.TagLine,
-    shops: authUser.shops,
-    progress: authUser.progress,
-    balances: authUser.balances,
-    region: authUser.region,
-    entitlementsToken: authUser.entitlementsToken,
-  });
+    name: preparedUser.name,
+    TagLine: preparedUser.TagLine,
+    shops: refreshed.shop ? preparedUser.shops : latestUser.shops,
+    progress: refreshed.progress ? preparedUser.progress : latestUser.progress,
+    balances: refreshed.balances ? preparedUser.balances : latestUser.balances,
+    region: preparedUser.region,
+    entitlementsToken: preparedUser.entitlementsToken,
+  };
+  useUserStore.getState().setUser(authUser);
   expectedAccountKey = getAccountSessionKey(authUser);
   expectedEntitlementsToken = authUser.entitlementsToken;
 
@@ -198,7 +199,10 @@ async function syncAllDataInternal(
   // shop/balances vừa được fetch + ghi, nếu đợi đến cuối sync (có thể thêm
   // nhiều giây vì matches/profile) thì các refresh nền chạy giữa chừng
   // (vd AppWarmup t+3s) sẽ thấy stale và fetch trùng.
-  markSynced(["shop", "balances"], authUser);
+  const refreshedSources: ("shop" | "balances")[] = [];
+  if (refreshed.shop) refreshedSources.push("shop");
+  if (refreshed.balances) refreshedSources.push("balances");
+  if (refreshedSources.length) markSynced(refreshedSources, authUser);
 
   // --- Bước 3: Fetch các nguồn còn lại bằng credentials vừa được làm mới ---
   const [clientConfig, matchesOk, profileCache] = await Promise.all([
@@ -212,7 +216,10 @@ async function syncAllDataInternal(
     throw new Error("Riot client configuration is unavailable");
   }
 
-  if (!profileCache) {
+  const profileTimes = profileCache?.componentUpdatedAt;
+  const hasUsableProfile = Boolean(profileCache && (profileCache.updatedAt > 0 ||
+    (profileTimes && [profileTimes.loadout, profileTimes.rank, ...profileTimes.ownership].some((time) => time > 0))));
+  if (!hasUsableProfile || !profileCache) {
     throw new Error("Profile warm cache is unavailable");
   }
 

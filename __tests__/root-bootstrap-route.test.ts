@@ -1,6 +1,21 @@
-import { captureRootBootstrapRoute, resolveRootBootstrapHandoffPath } from "~/utils/root-bootstrap-route";
+import { captureRootBootstrapRoute, resolveRootBootstrapHandoffPath, resolveDevelopmentStartupHandoff } from "~/utils/root-bootstrap-route";
 
 describe("root bootstrap route snapshot", () => {
+  it("reconciles a late demo URL while starting, including browser Back to the appearance preview", () => {
+    const previous = captureRootBootstrapRoute(null, { demo: "1", isDev: true, pathname: "/profile" });
+    const live = { demo: "1", isDev: true, pathname: "/ui-qa" };
+    expect(captureRootBootstrapRoute(previous, live)).toBe(previous);
+    expect(resolveDevelopmentStartupHandoff(live, true)).toBe("/ui-qa");
+    expect(resolveDevelopmentStartupHandoff(live, false)).toBeNull();
+  });
+
+  it.each([
+    { demo: "1", isDev: false, pathname: "/ui-qa" },
+    { demo: undefined, isDev: true, pathname: "/ui-qa" },
+    { demo: "1", isDev: true, pathname: "/store" },
+  ])("never reconciles an unapproved demo: %j", input => {
+    expect(resolveDevelopmentStartupHandoff(input, true)).toBeNull();
+  });
   it("hands off to a live policy-approved mobile route after an early root snapshot", () => {
     const early = captureRootBootstrapRoute(null, { demo: undefined, isDev: true, pathname: "/" });
     const live = captureRootBootstrapRoute(early, { demo: undefined, isDev: true, pathname: "/session_handoff" });

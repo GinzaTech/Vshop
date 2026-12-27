@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ===== Import các thư viện và hook =====
 import React from "react";
 import {
@@ -10,9 +12,9 @@ import { useTranslation } from "~/hooks/useAppTranslation";
 import { CachedImage as Image } from "~/components/CachedImage";
 import { AgentGrid, AgentModal } from "~/components/GalleryAgent";
 import useAgentGallery from "~/components/GalleryAgent";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useAsyncRefresh } from "~/hooks/useAsyncRefresh";
-import { fullBackgroundSync } from "~/utils/app-sync";
+import { loadAgent } from "~/utils/valorant-assets";
 
 /**
  * Agent — Component chính hiển thị danh sách Agent theo vai trò (role).
@@ -29,6 +31,7 @@ import { fullBackgroundSync } from "~/utils/app-sync";
  * @returns {JSX.Element} Màn hình thư viện Agent.
  */
 const Agent = () => {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   // Lấy dữ liệu và hàm từ custom hook useAgentGallery
   // filteredAgents: danh sách agent đã được lọc theo role
@@ -42,8 +45,7 @@ const Agent = () => {
   // setSelectedAbility: hàm set kỹ năng được chọn
   const { filteredAgents, selectedRole, selectedAgent, selectedAbility, filterByRole,
     handleAgentPress, sortAbilities, setSelectedAgent, setSelectedAbility } = useAgentGallery();
-  // refreshApp: pull-to-refresh chạy full sync nền (force = true)
-  const refreshApp = React.useCallback(() => fullBackgroundSync(true), []);
+  const refreshApp = React.useCallback(() => loadAgent(true), []);
   const { refreshing, onRefresh } = useAsyncRefresh(refreshApp);
 
   // Mảng ROLES: định nghĩa 4 vai trò trong game (Duelist, Controller, Initiator, Sentinel)
@@ -57,9 +59,9 @@ const Agent = () => {
 
   return (
       // Container chính: căn giữa, nền tối, paddingTop 20
-      <View style={styles.container}>
+      <View style={themedStyles.container}>
         {/* Thanh chọn role: nền đen, bo góc 12, hiển thị 4 nút role */}
-        <View style={styles.roleSelectorWrap}>
+        <View style={themedStyles.roleSelectorWrap}>
           {ROLES.map((role) => (
             // Mỗi nút role: TouchableOpacity, khi chọn sẽ có gạch chân trắng
             <TouchableOpacity
@@ -67,13 +69,13 @@ const Agent = () => {
               accessibilityRole="button"
               accessibilityLabel={t(role.labelKey)}
               accessibilityState={{ selected: selectedRole === role.id }}
-              style={[styles.roleBtn, selectedRole === role.id && styles.roleBtnSelected]}
+              style={[themedStyles.roleBtn, selectedRole === role.id && themedStyles.roleBtnSelected]}
               onPress={() => filterByRole(role.id)}
             >
               {/* Icon của role */}
-              <Image source={role.icon} style={styles.roleIcon} contentFit="contain" />
+              <Image source={role.icon} style={themedStyles.roleIcon} contentFit="contain" />
               {/* Tên role, nếu được chọn thì màu trắng, không thì mờ */}
-              <Text style={[styles.roleLabel, selectedRole === role.id && styles.roleLabelSelected]}>
+              <Text style={[themedStyles.roleLabel, selectedRole === role.id && themedStyles.roleLabelSelected]}>
                 {t(role.labelKey)}
               </Text>
             </TouchableOpacity>
@@ -104,13 +106,13 @@ const Agent = () => {
 };
 
 // ===== StyleSheet định nghĩa giao diện =====
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // Container chính: chiếm toàn bộ không gian, nền tối, canh giữa
   container: {
     flex: 1,
     justifyContent: "flex-start",
     alignItems: "center",
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
     paddingTop: 20,
   },
   // Wrapper chứa các nút chọn role: nền đen, bo góc, dạng hàng ngang
@@ -147,6 +149,6 @@ const styles = StyleSheet.create({
   roleLabelSelected: {
     color: "#ffffff",
   },
-});
+})));
 
 export default Agent;

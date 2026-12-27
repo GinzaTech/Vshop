@@ -1,0 +1,2 @@
+# Phone settings and match activity
+Keep account switching at the top. Use two compact theme choices, five persistent preferences and the existing Signal motion. Detect party and matches only while foregrounded. Never send gameplay actions. Show activity in-app and only report scores associated with this match. Suppress repeat navigation and retire results across sessions. Reuse the existing DotScope strip for component presses, respecting reduced motion and disabled controls.

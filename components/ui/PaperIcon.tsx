@@ -1,3 +1,4 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 // ===== PaperIcon.tsx =====
 // Icon renderer cho react-native-paper: paper yêu cầu một thư viện icon
 // (MaterialCommunityIcons/vector-icons) cho các icon mặc định của component
@@ -8,7 +9,7 @@
 import { StyleSheet, View } from "react-native";
 
 import AppIcon from "~/components/ui/AppIcon";
-import { COLORS } from "~/constants/DesignSystem";
+
 import type { AppIconName } from "~/components/ui/app-icon-registry";
 
 /** Props mà react-native-paper truyền cho icon component trong settings.icon. */
@@ -35,11 +36,12 @@ const PAPER_ICON_MAP: Readonly<Record<string, AppIconName>> = {
  * @param props - Xem PaperIconProps ở trên (paper truyền vào).
  * @returns AppIcon tương ứng với tên paper.
  */
-export default function PaperIcon({ name, color = COLORS.TEXT_PRIMARY, size, testID }: PaperIconProps) {
+export default function PaperIcon({ name, color, size, testID }: PaperIconProps) {
+  const designTheme = useDesignSystem();
   const mapped = PAPER_ICON_MAP[name] ?? "circleHelp";
   return (
     <View style={styles.icon} testID={testID}>
-      <AppIcon name={mapped} size={size} color={color} decorative />
+      <AppIcon name={mapped} size={size} color={color ?? designTheme.COLORS.TEXT_PRIMARY} decorative />
     </View>
   );
 }
@@ -49,17 +51,20 @@ export default function PaperIcon({ name, color = COLORS.TEXT_PRIMARY, size, tes
 
 /** Renderer cho prop `icon` của Searchbar (kính lúp). */
 export function PaperSearchIcon({ color, size }: { color: string; size: number }) {
-  return <AppIcon name="search" size={size} color={color ?? COLORS.TEXT_PRIMARY} decorative />;
+  const designTheme = useDesignSystem();
+  return <AppIcon name="search" size={size} color={color ?? designTheme.COLORS.TEXT_PRIMARY} decorative />;
 }
 
 /** Renderer cho prop `clearIcon` của Searchbar (dấu X xoá text). */
 export function PaperClearIcon({ color, size }: { color: string; size: number }) {
-  return <AppIcon name="close" size={size} color={color ?? COLORS.TEXT_PRIMARY} decorative />;
+  const designTheme = useDesignSystem();
+  return <AppIcon name="close" size={size} color={color ?? designTheme.COLORS.TEXT_PRIMARY} decorative />;
 }
 
 /** Appbar.BackAction hardcodes its own font icon; use this with Appbar.Action. */
 export function PaperBackIcon({ color, size }: { color: string; size: number }) {
-  return <AppIcon name="back" size={size} color={color ?? COLORS.TEXT_PRIMARY} decorative />;
+  const designTheme = useDesignSystem();
+  return <AppIcon name="back" size={size} color={color ?? designTheme.COLORS.TEXT_PRIMARY} decorative />;
 }
 
 const styles = StyleSheet.create({

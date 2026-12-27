@@ -1,3 +1,7 @@
+import { currentCompetitiveTiers } from "~/utils/competitive-tiers";
+import SignalTab from "~/components/ui/SignalTab";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // 📦 leaderboard.tsx – Màn hình Bảng xếp hạng (Leaderboard) game Valorant
 // Hiển thị danh sách người chơi theo thứ hạng cạnh tranh, theo mùa giải
 
@@ -20,7 +24,7 @@ import { useUserStore } from "~/hooks/useUserStore";
 import { fetchCompetitiveTiers, getAssets } from "~/utils/valorant-assets";
 import GlassCard from "~/components/ui/GlassCard";
 import { FLAT_CARD_STYLE } from "~/components/ui/LiquidGlassSurface";
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import {
   COMPETITIVE_TIER_IDS,
   TIER_COLORS,
@@ -51,13 +55,9 @@ type CompetitiveTierSet = {
 function buildTierLookup(tierSets: CompetitiveTierSet[] = []) {
   const lookup = new Map<number, CompetitiveTierInfo>();
 
-  tierSets.forEach((tierSet) => {
-    tierSet.tiers?.forEach((tier) => {
-      if (typeof tier.tier === "number") {
-        lookup.set(tier.tier, tier);
-      }
-    });
-  });
+  for (const tier of currentCompetitiveTiers(tierSets)) {
+    if (typeof tier?.tier === "number") lookup.set(tier.tier, tier);
+  }
 
   return lookup;
 }
@@ -76,6 +76,9 @@ function getTierIcon(tier?: CompetitiveTierInfo) {
  * Cho phép chọn mùa, tìm kiếm người chơi, xem thứ hạng và rank
  */
 export default function LeaderboardScreen() {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedFLAT_CARD_STYLE = useThemeValue(FLAT_CARD_STYLE);
   const { t } = useTranslation();
   // Thông tin user từ store
   const user = useUserStore((state) => state.user);
@@ -144,7 +147,7 @@ export default function LeaderboardScreen() {
     index: number;
   }) => {
     // Màu sắc và thông tin tier
-    const tierColor = TIER_COLORS[item.competitiveTier] || COLORS.TEXT_SECONDARY;
+    const tierColor = TIER_COLORS[item.competitiveTier] || designTheme.COLORS.TEXT_SECONDARY;
     const tierInfo = tierLookup.get(item.competitiveTier);
     const tierIcon = getTierIcon(tierInfo);
     const tierName =
@@ -155,40 +158,40 @@ export default function LeaderboardScreen() {
     const playerTag = item.tagLine ? `#${item.tagLine}` : "";
 
     return (
-      <View style={styles.playerRow}>
+      <View style={themedStyles.playerRow}>
         {/* Số thứ hạng */}
-        <Text style={styles.rankText}>
+        <Text style={themedStyles.rankText}>
           #{item.leaderboardRank}
         </Text>
         {/* Thông tin người chơi */}
-        <View style={styles.playerInfo}>
-          <Text style={styles.playerName} numberOfLines={1}>
+        <View style={themedStyles.playerInfo}>
+          <Text style={themedStyles.playerName} numberOfLines={1}>
             {playerName}{playerTag}
           </Text>
           {/* Hàng hiển thị rank */}
-          <View style={styles.tierRow}>
+          <View style={themedStyles.tierRow}>
             {tierIcon ? (
               <Image
-                cacheId={`rank:${item.competitiveTier}:icon`}
+                cacheId={`rank:current-v2:${item.competitiveTier}:icon`}
                 source={{ uri: tierIcon }}
-                style={styles.tierIcon}
+                style={themedStyles.tierIcon}
                 contentFit="contain"
                 cachePolicy="memory-disk"
                 priority="low"
                 recyclingKey={tierIcon}
               />
             ) : (
-              <View style={[styles.tierDot, { backgroundColor: tierColor }]} />
+              <View style={[themedStyles.tierDot, { backgroundColor: tierColor }]} />
             )}
-            <Text style={[styles.tierText, { color: tierColor }]}>
+            <Text style={[themedStyles.tierText, { color: tierColor }]}>
               {tierName}
             </Text>
           </View>
         </View>
         {/* Thống kê bên phải: RR và số trận thắng */}
-        <View style={styles.statsRight}>
-          <Text style={styles.rrText}>{item.rankedRating}</Text>
-          <Text style={styles.winsText}>
+        <View style={themedStyles.statsRight}>
+          <Text style={themedStyles.rrText}>{item.rankedRating}</Text>
+          <Text style={themedStyles.winsText}>
             {item.numberOfWins} {t("leaderboard_page.wins")}
           </Text>
         </View>
@@ -199,59 +202,60 @@ export default function LeaderboardScreen() {
   // Hiển thị loading khi chưa có dữ liệu
   if (loading && players.length === 0) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator animating color={COLORS.ACCENT} size="large" />
-        <Text style={styles.loadingText}>{t("leaderboard_page.loading")}</Text>
+      <View style={themedStyles.centered}>
+        <ActivityIndicator animating color={designTheme.COLORS.ACCENT} size="large" />
+        <Text style={themedStyles.loadingText}>{t("leaderboard_page.loading")}</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={themedStyles.screen}>
       {/* Dải chọn mùa giải (season chips) */}
       {seasons.length > 0 && (
-        <View style={styles.seasonRow}>
-          <AppIcon name="season" size={16} color={COLORS.TEXT_SECONDARY} decorative />
+        <View style={themedStyles.seasonRow}>
+          <AppIcon name="season" size={16} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
           <ScrollView
             horizontal
-            style={styles.seasonScroller}
-            contentContainerStyle={styles.seasonScrollerContent}
+            style={themedStyles.seasonScroller}
+            contentContainerStyle={themedStyles.seasonScrollerContent}
             showsHorizontalScrollIndicator={false}
           >
             {seasons.map((s) => (
-              <TouchableOpacity
-                key={s.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedSeason === s.id }}
-                style={[
-                  styles.seasonChip,
-                  FLAT_CARD_STYLE,
-                  selectedSeason === s.id && styles.seasonChipActive,
-                ]}
-                onPress={() => handleSeasonChange(s.id)}
-              >
-                <Text
-                  numberOfLines={1}
+              <SignalTab key={s.id}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedSeason === s.id }}
                   style={[
-                    styles.seasonChipText,
-                    selectedSeason === s.id && styles.seasonChipTextActive,
+                    themedStyles.seasonChip,
+                    themedFLAT_CARD_STYLE,
+                    selectedSeason === s.id && themedStyles.seasonChipActive,
                   ]}
+                  onPress={() => handleSeasonChange(s.id)}
                 >
-                  {s.name}
-                </Text>
-              </TouchableOpacity>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      themedStyles.seasonChipText,
+                      selectedSeason === s.id && themedStyles.seasonChipTextActive,
+                    ]}
+                  >
+                    {s.name}
+                  </Text>
+                </TouchableOpacity>
+              </SignalTab>
             ))}
           </ScrollView>
         </View>
       )}
 
       {/* Thanh tìm kiếm người chơi */}
-      <View style={styles.searchBar}>
-        <AppIcon name="search" size={18} color={COLORS.TEXT_SECONDARY} decorative />
+      <View style={themedStyles.searchBar}>
+        <AppIcon name="search" size={18} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
         <TextInput
-          style={styles.searchInput}
+          style={themedStyles.searchInput}
           placeholder={t("leaderboard_page.search_placeholder")}
-          placeholderTextColor={COLORS.TEXT_SECONDARY}
+          placeholderTextColor={designTheme.COLORS.TEXT_SECONDARY}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
@@ -263,14 +267,14 @@ export default function LeaderboardScreen() {
             hitSlop={13}
             onPress={() => setSearchQuery("")}
           >
-            <AppIcon name="close" size={18} color={COLORS.TEXT_SECONDARY} decorative />
+            <AppIcon name="close" size={18} color={designTheme.COLORS.TEXT_SECONDARY} decorative />
           </TouchableOpacity>
         ) : null}
       </View>
 
       {/* Tổng số người chơi */}
       {totalPlayers > 0 && (
-        <Text style={styles.totalText}>
+        <Text style={themedStyles.totalText}>
           {t("leaderboard_page.player_count", { count: totalPlayers })}
         </Text>
       )}
@@ -280,15 +284,15 @@ export default function LeaderboardScreen() {
         data={filteredPlayers}
         keyExtractor={(item, index) => item.puuid || `player-${index}`}
         renderItem={renderPlayerRow}
-        style={styles.list}
+        style={themedStyles.list}
         contentContainerStyle={[
-          styles.listContent,
-          filteredPlayers.length === 0 && styles.listContentEmpty,
+          themedStyles.listContent,
+          filteredPlayers.length === 0 && themedStyles.listContentEmpty,
         ]}
         ListEmptyComponent={
           loading ? null : (
-            <GlassCard variant="flat" style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>
+            <GlassCard variant="flat" style={themedStyles.emptyCard}>
+              <Text style={themedStyles.emptyTitle}>
                 {t("leaderboard_page.no_results")}
               </Text>
             </GlassCard>
@@ -310,23 +314,23 @@ export default function LeaderboardScreen() {
 // ═══════════════════════════════════════════════════════════════════
 // StyleSheet – Định nghĩa tất cả styles cho màn hình Leaderboard
 // ═══════════════════════════════════════════════════════════════════
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   // screen – Container chính full màn hình
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   // centered – Trung tâm màn hình khi loading
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   // loadingText – Chữ loading bên dưới spinner
   loadingText: {
     marginTop: 12,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     fontSize: 14,
   },
   // subtitle – Phụ đề
@@ -334,7 +338,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 15,
     lineHeight: 22,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   // seasonRow – Hàng chứa các chip chọn mùa
   seasonRow: {
@@ -353,24 +357,25 @@ const styles = StyleSheet.create({
   },
   // seasonChip – Chip chọn mùa (mặc định, glass)
   seasonChip: {
+    minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.chip,
   },
   // seasonChipActive – Chip mùa đang được chọn (màu accent)
   seasonChipActive: {
-    backgroundColor: COLORS.ACCENT,
-    borderColor: COLORS.ACCENT,
+    backgroundColor: theme.COLORS.SELECTED,
+    borderColor: theme.COLORS.SIGNAL_TEXT, borderBottomWidth: 3,
   },
   // seasonChipText – Text chip mặc định
   seasonChipText: {
     fontSize: 12,
     fontWeight: "600",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
   // seasonChipTextActive – Text chip đang active
   seasonChipTextActive: {
-    color: COLORS.PURE_BLACK,
+    color: theme.COLORS.ON_SELECTED,
   },
   // searchBar – Thanh tìm kiếm người chơi
   searchBar: {
@@ -382,22 +387,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
   },
   // searchInput – Input tìm kiếm
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     padding: 0,
   },
   // totalText – Text tổng số người chơi
   totalText: {
     paddingHorizontal: 20,
     fontSize: 12,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginBottom: 8,
   },
   // listContent – Content container cho FlatList
@@ -418,14 +423,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.BORDER,
+    borderBottomColor: theme.COLORS.BORDER,
   },
   // rankText – Số thứ hạng (#1, #2, ...)
   rankText: {
     width: 44,
     fontSize: 14,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // playerInfo – Vùng thông tin người chơi
   playerInfo: {
@@ -435,7 +440,7 @@ const styles = StyleSheet.create({
   playerName: {
     fontSize: 14,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // tierRow – Hàng hiển thị rank (icon + tên tier)
   tierRow: {
@@ -448,7 +453,7 @@ const styles = StyleSheet.create({
   tierDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: RADIUS.sm,
   },
   // tierIcon – Icon rank
   tierIcon: {
@@ -468,12 +473,12 @@ const styles = StyleSheet.create({
   rrText: {
     fontSize: 16,
     fontWeight: "800",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
   },
   // winsText – Số trận thắng
   winsText: {
     fontSize: 11,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     marginTop: 1,
   },
   // emptyCard – Card empty state
@@ -486,6 +491,6 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
   },
-});
+})));

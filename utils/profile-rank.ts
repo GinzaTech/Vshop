@@ -1,3 +1,4 @@
+import { currentCompetitiveTiers } from "~/utils/competitive-tiers";
 import type {
   CompetitiveMMRResponse,
   CompetitiveQueueSkill,
@@ -201,29 +202,15 @@ const getTierLookup = () => {
   // cần lookup tên/icon thứ hạng, giữ module này nhẹ cho môi trường test.
   const { getAssets } = require("./valorant-assets") as typeof import("./valorant-assets");
   const tierLookup = new Map<number, { name: string; icon: string | null }>();
-  const competitiveTierSeasons = Array.isArray(getAssets().competitiveTiers)
-    ? getAssets().competitiveTiers
-    : [];
-
-  // Duyệt qua từng season competitive tier và xây dựng lookup
-  competitiveTierSeasons.forEach((season) => {
-    const tiers = Array.isArray(season?.tiers) ? season.tiers : [];
-    tiers.forEach((tier) => {
-      const numberTier = Number(tier?.tier);
-      if (!Number.isFinite(numberTier) || numberTier <= 0 || tierLookup.has(numberTier)) {
-        return;
-      }
-
-      tierLookup.set(numberTier, {
-        name: toRankTitleCase(tier?.tierName) || `Tier ${numberTier}`,
-        icon:
-          tier?.smallIcon ||
-          tier?.largeIcon ||
-          tier?.rankTriangleDownIcon ||
-          null,
-      });
+  const tiers = currentCompetitiveTiers(getAssets().competitiveTiers);
+  for (const tier of tiers) {
+    const id = Number(tier?.tier);
+    if (!Number.isInteger(id) || id <= 0) continue;
+    tierLookup.set(id, {
+      name: toRankTitleCase(tier.tierName) || FALLBACK_COMPETITIVE_TIER_NAMES[id] || `Tier ${id}`,
+      icon: tier.smallIcon || tier.largeIcon || tier.rankTriangleDownIcon || null,
     });
-  });
+  }
 
   return tierLookup;
 };
@@ -288,7 +275,10 @@ export function buildCompetitiveRankSummary(
   // Xác định thứ hạng cao nhất từ tất cả mùa giải
   const peakFromSeasons = seasonValues.reduce<number>((max, season) => {
     const seasonPeak = Math.max(
-      toRankTier(season?.Rank) ?? 0,
+      // Rank is a leaderboard position, not a competitive tier.
+      ...Object.entries(season?.WinsByTier ?? {}).map(([id, wins]) =>
+        Number(wins) > 0 ? toRankTier(id) ?? 0 : 0
+      ),
       toRankTier(season?.CompetitiveTier) ?? 0,
       toRankTier(season?.SeasonHighestCompetitiveTier) ?? 0
     );
@@ -296,13 +286,10 @@ export function buildCompetitiveRankSummary(
     return seasonPeak > max ? seasonPeak : max;
   }, 0);
 
-  const explicitPeakRaw = Number(competitiveData?.HighestCompetitiveTier ?? 0);
-  const latestPeakRaw = Number(latestCompetitiveUpdate?.TierAfterUpdate ?? 0);
-  // Lấy giá trị cao nhất trong tất cả các nguồn
   const peakTierCandidate = Math.max(
     peakFromSeasons,
-    Number.isFinite(explicitPeakRaw) ? explicitPeakRaw : 0,
-    Number.isFinite(latestPeakRaw) ? latestPeakRaw : 0
+    toRankTier(competitiveData?.HighestCompetitiveTier) ?? 0,
+    currentTier ?? 0
   );
   const peakTier = peakTierCandidate > 0 ? peakTierCandidate : null;
   const rankSummary = buildCompetitiveRankSummaryFromTiers(

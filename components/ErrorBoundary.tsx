@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 /**
  * ErrorBoundary — Bắt lỗi render trong React component tree.
  * Hiển thị fallback UI thay vì crash toàn app.
@@ -10,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTranslation } from "~/hooks/useAppTranslation";
 
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 import RecoveryUpdateActions from "~/components/ui/RecoveryUpdateActions";
 import { markRecoveryStartupFailure } from "~/utils/recovery-update";
 
@@ -90,35 +92,36 @@ class ErrorBoundaryImpl extends React.Component<ErrorBoundaryProps, ErrorBoundar
  * @returns SafeAreaView chứa fallback UI.
  */
 function ErrorFallback({ error, onReset }: { error: Error; onReset: () => void }) {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const router = useRouter();
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.icon}>⚠️</Text>
-        <Text style={styles.title}>
+    <SafeAreaView style={themedStyles.screen}>
+      <ScrollView contentContainerStyle={themedStyles.content}>
+        <Text style={themedStyles.icon}>⚠️</Text>
+        <Text style={themedStyles.title}>
           {t("error_boundary.title", { defaultValue: "Đã xảy ra lỗi" })}
         </Text>
-        <Text style={styles.message}>
+        <Text style={themedStyles.message}>
           {t("error_boundary.message", {
             defaultValue: "Ứng dụng gặp sự cố không mong muốn. Vui lòng thử lại.",
           })}
         </Text>
         {__DEV__ ? (
-          <Text style={styles.devError} selectable>
+          <Text style={themedStyles.devError} selectable>
             {error.message}
             {"\n\n"}
             {error.stack}
           </Text>
         ) : null}
-        <View style={styles.actions}>
+        <View style={themedStyles.actions}>
           <Pressable
             accessibilityRole="button"
             onPress={onReset}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [themedStyles.primaryButton, pressed && themedStyles.buttonPressed]}
           >
-            <Text style={styles.primaryText}>
+            <Text style={themedStyles.primaryText}>
               {t("error_boundary.retry", { defaultValue: "Thử lại" })}
             </Text>
           </Pressable>
@@ -128,14 +131,14 @@ function ErrorFallback({ error, onReset }: { error: Error; onReset: () => void }
               onReset();
               router.replace("/profile");
             }}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [themedStyles.secondaryButton, pressed && themedStyles.buttonPressed]}
           >
-            <Text style={styles.secondaryText}>
+            <Text style={themedStyles.secondaryText}>
               {t("error_boundary.home", { defaultValue: "Về Trang chủ" })}
             </Text>
           </Pressable>
         </View>
-        <View style={styles.updateRecovery}>
+        <View style={themedStyles.updateRecovery}>
           <RecoveryUpdateActions />
         </View>
       </ScrollView>
@@ -143,10 +146,10 @@ function ErrorFallback({ error, onReset }: { error: Error; onReset: () => void }
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
   },
   content: {
     flex: 1,
@@ -161,13 +164,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: "700",
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     textAlign: "center",
   },
   message: {
     marginTop: 8,
     fontSize: 15,
-    color: COLORS.TEXT_SECONDARY,
+    color: theme.COLORS.TEXT_SECONDARY,
     textAlign: "center",
     lineHeight: 22,
   },
@@ -175,8 +178,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
     fontSize: 11,
     fontFamily: "monospace",
-    color: COLORS.TEXT_SECONDARY,
-    backgroundColor: COLORS.SURFACE,
+    color: theme.COLORS.TEXT_SECONDARY,
+    backgroundColor: theme.COLORS.SURFACE,
     padding: 12,
     borderRadius: 12,
     overflow: "hidden",
@@ -190,15 +193,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: RADIUS.button,
-    backgroundColor: COLORS.VALORANT_RED,
+    backgroundColor: theme.COLORS.VALORANT_RED,
   },
   secondaryButton: {
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: RADIUS.button,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
   },
   buttonPressed: {
     opacity: 0.7,
@@ -209,7 +212,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   secondaryText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 15,
     fontWeight: "600",
   },
@@ -218,7 +221,7 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     marginTop: 16,
   },
-});
+})));
 
 /**
  * ErrorBoundary – Export component dưới dạng arrow alias của ErrorBoundaryImpl

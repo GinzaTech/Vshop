@@ -77,6 +77,37 @@ function makeChampionsBundle(overrides: {
 }
 
 describe("storefront parser", () => {
+  it("keeps tier metadata when listing IDs differ from the rewarded skin level", async () => {
+    const shop = makeStorefrontWithBundles([]);
+    const skin: ValorantSkin = {
+      uuid: "skin", assetPath: "", displayName: "Skin", themeUuid: "theme",
+      contentTierUuid: "60bca009-4182-7998-dee7-b8a2558dc369", levels: [], chromas: [],
+    };
+    const lookups = getAssetLookups();
+    jest.mocked(getAssetLookups).mockReturnValueOnce({ ...lookups, skinByAnyId: new Map([["level", skin]]) });
+    const offer: OfferSchema = {
+      OfferID: "listing", StartDate: "", IsDirectPurchase: true, Cost: { [VCurrencies.VP]: 1775 },
+      Rewards: [{ ItemTypeID: VItemTypes.SkinLevel, ItemID: " LEVEL ", Quantity: 1 }],
+    };
+    shop.SkinsPanelLayout.SingleItemStoreOffers = [offer];
+    const bonus = { BonusOfferID: "discount", Offer: offer, DiscountPercent: 20,
+      DiscountCosts: { [VCurrencies.VP]: 1420 }, IsSeen: false };
+    shop.BonusStore = { BonusStoreRemainingDurationInSeconds: 60,
+      BonusStoreOffers: [{ ...bonus, Offer: { ...offer, Rewards: [] } }, bonus] };
+    const result = await parseShop(shop);
+    expect(result.main).toEqual([{ ...skin, price: 1775 }]);
+    expect(result.nightMarket).toEqual([{ ...skin, price: 1775, discountedPrice: 1420, discountPercent: 20 }]);
+  });
+
+  it("stamps receipt before asynchronous bundle metadata resolution", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      const result = await parseShop(makeStorefrontWithBundles([]));
+      expect(result).toMatchObject({ fetchedAt: 1_000_000 });
+    } finally {
+      clock.mockRestore();
+    }
+  });
   it("preserves each Bundle offer's exact inventory type and item identity without inventing ownership", async () => {
     const kinds = [VItemTypes.SkinLevel, VItemTypes.SkinChroma, VItemTypes.PlayerCard,
       VItemTypes.PlayerTitle, VItemTypes.Spray, VItemTypes.Flex, VItemTypes.Buddy, "unknown-type"];
@@ -125,6 +156,7 @@ describe("storefront parser", () => {
     });
 
     expect(result).toEqual({
+      fetchedAt: expect.any(Number),
       main: [],
       bundles: [],
       nightMarket: [],

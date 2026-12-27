@@ -1,7 +1,8 @@
+import { useDesignSystem } from "~/hooks/useDesignSystem";
 import React from "react";
 import { type RankSplitStat } from "~/components/profile/RankSplitGroup";
 import { CATEGORY_ORDER } from "~/components/GalleryProfile";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { formatPercentage } from "~/features/profile/profile-loadout";
 import type { useProfileSession } from "./useProfileSession";
 import type { useProfileState } from "./useProfileState";
@@ -10,24 +11,25 @@ type Props = Pick<ReturnType<typeof useProfileSession>, "colors" | "user" | "t" 
 Pick<ReturnType<typeof useProfileState>, "competitiveRank">;
 
 export function useProfileHeroData({ colors, user, t, dashboardSeasonStats, competitiveRank }: Props) {
+  const designTheme = useDesignSystem();
 
 
   // ─── Palette màu (tính toán từ theme) ─────────────────────────────────────
   const palette = React.useMemo(
       () => {
-        const accent = colors?.primary ?? COLORS.PURE_BLACK;
+        const accent = colors?.primary ?? designTheme.COLORS.PURE_BLACK;
 
         return {
           accent,
-          background: colors?.background ?? COLORS.BACKGROUND,
-          card: COLORS.SURFACE,
-          cardBorder: COLORS.BORDER,
-          chipBackground: COLORS.SURFACE_MUTED,
-          textPrimary: colors?.onSurface ?? COLORS.TEXT_PRIMARY,
-          textSecondary: COLORS.TEXT_SECONDARY,
+          background: colors?.background ?? designTheme.COLORS.BACKGROUND,
+          card: designTheme.COLORS.SURFACE,
+          cardBorder: designTheme.COLORS.BORDER,
+          chipBackground: designTheme.COLORS.SURFACE_MUTED,
+          textPrimary: colors?.onSurface ?? designTheme.COLORS.TEXT_PRIMARY,
+          textSecondary: designTheme.COLORS.TEXT_SECONDARY,
         };
       },
-      [colors]
+      [colors?.background, colors?.onSurface, colors?.primary, designTheme.COLORS.BACKGROUND, designTheme.COLORS.BORDER, designTheme.COLORS.PURE_BLACK, designTheme.COLORS.SURFACE, designTheme.COLORS.SURFACE_MUTED, designTheme.COLORS.TEXT_PRIMARY, designTheme.COLORS.TEXT_SECONDARY]
   );
   const regionLabel = user.region ? user.region.toUpperCase() : "VAL";
 

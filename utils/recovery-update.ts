@@ -70,9 +70,9 @@ function isRecoveryAttempt(value: unknown): value is RecoveryUpdateAttempt {
 async function readAttempt(
   storage: RecoveryStorage,
 ): Promise<RecoveryUpdateAttempt | null> {
+  const stored = await storage.getItem(RECOVERY_UPDATE_ATTEMPT_KEY);
+  if (!stored) return null;
   try {
-    const stored = await storage.getItem(RECOVERY_UPDATE_ATTEMPT_KEY);
-    if (!stored) return null;
     const parsed: unknown = JSON.parse(stored);
     return isRecoveryAttempt(parsed) ? parsed : null;
   } catch {
@@ -173,7 +173,12 @@ export async function runRecoveryUpdate(
   }
 
   const updateId = manifestId(checkResult.manifest);
-  const previousAttempt = await readAttempt(dependencies.storage);
+  let previousAttempt: RecoveryUpdateAttempt | null;
+  try {
+    previousAttempt = await readAttempt(dependencies.storage);
+  } catch {
+    return finish({ kind: "error", message: "Unable to read recovery update state. Try again." });
+  }
   if (
     previousAttempt?.updateId === updateId &&
     previousAttempt.failures >= MAX_FAILED_STARTS
@@ -186,13 +191,14 @@ export async function runRecoveryUpdate(
   }
 
   publish({ kind: "downloading" });
-  await writeAttempt(dependencies.storage, {
-    failures:
-      previousAttempt?.updateId === updateId
-        ? previousAttempt.failures
-        : 0,
-    updateId,
-  });
+  try {
+    await writeAttempt(dependencies.storage, {
+      failures: previousAttempt?.updateId === updateId ? previousAttempt.failures : 0,
+      updateId,
+    });
+  } catch {
+    return finish({ kind: "error", message: "Unable to save recovery update state. Try again." });
+  }
 
   let fetchResult: Awaited<ReturnType<RecoveryUpdates["fetchUpdateAsync"]>>;
   try {
@@ -205,7 +211,11 @@ export async function runRecoveryUpdate(
   }
 
   if (!fetchResult.isNew) {
-    await dependencies.storage.removeItem(RECOVERY_UPDATE_ATTEMPT_KEY);
+    try {
+      await dependencies.storage.removeItem(RECOVERY_UPDATE_ATTEMPT_KEY);
+    } catch {
+      return finish({ kind: "error", message: "Unable to save recovery update state. Try again." });
+    }
     return finish({ kind: "up-to-date" });
   }
 
@@ -240,16 +250,21 @@ export async function startRecoveryUpdate(
 export async function markRecoveryStartupFailure(
   storage: RecoveryStorage = AsyncStorage,
 ) {
-  const attempt = await readAttempt(storage);
-  if (!attempt) return;
-  await writeAttempt(storage, {
-    failures: attempt.failures + 1,
-    updateId: attempt.updateId,
-  });
+  try {
+    const attempt = await readAttempt(storage);
+    if (!attempt) return;
+    await writeAttempt(storage, { failures: attempt.failures + 1, updateId: attempt.updateId });
+  } catch {
+    // ErrorBoundary reports the original crash; storage failure must not cause another.
+  }
 }
 
 export async function clearRecoveryUpdateFailure(
   storage: RecoveryStorage = AsyncStorage,
 ) {
-  await storage.removeItem(RECOVERY_UPDATE_ATTEMPT_KEY);
+  try {
+    await storage.removeItem(RECOVERY_UPDATE_ATTEMPT_KEY);
+  } catch {
+    // A best-effort marker cleanup must not reject after the app is interactive.
+  }
 }

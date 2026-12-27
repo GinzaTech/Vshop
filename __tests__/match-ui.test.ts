@@ -1,6 +1,7 @@
 import type { MatchDetailsData, MatchHistoryRecord } from "~/types/match-ui";
 import {
   buildMatchDetailViewModel,
+  formatMatchRelativeTime,
   buildMatchHistoryRecord,
   buildMatchHistoryGroups,
   compactRankUpdate,
@@ -390,4 +391,13 @@ describe("extracted match transformations", () => {
     expect(JSON.stringify(records)).toBe(before);
     expect(buildMatchHistoryGroups([], "en-US")).toEqual([]);
   });
+});
+
+it("formats the history age in Vietnamese and tolerates a missing date", () => {
+  const date = "2026-01-01T12:00:00Z";
+  const now = Date.parse(date);
+  expect(formatMatchRelativeTime(date, "vi", now + 300000)).toBe("5 phút trước");
+  expect(formatMatchRelativeTime(date, "vi-VN", now + 7200000)).toBe("2 giờ trước");
+  expect(formatMatchRelativeTime(date, "vi", now + 86400000)).toBe("1 ngày trước");
+  expect(formatMatchRelativeTime("", "vi", now)).toBe("--");
 });

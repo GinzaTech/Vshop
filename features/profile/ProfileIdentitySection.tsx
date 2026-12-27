@@ -1,17 +1,20 @@
+import { SignalTouch } from "~/components/ui/SignalPress";
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { CachedImage as Image } from "~/components/CachedImage";
 import AppIcon from "~/components/ui/AppIcon";
 import ContentCardTouchable from "~/components/ui/ContentCardTouchable";
 import { FALLBACK_IMAGE } from "~/components/GalleryProfile";
-import { COLORS, GLASS_MATERIAL } from "~/constants/DesignSystem";
+
 import { styles } from "./profile-screen.styles";
 import type { ProfileEquipmentSectionsProps } from "./ProfileEquipmentSections";
 
-const presentationStyles = StyleSheet.create({
-  featuredInfo: { backgroundColor: GLASS_MATERIAL.denseSurface },
+const presentationStyles = createThemeValue((theme) => (StyleSheet.create({
+  featuredInfo: { backgroundColor: theme.GLASS_MATERIAL.denseSurface },
   identityAction: { minHeight: 48 },
-});
+})));
 
 /**
  * ProfileIdentitySection – Section danh tính: ảnh player card (bấm mở picker),
@@ -30,18 +33,21 @@ export function ProfileIdentitySection({
   ProfileEquipmentSectionsProps,
   "identityDetails" | "onOpenIdentityPicker" | "t"
 >) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedPresentationStyles = useThemeValue(presentationStyles);
   if (!identityDetails) return null;
 
   return (
-    <View style={styles.section}>
-      <View style={[styles.identityContainer, { backgroundColor: GLASS_MATERIAL.surface, borderColor: GLASS_MATERIAL.border }]}>
+    <View style={themedStyles.section}>
+      <View style={[themedStyles.identityContainer, { backgroundColor: designTheme.GLASS_MATERIAL.surface, borderColor: designTheme.GLASS_MATERIAL.border }]}>
         <ContentCardTouchable
           accessibilityRole="button"
           accessibilityLabel={t("equip_page.identity.card_picker_title", {
             defaultValue: "Chọn ảnh đại diện",
           })}
           onPress={() => onOpenIdentityPicker("player-card")}
-          style={styles.identityImageFrame}
+          style={themedStyles.identityImageFrame}
         >
           <Image
             cacheId={`player-card:${identityDetails.cardId}:display-icon`}
@@ -50,34 +56,34 @@ export function ProfileIdentitySection({
                 ? { uri: identityDetails.cardArt }
                 : FALLBACK_IMAGE
             }
-            style={styles.identityImage}
+            style={themedStyles.identityImage}
             contentFit="cover"
             cachePolicy="memory-disk"
             priority="high"
             recyclingKey={identityDetails.cardArt}
           />
-          <View style={styles.identityLevelBadge}>
+          <View style={themedStyles.identityLevelBadge}>
             <AppIcon
-              color={COLORS.PURE_WHITE}
+              color={designTheme.COLORS.PURE_WHITE}
               decorative
               name="rank"
               size={13}
             />
-            <Text style={styles.identityLevelText}>{identityDetails.level}</Text>
+            <Text style={themedStyles.identityLevelText}>{identityDetails.level}</Text>
           </View>
         </ContentCardTouchable>
-        <View style={[styles.identityInfo, presentationStyles.featuredInfo]}>
-          <TouchableOpacity
+        <View style={[themedStyles.identityInfo, themedPresentationStyles.featuredInfo]}>
+          <SignalTouch
             accessibilityRole="button"
             accessibilityLabel={`${t("equip_page.identity.card_picker_title", {
               defaultValue: "Chọn ảnh đại diện",
             })}, ${identityDetails.cardName || t("equip_page.identity.card_fallback")}`}
             activeOpacity={0.75}
             onPress={() => onOpenIdentityPicker("player-card")}
-            style={[styles.identityCardNameRow, presentationStyles.identityAction]}
+            style={[themedStyles.identityCardNameRow, themedPresentationStyles.identityAction]}
           >
             <Text
-              style={[styles.identityTitle, { color: COLORS.TEXT_PRIMARY }]}
+              style={[themedStyles.identityTitle, { color: designTheme.COLORS.TEXT_PRIMARY }]}
               numberOfLines={2}
             >
               {identityDetails.cardName ||
@@ -87,28 +93,28 @@ export function ProfileIdentitySection({
               decorative
               name="edit"
               size={16}
-              color={COLORS.TEXT_SECONDARY}
+              color={designTheme.COLORS.TEXT_SECONDARY}
             />
-          </TouchableOpacity>
-          <TouchableOpacity
+          </SignalTouch>
+          <SignalTouch
             accessibilityRole="button"
             accessibilityLabel={`${t("equip_page.identity.motto", {
               defaultValue: "Khẩu hiệu",
             })}, ${identityDetails.titleName || t("equip_page.identity.title_fallback")}`}
             activeOpacity={0.75}
             onPress={() => onOpenIdentityPicker("player-title")}
-            style={styles.identityTitleAction}
+            style={themedStyles.identityTitleAction}
           >
-            <View style={styles.identityActionText}>
-              <Text style={styles.identityActionLabel}>
+            <View style={themedStyles.identityActionText}>
+              <Text style={themedStyles.identityActionLabel}>
                 {t("equip_page.identity.motto", {
                   defaultValue: "Khẩu hiệu",
                 })}
               </Text>
               <Text
                 style={[
-                  styles.identityActionValue,
-                  { color: COLORS.TEXT_PRIMARY },
+                  themedStyles.identityActionValue,
+                  { color: designTheme.COLORS.TEXT_PRIMARY },
                 ]}
                 numberOfLines={2}
               >
@@ -120,9 +126,9 @@ export function ProfileIdentitySection({
               decorative
               name="forward"
               size={18}
-              color={COLORS.TEXT_SECONDARY}
+              color={designTheme.COLORS.TEXT_SECONDARY}
             />
-          </TouchableOpacity>
+          </SignalTouch>
         </View>
       </View>
     </View>

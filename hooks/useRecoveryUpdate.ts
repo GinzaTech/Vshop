@@ -10,12 +10,10 @@ export function useRecoveryUpdate() {
   const mountedRef = useRef(true);
   const runningRef = useRef(false);
 
-  useEffect(
-    () => () => {
-      mountedRef.current = false;
-    },
-    [],
-  );
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const checkAndApply = useCallback(async () => {
     if (runningRef.current) return;
@@ -25,6 +23,8 @@ export function useRecoveryUpdate() {
         if (mountedRef.current) setState(nextState);
       });
       if (mountedRef.current) setState(result);
+    } catch {
+      if (mountedRef.current) setState({ kind: "error", message: "Unable to complete the update. Try again." });
     } finally {
       runningRef.current = false;
     }

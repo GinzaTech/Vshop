@@ -1,8 +1,10 @@
+import { SignalPress } from "~/components/ui/SignalPress";
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import {
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -17,11 +19,12 @@ import {
   isMobileHandoffBuildEnabled,
   validateMobileHandoffParams,
 } from "~/services/mobile-handoff/policy";
-import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
+import { RADIUS, SPACING, TYPOGRAPHY } from "~/constants/DesignSystem";
 
 type SendState = "idle" | "sending" | "sent" | "error";
 
 export default function SessionHandoffScreen() {
+  const themedStyles = useThemeValue(styles);
   const { t } = useTranslation();
   const rawParams = useLocalSearchParams<{ id?: string | string[]; code?: string | string[] }>();
   const accounts = useAccountStore((state) => state.accounts);
@@ -59,8 +62,8 @@ export default function SessionHandoffScreen() {
 
   if (!enabled || !params) {
     return (
-      <SafeAreaView style={styles.screen}>
-        <Text accessibilityRole="alert" style={styles.issue}>
+      <SafeAreaView style={themedStyles.screen}>
+        <Text accessibilityRole="alert" style={themedStyles.issue}>
           {t("mobile_handoff.unavailable")}
         </Text>
       </SafeAreaView>
@@ -68,43 +71,43 @@ export default function SessionHandoffScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.card}>
-        <Text style={styles.eyebrow}>{t("mobile_handoff.eyebrow")}</Text>
-        <Text style={styles.title}>{t("mobile_handoff.title")}</Text>
-        <Text style={styles.description}>{t("mobile_handoff.description")}</Text>
-        <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>{t("mobile_handoff.account_count")}</Text>
-          <Text style={styles.summaryValue}>{accounts.length}</Text>
-          <Text style={styles.summaryLabel}>{t("mobile_handoff.active_account")}</Text>
-          <Text style={styles.summaryValue}>
+    <SafeAreaView style={themedStyles.screen}>
+      <View style={themedStyles.card}>
+        <Text style={themedStyles.eyebrow}>{t("mobile_handoff.eyebrow")}</Text>
+        <Text style={themedStyles.title}>{t("mobile_handoff.title")}</Text>
+        <Text style={themedStyles.description}>{t("mobile_handoff.description")}</Text>
+        <View style={themedStyles.summary}>
+          <Text style={themedStyles.summaryLabel}>{t("mobile_handoff.account_count")}</Text>
+          <Text style={themedStyles.summaryValue}>{accounts.length}</Text>
+          <Text style={themedStyles.summaryLabel}>{t("mobile_handoff.active_account")}</Text>
+          <Text style={themedStyles.summaryValue}>
             {active ? `${active.name}#${active.tagLine}` : t("mobile_handoff.unknown_account")}
           </Text>
-          <Text style={styles.summaryLabel}>{t("mobile_handoff.destination")}</Text>
-          <Text style={styles.summaryValue}>Desktop localhost</Text>
+          <Text style={themedStyles.summaryLabel}>{t("mobile_handoff.destination")}</Text>
+          <Text style={themedStyles.summaryValue}>Desktop localhost</Text>
         </View>
-        <Text style={styles.warning}>{t("mobile_handoff.warning")}</Text>
-        <Pressable
+        <Text style={themedStyles.warning}>{t("mobile_handoff.warning")}</Text>
+        <SignalPress
           accessibilityRole="button"
           accessibilityState={{ disabled: !canSend, busy: sendState === "sending" }}
           disabled={!canSend}
           onPress={() => { void send(); }}
-          style={[styles.button, !canSend && styles.buttonDisabled]}
+          style={[themedStyles.button, !canSend && themedStyles.buttonDisabled]}
           testID="mobile-handoff-send"
         >
-          <Text style={styles.buttonText}>
+          <Text style={themedStyles.buttonText}>
             {sendState === "sending"
               ? t("mobile_handoff.sending")
               : t("mobile_handoff.send")}
           </Text>
-        </Pressable>
+        </SignalPress>
         {sendState === "sent" ? (
-          <Text accessibilityLiveRegion="polite" style={styles.success}>
+          <Text accessibilityLiveRegion="polite" style={themedStyles.success}>
             {t("mobile_handoff.sent")}
           </Text>
         ) : null}
         {sendState === "error" ? (
-          <Text accessibilityRole="alert" style={styles.issue}>
+          <Text accessibilityRole="alert" style={themedStyles.issue}>
             {t("mobile_handoff.error")}
           </Text>
         ) : null}
@@ -113,17 +116,17 @@ export default function SessionHandoffScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   screen: {
     alignItems: "center",
-    backgroundColor: COLORS.BACKGROUND,
+    backgroundColor: theme.COLORS.BACKGROUND,
     flex: 1,
     justifyContent: "center",
     padding: SPACING.md,
   },
   card: {
-    backgroundColor: COLORS.SURFACE,
-    borderColor: COLORS.BORDER,
+    backgroundColor: theme.COLORS.SURFACE,
+    borderColor: theme.COLORS.BORDER,
     borderRadius: RADIUS.card,
     borderWidth: 1,
     gap: SPACING.md,
@@ -131,16 +134,16 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
     width: "100%",
   },
-  eyebrow: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
-  title: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.title, fontWeight: "900" },
-  description: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.body, lineHeight: 24 },
-  summary: { backgroundColor: COLORS.SURFACE_MUTED, borderRadius: RADIUS.md, gap: SPACING.xs, padding: SPACING.md },
-  summaryLabel: { color: COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
-  summaryValue: { color: COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
-  warning: { color: COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, lineHeight: 20 },
-  button: { alignItems: "center", backgroundColor: COLORS.PURE_BLACK, borderRadius: RADIUS.button, minHeight: 48, justifyContent: "center", paddingHorizontal: SPACING.md },
+  eyebrow: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.caption, fontWeight: "800" },
+  title: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.title, fontWeight: "900" },
+  description: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.body, lineHeight: 24 },
+  summary: { backgroundColor: theme.COLORS.SURFACE_MUTED, borderRadius: RADIUS.md, gap: SPACING.xs, padding: SPACING.md },
+  summaryLabel: { color: theme.COLORS.TEXT_SECONDARY, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
+  summaryValue: { color: theme.COLORS.TEXT_PRIMARY, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
+  warning: { color: theme.COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, lineHeight: 20 },
+  button: { alignItems: "center", backgroundColor: theme.COLORS.PURE_BLACK, borderRadius: RADIUS.button, minHeight: 48, justifyContent: "center", paddingHorizontal: SPACING.md },
   buttonDisabled: { opacity: 0.45 },
-  buttonText: { color: COLORS.PURE_WHITE, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
-  success: { color: COLORS.SUCCESS, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
-  issue: { color: COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
-});
+  buttonText: { color: theme.COLORS.PURE_WHITE, fontSize: TYPOGRAPHY.body, fontWeight: "800" },
+  success: { color: theme.COLORS.SUCCESS, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
+  issue: { color: theme.COLORS.WARNING, fontSize: TYPOGRAPHY.bodySmall, fontWeight: "700" },
+})));

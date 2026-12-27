@@ -1,6 +1,8 @@
 import React from "react";
 import { AccessibilityInfo, FlatList, StyleSheet, Text, TouchableOpacity } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
+import { useThemeStore } from "~/hooks/useThemeStore";
+import { getTierBadge } from "~/utils/tier-badge";
 import ShopItem from "~/components/ShopItem";
 import GalleryWeapon from "~/components/GalleryWeapon";
 import SkinShowcaseCard from "~/components/SkinShowcaseCard";
@@ -67,6 +69,21 @@ beforeEach(() => { jest.useFakeTimers(); mockSaved = []; mockScreenshot = false;
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 });
 afterEach(() => { act(() => renderers.splice(0).forEach((renderer) => renderer.unmount())); jest.useRealTimers(); jest.restoreAllMocks(); });
+
+it.each(["light", "dark"] as const)("retains the same rarity ink on badges and prices in %s", mode => {
+  const previous = useThemeStore.getState().mode;
+  useThemeStore.setState({ mode });
+  try {
+    const root = render(<ShopItem item={skin} />).root;
+    const badge = getTierBadge(getContentTierVisual(skin.contentTierUuid), mode === "dark");
+    for (const label of ["DELUXE", "1775"]) {
+      const text = root.findAllByType(Text).find(node => String(node.props.children) === label)!;
+      expect(StyleSheet.flatten(text.props.style).color).toBe(badge.color);
+    }
+  } finally {
+    act(() => useThemeStore.setState({ mode: previous }));
+  }
+});
 
 it("actual Shop/Gallery weapon wrappers retain price vs chroma count, rarity and clear cached art", () => {
   const shop = render(<ShopItem item={skin} />).root;
@@ -326,3 +343,8 @@ it.each([360, 390, 430].flatMap((width) => [["store", width], ["night", width]] 
   expect(titleStyle.fontSize).toBeGreaterThanOrEqual(12);
   expect(priceStyle.fontSize).toBeGreaterThanOrEqual(14);
 });
+
+// Isolate native animation in these layout tests. SignalPress has its own motion tests.
+jest.mock("~/components/ui/SignalTab", () => ({
+  __esModule: true, default: ({ children }: React.PropsWithChildren) => children, ComponentPulse: () => null,
+}));

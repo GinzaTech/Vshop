@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 // ====== InfoPill – Viên thông tin dạng "pill" (chip) hiển thị nội dung linh hoạt ======
 // Dùng để hiển thị một nhóm text / component dạng hàng ngang với kiểu dáng bo tròn,
 // thường dùng làm tag, nhãn thông tin hoặc summary nhỏ.
@@ -12,7 +14,7 @@ import {
   ViewStyle,
 } from "react-native";
 
-import { COLORS, RADIUS } from "~/constants/DesignSystem";
+import { RADIUS } from "~/constants/DesignSystem";
 
 /**
  * Định nghĩa props cho InfoPill.
@@ -41,6 +43,7 @@ interface InfoPillProps extends Omit<ViewProps, "style"> {
  * @returns Một View dạng pill chứa các thành phần con đã được chuẩn hoá.
  */
 export default function InfoPill({ children, style, ...viewProps }: InfoPillProps) {
+  const themedStyles = useThemeValue(styles);
   // Biến `normalizedChildren`: Xử lý children để đảm bảo tất cả đều render được.
   const normalizedChildren = React.Children.toArray(children) // Chuyển children → mảng
     .filter((child) => child != null)                         // Bỏ null / undefined
@@ -50,7 +53,7 @@ export default function InfoPill({ children, style, ...viewProps }: InfoPillProp
     )
     .map((child, index) =>                                     // Bọc string/number trong <Text>
       typeof child === "string" || typeof child === "number" ? (
-        <Text key={`pill-text-${index}`} style={styles.inlineText}>
+        <Text key={`pill-text-${index}`} style={themedStyles.inlineText}>
           {child}
         </Text>
       ) : (
@@ -58,7 +61,7 @@ export default function InfoPill({ children, style, ...viewProps }: InfoPillProp
       )
     );
 
-  return <View {...viewProps} style={[styles.pill, style]}>{normalizedChildren}</View>;
+  return <View {...viewProps} style={[themedStyles.pill, style]}>{normalizedChildren}</View>;
 }
 
 /**
@@ -76,22 +79,22 @@ export default function InfoPill({ children, style, ...viewProps }: InfoPillProp
  *   - Màu TEXT_PRIMARY, fontSize 13, fontWeight 600
  *   - Dành cho các đoạn text đơn giản bên trong pill
  */
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     minHeight: 50,
     borderRadius: RADIUS.chip,
-    backgroundColor: COLORS.SURFACE,
+    backgroundColor: theme.COLORS.SURFACE,
     borderWidth: 1,
-    borderColor: COLORS.BORDER,
+    borderColor: theme.COLORS.BORDER,
     paddingHorizontal: 16,
     gap: 8,
   },
   inlineText: {
-    color: COLORS.TEXT_PRIMARY,
+    color: theme.COLORS.TEXT_PRIMARY,
     fontSize: 13,
     fontWeight: "600",
   },
-});
+})));

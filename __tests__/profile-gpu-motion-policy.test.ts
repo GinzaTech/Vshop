@@ -77,7 +77,7 @@ describe("GPU-friendly profile motion policy", () => {
     );
     expect(heroSource).toContain("const visibleStat = balanceStat");
     expect(rankSource).toContain('if (contentMode === "rank")');
-    expect(rankSource).toContain("styles.staticRankContent");
+    expect(rankSource).toContain("themedStyles.staticRankContent");
   });
 
   it("does not interpolate full-screen profile backgrounds every frame", () => {
@@ -86,7 +86,7 @@ describe("GPU-friendly profile motion policy", () => {
 
     expect(motionSource).not.toContain("profileBodyBackgroundAnimatedStyle");
     expect(motionSource).not.toContain("profilePageBackgroundAnimatedStyle");
-    expect(screenSource).toContain("backgroundColor: isPlayerInfoMode ? PROFILE_INFO_COLORS.background : COLORS.BACKGROUND");
+    expect(screenSource).toContain("backgroundColor: isPlayerInfoMode ? themedPROFILE_INFO_COLORS.background : designTheme.COLORS.BACKGROUND");
     expect(screenSource).not.toContain("RefractiveGlassViewport");
     expect(screenSource).not.toContain("interpolateColor");
   });

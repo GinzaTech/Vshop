@@ -1,3 +1,5 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue, resolveThemeValue } from "~/constants/ThemeValues";
 // ===== PlayerPerformanceSummary.tsx =====
 // Khối tóm tắt hiệu suất người chơi đang chọn trong tab Performance:
 // ảnh full portrait agent, tên, rank và lưới chỉ số (điểm TB, K/D/A, K/D, ADR).
@@ -35,6 +37,7 @@ type PlayerPerformanceSummaryProps = {
  */
 export const PlayerPerformanceSummary = React.memo(
   function PlayerPerformanceSummary({ summary }: PlayerPerformanceSummaryProps) {
+  const themedStyles = useThemeValue(styles);
     const { t } = useTranslation();
     const { width } = useAppWindowDimensions();
     // compact: chế độ hẹp cho màn hình nhỏ
@@ -48,41 +51,41 @@ export const PlayerPerformanceSummary = React.memo(
     ] as const;
 
     return (
-      <View style={styles.section}>
-        <View style={[styles.artworkShell, compact && styles.artworkShellCompact]}>
+      <View style={themedStyles.section}>
+        <View style={[themedStyles.artworkShell, compact && themedStyles.artworkShellCompact]}>
           <MatchImage
             uri={summary.agentFullImageUrl}
-            cacheId={`agent:${summary.playerId}:full-portrait`}
-            style={[styles.artwork, compact && styles.artworkCompact]}
+            cacheId={summary.agentFullImageUrl}
+            style={[themedStyles.artwork, compact && themedStyles.artworkCompact]}
             icon="account"
             iconSize={40}
             contentFit="cover"
           />
         </View>
-        <View style={styles.content}>
-          <Text style={[styles.playerName, compact && styles.playerNameCompact]} numberOfLines={1}>
+        <View style={themedStyles.content}>
+          <Text style={[themedStyles.playerName, compact && themedStyles.playerNameCompact]} numberOfLines={1}>
             {summary.playerName}
           </Text>
-          <View style={styles.rankRow}>
+          <View style={themedStyles.rankRow}>
             <MatchImage
               uri={summary.rankIconUrl}
               cacheId={`rank:${summary.rankName}:performance`}
-              style={styles.rankIcon}
+              style={themedStyles.rankIcon}
               icon="shield"
               iconSize={14}
               contentFit="contain"
             />
-            <Text style={styles.rankName} numberOfLines={1}>
+            <Text style={themedStyles.rankName} numberOfLines={1}>
               {summary.rankName}
             </Text>
           </View>
-          <View style={styles.metricsGrid}>
+          <View style={themedStyles.metricsGrid}>
             {metrics.map(([label, value]) => (
-              <View key={label} style={styles.metric}>
-                <Text style={styles.metricLabel} numberOfLines={1}>
+              <View key={label} style={themedStyles.metric}>
+                <Text style={themedStyles.metricLabel} numberOfLines={1}>
                   {label}
                 </Text>
-                <Text style={styles.metricValue} numberOfLines={1}>
+                <Text style={themedStyles.metricValue} numberOfLines={1}>
                   {value}
                 </Text>
               </View>
@@ -94,7 +97,7 @@ export const PlayerPerformanceSummary = React.memo(
   }
 );
 
-const styles = StyleSheet.create({
+const styles = createThemeValue((theme) => (StyleSheet.create({
   section: {
     minHeight: 210,
     flexDirection: "row",
@@ -102,8 +105,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: MATCH_SPACING.lg,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: MATCH_COLORS.divider,
-    backgroundColor: MATCH_COLORS.surface,
+    borderColor: resolveThemeValue(MATCH_COLORS, theme.mode).divider,
+    backgroundColor: resolveThemeValue(MATCH_COLORS, theme.mode).surface,
     overflow: "hidden",
   },
   artworkShell: {
@@ -129,7 +132,7 @@ const styles = StyleSheet.create({
     paddingVertical: MATCH_SPACING.lg,
   },
   playerName: {
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 24,
     fontWeight: "900",
   },
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
   },
   rankName: {
     flexShrink: 1,
-    color: MATCH_COLORS.textSecondary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textSecondary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -165,14 +168,14 @@ const styles = StyleSheet.create({
     paddingRight: MATCH_SPACING.sm,
   },
   metricLabel: {
-    color: MATCH_COLORS.textMuted,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textMuted,
     fontSize: 10,
     fontWeight: "700",
   },
   metricValue: {
     marginTop: 2,
-    color: MATCH_COLORS.textPrimary,
+    color: resolveThemeValue(MATCH_COLORS, theme.mode).textPrimary,
     fontSize: 17,
     fontWeight: "900",
   },
-});
+})));

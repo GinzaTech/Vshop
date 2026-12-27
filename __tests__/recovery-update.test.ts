@@ -85,6 +85,43 @@ function makeDependencies(
 }
 
 describe("recovery update", () => {
+  it("preserves the failed-start guard when its marker temporarily cannot be read", async () => {
+    const { dependencies, storage, updates } = makeDependencies({
+      storageValue: JSON.stringify({ updateId: "update-b", failures: 2 }),
+    });
+    jest.mocked(storage.getItem).mockRejectedValueOnce(new Error("temporary read failure"));
+    await expect(runRecoveryUpdate(dependencies, jest.fn())).resolves.toMatchObject({ kind: "error" });
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(updates.fetchUpdateAsync).not.toHaveBeenCalled();
+    await expect(runRecoveryUpdate(dependencies, jest.fn())).resolves.toMatchObject({ kind: "error" });
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+  });
+
+  it("does not produce another unhandled error while recording a crash on unavailable storage", async () => {
+    const storage = createMemoryStorage(JSON.stringify({ updateId: "update-b", failures: 0 }));
+    jest.mocked(storage.setItem).mockRejectedValueOnce(new Error("disk unavailable"));
+    await expect(markRecoveryStartupFailure(storage)).resolves.toBeUndefined();
+    expect(JSON.parse(storage.values.get(ATTEMPT_KEY) ?? "null").failures).toBe(0);
+  });
+
+  it("keeps successful startup safe if the recovery marker cannot be cleared", async () => {
+    const storage = createMemoryStorage(JSON.stringify({ updateId: "update-b", failures: 1 }));
+    jest.mocked(storage.removeItem).mockRejectedValueOnce(new Error("storage unavailable"));
+    await expect(clearRecoveryUpdateFailure(storage)).resolves.toBeUndefined();
+    expect(storage.values.has(ATTEMPT_KEY)).toBe(true);
+    await expect(clearRecoveryUpdateFailure(storage)).resolves.toBeUndefined();
+    expect(storage.values.has(ATTEMPT_KEY)).toBe(false);
+  });
+  it.each(["setItem", "removeItem"] as const)("returns a retryable error when recovery storage %s rejects", async (method) => {
+    const { dependencies, storage, updates } = makeDependencies({ fetchIsNew: method !== "removeItem" });
+    jest.mocked(storage[method]).mockRejectedValueOnce(new Error("private storage detail"));
+    const publish = jest.fn();
+    await expect(runRecoveryUpdate(dependencies, publish)).resolves.toMatchObject({ kind: "error" });
+    expect(publish.mock.calls.at(-1)?.[0]).toMatchObject({ kind: "error" });
+    expect(JSON.stringify(publish.mock.calls)).not.toContain("private storage detail");
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+    await expect(runRecoveryUpdate(dependencies, publish)).resolves.toBeDefined();
+  });
   it("checks, downloads, records and reloads a compatible OTA", async () => {
     const { dependencies, storage, updates } = makeDependencies();
     const states: RecoveryUpdateState[] = [];

@@ -56,20 +56,26 @@ describe("Profile header region and mode text allocation", () => {
     const { root, input } = render();
     const button = root.findAll(node => node.props.onPress === input.onToggleMode && typeof node.props.style === "function")[0];
     const target = StyleSheet.flatten(button.parent!.props.style);
-    expect(target).toMatchObject({ width: 144, height: 48 });
+    expect(target.height).toBeGreaterThanOrEqual(48);
+    expect(target.width).toBeGreaterThanOrEqual(150);
+    expect(target.width).toBeLessThanOrEqual(width - 64);
     expect(target.backgroundColor).toBeUndefined();
     expect(StyleSheet.flatten(button.props.style({ pressed: false }))).toMatchObject({ flex: 1 });
     const surface = button.findByProps({ testID: "profile-mode-pill-surface" });
     expect(surface.props.pointerEvents).toBe("none");
     expect(StyleSheet.flatten(surface.props.style)).toMatchObject({
       position: "absolute", left: 0, right: 0, height: 36, top: 6,
-      backgroundColor: "rgba(48, 164, 108, 0.18)",
+      backgroundColor: COLORS.SURFACE_MUTED,
     });
     const thumb = button.findAllByType(View).find(node => StyleSheet.flatten(node.props.style)?.width === 24)!;
     expect(StyleSheet.flatten(thumb.props.style)).toMatchObject({ width: 24, height: 24, top: 12 });
     const label = root.findAllByType(Text).find(node => textOf(node) === mockEquipment)!;
-    expect(label.props).toMatchObject({ numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.7 });
-    expect(StyleSheet.flatten(label.parent!.parent!.props.style)).toMatchObject({ paddingLeft: 36, paddingRight: 36 });
+    expect(label.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+    expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.75);
+    const slot = StyleSheet.flatten(label.parent!.parent!.props.style);
+    const thumbStyle = StyleSheet.flatten(thumb.props.style);
+    expect(slot.paddingLeft).toBeGreaterThan(thumbStyle.left + thumbStyle.width);
+    expect(slot.paddingRight).toBeGreaterThan(thumbStyle.left + thumbStyle.width);
     act(() => button.props.onPress());
     expect(input.onToggleMode).toHaveBeenCalledTimes(1);
   });
@@ -84,35 +90,35 @@ describe("Profile header region and mode text allocation", () => {
     const button = root.findAll(node => node.props.onPress === input.onRegionPress && typeof node.props.style === "function")[0];
     const pill = StyleSheet.flatten(button.props.style({ pressed: false }));
     expect(pill.flexShrink).toBe(0);
-    expect(pill.minWidth).toBeGreaterThanOrEqual(64);
+    expect(pill.minHeight).toBeGreaterThanOrEqual(48);
+    expect(StyleSheet.flatten(region.parent!.props.style)).toMatchObject({ flexDirection: "row", alignItems: "center" });
     act(() => button.props.onPress());
     expect(input.onRegionPress).toHaveBeenCalledTimes(1);
   });
 
-  it.each([[411, 1], [320, 1], [320, 1.3], [320, 2], [700, 2]])("allocates two-line localized mode labels and thumb-free slots at %i dp / font scale %s", (width, fontScale) => {
+  it.each([[411, 1], [320, 1], [320, 1.3], [320, 2], [700, 2]])("fits one-line localized mode labels and thumb-free slots at %i dp / font scale %s", (width, fontScale) => {
     mockDimensions = { ...mockDimensions, width, fontScale };
     mockEquipment = "Ausrüstungsprofil und Spielerausrüstung";
     mockInfo = "Informations complètes sur le joueur";
     const { renderer, root, input } = render({ regionLabel: "LATAM" });
     const label = root.findAllByType(Text).find(node => textOf(node) === mockEquipment)!;
-    expect(label.props).toMatchObject({ numberOfLines: 2, adjustsFontSizeToFit: true });
-    expect(label.props.minimumFontScale).toBe(0.7);
+    expect(label.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+    expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.75);
     const slot = StyleSheet.flatten(label.parent!.parent!.props.style);
-    expect(slot.paddingLeft).toBeGreaterThanOrEqual(36);
-    expect(slot.paddingRight).toBeGreaterThanOrEqual(36);
+    expect(slot.paddingLeft).toBeGreaterThanOrEqual(30);
+    expect(slot.paddingRight).toBeGreaterThanOrEqual(30);
     expect(StyleSheet.flatten(label.props.style).transform).not.toEqual(expect.arrayContaining([expect.objectContaining({ translateX: expect.any(Number) })]));
     const button = root.findAll(node => node.props.onPress === input.onToggleMode && typeof node.props.style === "function")[0];
     const pill = StyleSheet.flatten(button.parent!.props.style);
     expect(pill.width).toBeGreaterThanOrEqual(144);
     expect(pill.width).toBeLessThanOrEqual(width - 64);
-    const longestLabel = Math.max(mockEquipment.length, mockInfo.length);
-    expect(pill.width).toBeGreaterThanOrEqual(Math.min(width - 64, Math.ceil(longestLabel * 11 * fontScale * 0.55 / 2 + 72)));
+    expect(pill.width).toBeGreaterThan(150);
     expect(pill.height).toBeGreaterThanOrEqual(48);
-    expect(pill.height).toBeGreaterThanOrEqual(28 * fontScale + 8);
+    expect(pill.height).toBeGreaterThanOrEqual(14 * fontScale + 10);
     const surface = button.findByProps({ testID: "profile-mode-pill-surface" });
     const visual = StyleSheet.flatten(surface.props.style);
     expect(visual.height).toBeGreaterThanOrEqual(36);
-    expect(visual.height).toBeGreaterThanOrEqual(28 * fontScale + 8);
+    expect(visual.height).toBeGreaterThanOrEqual(14 * fontScale + 10);
     expect(visual.top).toBe((pill.height - visual.height) / 2);
     let row = button.parent;
     while (row && StyleSheet.flatten(row.props.style)?.flexDirection !== "row") row = row.parent;
@@ -120,14 +126,15 @@ describe("Profile header region and mode text allocation", () => {
     act(() => renderer.update(<ProfileHeroCard {...input} isPlayerInfoMode heroModeProgress={sv(1)} />));
     const nextLabel = renderer.root.findAllByType(Text).find(node => textOf(node) === mockInfo)!;
     const nextSlot = StyleSheet.flatten(nextLabel.parent!.parent!.props.style);
-    expect(nextSlot.paddingLeft).toBeGreaterThanOrEqual(36);
-    expect(nextSlot.paddingRight).toBeGreaterThanOrEqual(36);
+    expect(nextSlot.paddingLeft).toBe(slot.paddingLeft);
+    expect(nextSlot.paddingRight).toBe(slot.paddingRight);
     const thumb = renderer.root.findAllByType(View).find(node => StyleSheet.flatten(node.props.style)?.width === 24 && StyleSheet.flatten(node.props.style)?.position === "absolute")!;
     expect(StyleSheet.flatten(thumb.props.style).transform).toEqual([{ translateX: pill.width - 34 }]);
     const updatedButton = renderer.root.findAll(node => node.props.onPress === input.onToggleMode && typeof node.props.style === "function")[0];
     expect(updatedButton).toBe(button);
-    expect(StyleSheet.flatten(updatedButton.findByProps({ testID: "profile-mode-pill-surface" }).props.style).backgroundColor).toBe("rgba(255, 70, 85, 0.22)");
-    expect(StyleSheet.flatten(nextLabel.props.style).color).toBe(COLORS.VALORANT_RED);
+    expect(StyleSheet.flatten(updatedButton.parent!.props.style).width).toBe(pill.width);
+    expect(StyleSheet.flatten(updatedButton.findByProps({ testID: "profile-mode-pill-surface" }).props.style).backgroundColor).toBe(COLORS.SELECTED);
+    expect(StyleSheet.flatten(nextLabel.props.style).color).toBe(COLORS.ON_SELECTED);
     act(() => button.props.onPress());
     expect(input.onToggleMode).toHaveBeenCalledTimes(1);
   });
@@ -137,7 +144,7 @@ describe("Profile header region and mode text allocation", () => {
     const button = root.findAll(node => node.props.onPress === input.onToggleMode && typeof node.props.style === "function")[0];
     expect(button.props).toMatchObject({ disabled: true, accessibilityState: { disabled: true, busy: true } });
     const mode = root.findAllByType(Text).find(node => textOf(node) === mockEquipment)!;
-    expect(mode.props.numberOfLines).toBe(2);
+    expect(mode.props.numberOfLines).toBe(1);
     let legacy!: TestRenderer.ReactTestRenderer;
     act(() => { legacy = TestRenderer.create(<TypewriterSwapText text="Other consumer" />); });
     renderers.push(legacy);
@@ -152,8 +159,8 @@ describe("Profile header region and mode text allocation", () => {
     const thumb = root.findAllByType(View).find(node => StyleSheet.flatten(node.props.style)?.width === 24 && StyleSheet.flatten(node.props.style)?.position === "absolute")!;
     const thumbStyle = StyleSheet.flatten(thumb.props.style);
     expect(slot.paddingLeft).toBeGreaterThanOrEqual(thumbStyle.left + thumbStyle.width);
-    expect(slot.paddingRight).toBeGreaterThanOrEqual(36);
-    expect(label.props.numberOfLines).toBe(2);
+    expect(slot.paddingRight).toBeGreaterThanOrEqual(thumbStyle.left + thumbStyle.width);
+    expect(label.props.numberOfLines).toBe(1);
     expect(StyleSheet.flatten(label.props.style).color).toBe(COLORS.SUCCESS);
   });
 });

@@ -1,3 +1,5 @@
+import { useDesignSystem, useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import { Profiler, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
@@ -6,7 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { BlurTargetView } from "expo-blur";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { COLORS, NAV_GLASS_MATERIAL } from "~/constants/DesignSystem";
+
 import { MOTION_DURATION, NAV_MOTION } from "~/constants/Motion";
 import { useAppWindowDimensions } from "~/components/ui/AppViewport";
 import { useMotionPreference } from "~/hooks/useMotionPreference";
@@ -16,6 +18,7 @@ import { NavigationSceneContext } from "./NavigationSceneContext";
 import { RefractionTarget } from "./NativeRefraction";
 import { isPrimaryRoute, PRIMARY_ROUTE_ORDER, sceneDestination } from "./navigation-model";
 import { recordNavigationResponse, recordNavigationRender } from "./navigation-response-profile";
+import { goBackFromSecondary, NavigationBackButton } from "./SecondaryBackButton";
 
 export type LiquidNavigationShellProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["layout"]>>[0];
 
@@ -25,6 +28,8 @@ export type LiquidNavigationShellProps = Parameters<NonNullable<ComponentProps<t
  * plain retained hosts preserve state while a single opaque primary owns content.
  */
 export function LiquidNavigationShell({ state, descriptors, navigation }: LiquidNavigationShellProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
   // Tabs.layout exposes core generics; the live navigator is still the TabRouter.
   const tabNavigation = navigation as BottomTabBarProps["navigation"];
   const tabDescriptors = descriptors as BottomTabBarProps["descriptors"];
@@ -34,7 +39,7 @@ export function LiquidNavigationShell({ state, descriptors, navigation }: Liquid
   const blurTarget = useRef<View | null>(null);
   const [blurTargetReady, setBlurTargetReady] = useState(false);
   const [refractionTargetTag, setRefractionTargetTag] = useState<number | null>(null);
-  const nativeBlurSupported = !NAV_GLASS_MATERIAL.opaque && supportsNavigationBlur();
+  const nativeBlurSupported = !designTheme.NAV_GLASS_MATERIAL.opaque && supportsNavigationBlur();
   const PageBlurTarget = nativeBlurSupported ? BlurTargetView : View;
   const initialIndex = isPrimaryRoute(active.name) ? PRIMARY_ROUTE_ORDER.indexOf(active.name) : -1;
   const weights = useSharedValue<number[]>(sceneDestination(initialIndex));
@@ -115,10 +120,10 @@ export function LiquidNavigationShell({ state, descriptors, navigation }: Liquid
 
   return (
     <NavigationSceneContext.Provider value={context}>
-      <View style={styles.shell} testID="liquid-navigation-shell">
-        <RefractionTarget style={styles.pages} enabled={!NAV_GLASS_MATERIAL.opaque && !reduceMotion && isPrimaryRoute(active.name)} onTargetReady={setRefractionTargetTag}>
+      <View style={themedStyles.shell} testID="liquid-navigation-shell">
+        <RefractionTarget style={themedStyles.pages} enabled={!designTheme.NAV_GLASS_MATERIAL.opaque && !reduceMotion && isPrimaryRoute(active.name)} onTargetReady={setRefractionTargetTag}>
         <PageBlurTarget ref={blurTarget} testID="navigation-blur-target" accessible={false}
-          collapsable={false} pointerEvents="box-none" style={styles.pages}
+          collapsable={false} pointerEvents="box-none" style={themedStyles.pages}
           onLayout={({ nativeEvent }) => {
             const ready = nativeBlurSupported && blurTarget.current !== null && nativeEvent.layout.width > 0 && nativeEvent.layout.height > 0;
             setBlurTargetReady((current) => current === ready ? current : ready);
@@ -136,13 +141,17 @@ export function LiquidNavigationShell({ state, descriptors, navigation }: Liquid
           return (
             <Animated.View key={route.key} testID={`navigation-host-${route.name}`} pointerEvents={interactive ? "auto" : "none"}
               aria-hidden={!interactive} accessibilityElementsHidden={!interactive} importantForAccessibility={interactive ? "auto" : "no-hide-descendants"}
-              style={[styles.host, { zIndex: focused ? 2 : 1 }, !primary && secondaryStyle]}>
+              style={[themedStyles.host, { zIndex: focused ? 2 : 1 }, !primary && secondaryStyle]}>
               <Screen focused={focused} route={descriptor.route} navigation={descriptor.navigation}
                 headerShown={options.headerShown} headerStatusBarHeight={options.headerStatusBarHeight} headerTransparent={options.headerTransparent}
                 header={options.header
                   ? options.header({ layout: dimensions, route: descriptor.route, navigation: descriptor.navigation, options })
-                  : <Header {...options} layout={dimensions} title={getHeaderTitle(options, route.name)} />}
-                style={styles.screen}>
+                  : <Header {...options} layout={dimensions} title={getHeaderTitle(options, route.name)}
+                    headerLeft={options.headerLeft ?? (primary ? undefined : ({ tintColor }) =>
+                      <NavigationBackButton color={typeof tintColor === "string" ? tintColor : undefined} onPress={() => {
+                        if (latest.current.active.key === route.key) goBackFromSecondary(latest.current.tabNavigation);
+                      }} />)} />}
+                style={themedStyles.screen}>
                 {__DEV__ ? <Profiler id={route.name} onRender={recordNavigationRender}>{descriptor.render()}</Profiler> : descriptor.render()}
               </Screen>
             </Animated.View>
@@ -162,9 +171,9 @@ export function renderLiquidNavigationShell(props: LiquidNavigationShellProps) {
   return <LiquidNavigationShell {...props} />;
 }
 
-const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: COLORS.BACKGROUND },
-  pages: { flex: 1, backgroundColor: COLORS.BACKGROUND },
+const styles = createThemeValue((theme) => (StyleSheet.create({
+  shell: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
+  pages: { flex: 1, backgroundColor: theme.COLORS.BACKGROUND },
   host: { ...StyleSheet.absoluteFill },
   screen: { flex: 1, backgroundColor: "transparent" },
-});
+})));

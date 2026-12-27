@@ -133,14 +133,14 @@ describe("Phase 3 visible copy localization", () => {
         Initiator: "Initiator",
         Sentinel: "Sentinel",
         "item_upgrades_page.level_count": "{{count}} level",
-        "item_upgrades_page.level_count_plural": "{{count}} levels",
+        "item_upgrades_page.level_count_other": "{{count}} levels",
         "item_upgrades_page.variant_count": "{{count}} variant",
-        "item_upgrades_page.variant_count_plural": "{{count}} variants",
+        "item_upgrades_page.variant_count_other": "{{count}} variants",
         "item_upgrades_page.search_placeholder": "Search upgrades",
         "about_page.language": "Language",
         "about_page.toggle_override_active":
           "{{count}} feature flag override is stored locally.",
-        "about_page.toggle_override_active_plural":
+        "about_page.toggle_override_active_other":
           "{{count}} feature flag overrides are stored locally.",
         "profile_page.stats.overall": "Overall",
         "profile_page.stats.performance": "Performance",
@@ -185,10 +185,9 @@ describe("Phase 3 visible copy localization", () => {
     }
   });
 
-  it("renders singular and plural counts with the app's i18next v3 compatibility mode", async () => {
+  it("renders singular and plural counts with i18next plural rules", async () => {
     const instance = i18next.createInstance();
     await instance.init({
-      compatibilityJSON: "v3",
       fallbackLng: "en",
       lng: "en",
       resources: {

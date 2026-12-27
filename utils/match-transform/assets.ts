@@ -1,3 +1,4 @@
+import { currentCompetitiveTiers } from "~/utils/competitive-tiers";
 import { getAssets, getAgent } from "~/utils/valorant-assets";
 import type { ScoreboardPlayer } from "~/types/match-ui";
 import type { MatchAgentAsset, MatchAssetCatalog, MatchMapAsset, MatchTierAsset, MatchTierSetAsset, ValorantWeaponAsset } from "~/types/match-ui";
@@ -25,14 +26,10 @@ export function createMatchAssetCatalog(): MatchAssetCatalog {
   const weaponAssets = (assets.weapons ?? []) as ValorantWeaponAsset[];
   const tiersByNumber = new Map<number, MatchTierAsset>();
 
-  tierSets.forEach((set) => {
-    set.tiers?.forEach((tier) => {
-      const tierNumber = optionalNumber(tier.tier);
-      if (tierNumber && tierNumber > 0 && !tiersByNumber.has(tierNumber)) {
-        tiersByNumber.set(tierNumber, tier);
-      }
-    });
-  });
+  for (const tier of currentCompetitiveTiers(tierSets)) {
+    const tierNumber = optionalNumber(tier?.tier);
+    if (tierNumber && tierNumber > 0) tiersByNumber.set(tierNumber, tier);
+  }
 
   return {
     agentsById: new Map(

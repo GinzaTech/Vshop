@@ -27,9 +27,12 @@ export type RiotPlayerRequestOptions = {
 };
 
 const ownershipScope = createRequestScope();
+// Share only running reads. Settled responses never substitute for a refresh.
+const ownershipRequests = new Map<string, Promise<OwnedItemsResponse>>();
 export function clearRiotLoadoutCache() {
   clearCachedLoadout();
   ownershipScope.clear();
+  ownershipRequests.clear();
 }
 
 /** Type guard kiểm tra response v3 dùng được: đủ Subject/Version/Guns/
@@ -294,7 +297,10 @@ export async function ownedItems(
   itemTypeId: string
 ) {
   const scope = ownershipScope.observe(getPlayerResourceKey(region, userId), accessToken, entitlementsToken);
-  const res = await axios.request<OwnedItemsResponse>({
+  const requestKey = scope.key(itemTypeId);
+  const existing = ownershipRequests.get(requestKey);
+  if (existing) return existing;
+  const request = axios.request<OwnedItemsResponse>({
     url: buildRiotApiUrl({
       name: "owned-items",
       region,
@@ -308,9 +314,16 @@ export async function ownedItems(
       "X-Riot-Entitlements-JWT": entitlementsToken,
       Authorization: `Bearer ${accessToken}`,
     },
+  }).then((res) => {
+    scope.assertCurrent();
+    if (res.status !== 200) throw new Error(`Owned items request failed with ${res.status}`);
+    return res.data;
+  }).catch((error: unknown) => {
+    scope.assertCurrent();
+    throw error;
+  }).finally(() => {
+    if (ownershipRequests.get(requestKey) === request) ownershipRequests.delete(requestKey);
   });
-
-  scope.assertCurrent();
-  if (res.status !== 200) throw new Error(`Owned items request failed with ${res.status}`);
-  return res.data;
+  ownershipRequests.set(requestKey, request);
+  return request;
 }

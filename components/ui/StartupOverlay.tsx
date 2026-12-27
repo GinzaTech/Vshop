@@ -1,15 +1,18 @@
+import { useThemeValue } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
 import { StyleSheet } from "react-native";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { MOTION_TIMING } from "~/constants/Motion";
-import { COLORS } from "~/constants/DesignSystem";
+
 import { useMotionPreference } from "~/hooks/useMotionPreference";
 
 /** Keep the same icon until route commit, then fade without blocking input. */
 export default function StartupOverlay({ active, onHidden, children }: React.PropsWithChildren<{
   active: boolean; onHidden?: () => void;
 }>) {
+  const themedStyles = useThemeValue(styles);
   const reduced = useMotionPreference();
   const [rendered, setRendered] = React.useState(active);
   const opacity = useSharedValue(active ? 1 : 0);
@@ -43,7 +46,7 @@ export default function StartupOverlay({ active, onHidden, children }: React.Pro
   return <Animated.View testID="startup-overlay" pointerEvents={active ? "auto" : "none"}
     aria-hidden={!active} accessibilityElementsHidden={!active}
     importantForAccessibility={active ? "auto" : "no-hide-descendants"}
-    style={[styles.overlay, animatedStyle]}>{children}</Animated.View>;
+    style={[themedStyles.overlay, animatedStyle]}>{children}</Animated.View>;
 }
 
-const styles = StyleSheet.create({ overlay: { ...StyleSheet.absoluteFill, zIndex: 1000, backgroundColor: COLORS.BACKGROUND } });
+const styles = createThemeValue((theme) => (StyleSheet.create({ overlay: { ...StyleSheet.absoluteFill, zIndex: 1000, backgroundColor: theme.COLORS.BACKGROUND } })));

@@ -1,6 +1,8 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { FlatList, TextInput, TouchableOpacity } from "react-native";
+import { DESIGN_THEMES } from "~/constants/DesignSystem";
+import { useThemeStore } from "~/hooks/useThemeStore";
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity } from "react-native";
 import LeaderboardScreen from "~/app/(authenticated)/leaderboard";
 
 jest.setTimeout(15_000);
@@ -59,6 +61,22 @@ describe("leaderboard screen request ownership", () => {
   });
   afterEach(() => { act(() => renderer?.unmount()); jest.restoreAllMocks(); });
   const mount = async () => { await act(async () => { renderer = TestRenderer.create(<LeaderboardScreen />); }); };
+
+  it.each(["light", "dark"] as const)("pairs the selected season colors and sizes the touch target in %s", async mode => {
+    const previous = useThemeStore.getState().mode;
+    useThemeStore.setState({ mode });
+    try {
+      await mount();
+      const active = renderer.root.findAllByType(TouchableOpacity).find(node => node.props.accessibilityState?.selected)!;
+      const colors = DESIGN_THEMES[mode].COLORS;
+      expect(StyleSheet.flatten(active.props.style)).toMatchObject({
+        backgroundColor: colors.SELECTED, minWidth: 44, minHeight: 44,
+      });
+      expect(StyleSheet.flatten(active.findByType(Text).props.style).color).toBe(colors.ON_SELECTED);
+    } finally {
+      act(() => useThemeStore.setState({ mode: previous }));
+    }
+  });
 
   it("uses the season semantic icon without changing season control semantics", async () => {
     await mount();
@@ -240,3 +258,6 @@ describe("leaderboard screen request ownership", () => {
     expect(mockLeaderboard).toHaveBeenCalledTimes(requests);
   });
 });
+
+// The native animation is exercised in authenticated-navigation.test.tsx.
+jest.mock("~/components/ui/SignalTab", () => ({ children }: { children: React.ReactNode }) => children);

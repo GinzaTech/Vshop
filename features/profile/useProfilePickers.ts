@@ -48,27 +48,16 @@ export function useProfilePickers({
 
   /**
    * handleOpenWeaponPicker — Mở picker chọn skin cho vũ khí.
-   * Load options bất đồng bộ khi JS runtime rảnh.
+   * Mở ngay khi chạm, kể cả khi đang lưu lựa chọn trước.
    */
   const handleOpenWeaponPicker = React.useCallback(
       (weapon: EquippedWeapon) => {
         pickerTaskRef.current?.cancel();
         setPickerError(null);
-        setPickerLoading(true);
+        pickerTaskRef.current = null;
+        setPickerLoading(false);
         setActiveWeaponChroma(null);
-
-        pickerTaskRef.current = runWhenIdle(() => {
-          const options = buildOwnedSkinOptions(weapon);
-          React.startTransition(() => {
-            setPickerState({
-              type: "weapon",
-              weapon,
-              options,
-            });
-          });
-          setPickerLoading(false);
-          pickerTaskRef.current = null;
-        });
+        setPickerState({ type: "weapon", weapon, options: buildOwnedSkinOptions(weapon) });
       },
       [buildOwnedSkinOptions, pickerTaskRef, setActiveWeaponChroma, setPickerError, setPickerLoading, setPickerState]
   );

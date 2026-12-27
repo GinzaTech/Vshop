@@ -31,13 +31,16 @@ describe("Profile original material with retained compact geometry", () => {
     act(() => renderer.unmount());
   });
 
-  it("reduces representative row card area to 45–60 percent while retaining 13dp names", () => {
+  it("keeps row cards compact while preserving a separate badge row, useful artwork height and 13dp names", () => {
     const beforeWidth = Math.floor(390 * 0.36);
     const beforeHeight = beforeWidth / 1.45 + 7 + 8 + 12 + 2 + 28;
     const afterWidth = getProfileCompactLayout(390, 1).profileSkinRowCardWidth;
-    const afterHeight = afterWidth / styles.profileSkinVisual.aspectRatio + styles.profileSkinContent.paddingTop + styles.profileSkinContent.paddingBottom + 14 + 2 + styles.profileSkinName.minHeight;
-    expect(afterWidth * afterHeight / (beforeWidth * beforeHeight)).toBeGreaterThanOrEqual(0.45);
-    expect(afterWidth * afterHeight / (beforeWidth * beforeHeight)).toBeLessThanOrEqual(0.60);
+    const visualHeight = Math.max(styles.profileSkinVisual.minHeight, afterWidth / styles.profileSkinVisual.aspectRatio);
+    const afterHeight = visualHeight + styles.profileSkinContent.paddingTop + styles.profileSkinContent.paddingBottom + 14 + 2 + styles.profileSkinName.minHeight;
+    expect(afterWidth * afterHeight).toBeLessThan(beforeWidth * beforeHeight);
+    expect(visualHeight).toBeGreaterThanOrEqual(96);
+    expect(visualHeight - 2 * styles.profileSkinVisual.padding - styles.profileSkinVisual.gap - styles.profileSkinBadgeRow.minHeight).toBeGreaterThanOrEqual(48);
+    expect(styles.profileSkinBadgeRow.flexDirection).toBe("row");
     expect(styles.profileSkinName.fontSize).toBe(13);
   });
 
@@ -50,13 +53,13 @@ describe("Profile original material with retained compact geometry", () => {
     }
   });
 
-  it("reduces the normal phone collection grid area without scaling text", () => {
-    const beforeWidth = Math.floor((390 - 32 - 16) / 3);
-    const beforeArea = beforeWidth * (beforeWidth / 1.45 + 57);
-    const afterWidth = getProfileCompactLayout(390, 1).profileGridCardWidth;
-    const afterArea = afterWidth * (afterWidth / styles.profileSkinVisual.aspectRatio + 4 + 5 + 14 + 2 + 32);
-    expect(afterArea / beforeArea).toBeGreaterThanOrEqual(0.45);
-    expect(afterArea / beforeArea).toBeLessThanOrEqual(0.60);
+  it("bounds the phone collection grid while leaving artwork and names room to remain readable", () => {
+    const geometry = getProfileCompactLayout(390, 1);
+    expect(geometry.profileGridCardWidth * geometry.profileGridColumns + 8 * (geometry.profileGridColumns - 1)).toBeLessThanOrEqual(390 - 32);
+    expect(styles.profileSkinVisual.minHeight).toBeGreaterThanOrEqual(96);
+    expect(styles.profileSkinName.minHeight).toBeGreaterThanOrEqual(2 * styles.profileSkinName.lineHeight);
+    expect(styles.profileSkinName.fontSize).toBeGreaterThanOrEqual(13);
+    expect(styles.profileSkinImageStage).toMatchObject({ flex: 1, width: "100%", overflow: "hidden" });
   });
 
   it("uses native scrolling without refractive scene or clipping while keeping callbacks", () => {
@@ -74,15 +77,15 @@ describe("Profile original material with retained compact geometry", () => {
   it("puts dashboard cards and rank values on their original readable native material", () => {
     const source = readFileSync(resolve(__dirname, "../components/profile/PlayerInfoView.tsx"), "utf8");
     expect(source).not.toMatch(/RefractiveGlass|GlassClip|GlassScrollView/);
-    expect(source).toContain('backgroundColor: PROFILE_INFO_COLORS.background');
-    expect(source).toContain('style={styles.rankRowValue} numberOfLines={2}');
-    expect(source).toContain('textPrimary: PROFILE_INFO_COLORS.textPrimary');
+    expect(source).toContain('backgroundColor: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).background');
+    expect(source).toContain('style={themedStyles.rankRowValue} numberOfLines={2}');
+    expect(source).toContain('textPrimary: resolveThemeValue(PROFILE_INFO_COLORS, theme.mode).textPrimary');
   });
 
-  it("restores the dark hero and native identity material while keeping compact artwork and readable text", () => {
-    expect(styles.heroSurface.backgroundColor).toBe(COLORS.ACCENT_DEEP);
-    expect(styles.heroTitle.color).toBe(COLORS.PURE_WHITE);
-    expect(styles.heroStatLabel.fontSize).toBe(11);
+  it("uses the Signal surface and native identity material while keeping compact artwork and readable text", () => {
+    expect(styles.heroSurface.backgroundColor).toBe(COLORS.SURFACE);
+    expect(styles.heroTitle.color).toBe(COLORS.TEXT_PRIMARY);
+    expect(styles.heroStatLabel.fontSize).toBeGreaterThanOrEqual(11);
     expect(styles.identityImageFrame).toMatchObject({ width: "33.333333%", height: 120 });
     expect(styles.identityTitle.fontSize).toBe(13);
     expect(styles.identityTitleAction.backgroundColor).toBe(COLORS.SURFACE_MUTED);

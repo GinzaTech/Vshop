@@ -155,7 +155,6 @@ i18n
   .use(initReactI18next)  // Tích hợp với React
   .init({
     resources,                // Tài nguyên dịch thuật các ngôn ngữ
-    compatibilityJSON: "v3",  // Tương thích JSON phiên bản 3
     fallbackLng: "en",        // Ngôn ngữ dự phòng là tiếng Anh
     // i18next debug dumps every translation key and noticeably delays dev startup.
     debug: false,

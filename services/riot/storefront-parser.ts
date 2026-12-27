@@ -1,3 +1,4 @@
+import { resolveSkinOffer } from "./storefront-skin";
 import { VCurrencies, VItemTypes } from "~/utils/misc";
 import { fetchBundle, getAssetLookups } from "~/utils/valorant-assets";
 import { attachBundleOwnershipIdentity } from "./storefront-ownership";
@@ -93,9 +94,9 @@ export const createFallbackBundleAsset = (
  *  @param shop - Response v3 từ getShop() (services/riot/account-api).
  *  @param cachedBundles - Bundle đã cache, làm fallback khi asset 404.
  *  @returns { main, bundles, nightMarket, accessory, remainingSecs }. */
-export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleShopItem[] = []) {
+export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleShopItem[] = [], fetchedAt = Date.now()) {
   /* SHOP CHÍNH (4 SKIN HÀNG NGÀY) */
-  let singleItemStoreOffers = shop.SkinsPanelLayout.SingleItemStoreOffers;
+  const singleItemStoreOffers = shop.SkinsPanelLayout.SingleItemStoreOffers;
   let main: SkinShopItem[] = [];
   // Lookup maps từ valorant-assets: tra UUID → asset (skin/buddy/spray...).
   const {
@@ -111,8 +112,7 @@ export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleS
   for (let mainIndex = 0; mainIndex < singleItemStoreOffers.length; mainIndex++) {
     const offer = singleItemStoreOffers[mainIndex];
 
-    // Tra UUID của offer để tìm skin tương ứng
-    const skin = skinByAnyId.get(offer.OfferID);
+    const skin = resolveSkinOffer(offer, skinByAnyId);
 
     if (skin) {
       main[mainIndex] = {
@@ -263,8 +263,7 @@ export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleS
   if (shop.BonusStore) {
     const bonusStore = shop.BonusStore.BonusStoreOffers;
     for (let k = 0; k < bonusStore.length; k++) {
-      let itemid = bonusStore[k].Offer.Rewards[0].ItemID;
-      const skin = skinByAnyId.get(itemid);
+      const skin = resolveSkinOffer(bonusStore[k].Offer, skinByAnyId);
       if (!skin) continue;
 
       nightMarket.push({
@@ -283,7 +282,8 @@ export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleS
     const accessoryItem = accessoryStore[accessoryIndex].Offer;
 
     // Xác định loại item từ rewardId
-    const rewardId = accessoryItem.Rewards[0].ItemID;
+    const rewardId = accessoryItem.Rewards?.[0]?.ItemID;
+    if (!rewardId) continue;
     const buddy = buddyByAnyId.get(rewardId);
     const card = cardById.get(rewardId);
     const title = titleById.get(rewardId);
@@ -330,6 +330,7 @@ export async function parseShop(shop: StorefrontResponse, cachedBundles: BundleS
   // Trả về kết quả đã parse, lọc bỏ các phần tử undefined/null
   return {
     main: main.filter(Boolean),
+    fetchedAt,
     bundles,
     nightMarket,
     accessory: accessory.filter(Boolean),

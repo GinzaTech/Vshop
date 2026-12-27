@@ -1,9 +1,12 @@
+import { getTierBadge } from "~/utils/tier-badge";
+import { useThemeValue, useDesignSystem } from "~/hooks/useDesignSystem";
+import { createThemeValue } from "~/constants/ThemeValues";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 
 import { CachedImage as Image, type CachedImageProps } from "~/components/CachedImage";
 import ContentCardTouchable from "~/components/ui/ContentCardTouchable";
-import { COLORS, GLASS_MATERIAL } from "~/constants/DesignSystem";
+
 import { FALLBACK_IMAGE, type EquippedWeapon } from "~/components/GalleryProfile";
 import { styles } from "~/features/profile/profile-screen.styles";
 import { formatUpgradeLevel } from "~/features/profile/profile-loadout";
@@ -39,14 +42,18 @@ export const CompactProfileSkinCard = React.memo(function CompactProfileSkinCard
                                                                             onPress,
                                                                             imagePriority = "low",
                                                                           }: CompactProfileSkinCardProps) {
+  const designTheme = useDesignSystem();
+  const themedStyles = useThemeValue(styles);
+  const themedPresentationStyles = useThemeValue(presentationStyles);
   const tier = getContentTierVisual(
       weapon.contentTierUuid,
       weapon.contentTierName
   );
+  const tierBadge = getTierBadge(tier, designTheme.dark);
   const upgradeLabel = formatUpgradeLevel(weapon);
   const cardStyle = [
-    styles.profileSkinCard,
-    presentationStyles.contentCard,
+    themedStyles.profileSkinCard,
+    themedPresentationStyles.contentCard,
     {
       width,
       borderColor: tier.border,
@@ -56,43 +63,45 @@ export const CompactProfileSkinCard = React.memo(function CompactProfileSkinCard
       <>
         <View
             style={[
-              styles.profileSkinVisual,
+              themedStyles.profileSkinVisual,
+              Platform.OS !== "web" && phoneStyles.frame,
               {
                 backgroundColor: tier.cardBackground,
                 borderBottomColor: tier.border,
               },
             ]}
         >
-          <View style={styles.profileSkinBadgeRow}>
+          <View style={themedStyles.profileSkinBadgeRow}>
             {/* Tier and level have their own row so labels never cover artwork. */}
             <View
                 style={[
-                  styles.profileSkinTierBadge,
-                  { backgroundColor: tier.badgeBackground },
+                  themedStyles.profileSkinTierBadge,
+                  { backgroundColor: tierBadge.backgroundColor },
                 ]}
             >
               <Text
                   adjustsFontSizeToFit
                   minimumFontScale={0.72}
                   numberOfLines={1}
-                  style={[styles.profileSkinTierText, { color: tier.text }]}
+                  style={[themedStyles.profileSkinTierText, { color: tierBadge.color }]}
               >
                 {(weapon.contentTierName || tier.label).toUpperCase()}
               </Text>
             </View>
             {upgradeLabel ? (
-                <View style={styles.profileSkinLevelBadge}>
-                  <Text style={styles.profileSkinLevelText}>{upgradeLabel}</Text>
+                <View style={themedStyles.profileSkinLevelBadge}>
+                  <Text style={themedStyles.profileSkinLevelText}>{upgradeLabel}</Text>
                 </View>
             ) : null}
           </View>
-          <View style={styles.profileSkinImageStage}>
+          <View style={themedStyles.profileSkinImageStage}>
             <Image
                 cacheId={`skin-image:${
                     weapon.chromaId || weapon.skinLevelId || weapon.skinId
                 }:profile-card-v2`}
                 source={weapon.image ? { uri: weapon.image } : FALLBACK_IMAGE}
-                style={styles.profileSkinImage}
+                style={[themedStyles.profileSkinImage, Platform.OS !== "web" && phoneStyles.artwork]}
+                contentPosition="center"
                 contentFit="contain"
                 cachePolicy="memory-disk"
                 priority={imagePriority}
@@ -102,11 +111,11 @@ export const CompactProfileSkinCard = React.memo(function CompactProfileSkinCard
         </View>
 
         {/* Tên vũ khí + skin */}
-        <View style={styles.profileSkinContent}>
-          <Text style={styles.profileSkinWeaponName} numberOfLines={1}>
+        <View style={themedStyles.profileSkinContent}>
+          <Text style={themedStyles.profileSkinWeaponName} numberOfLines={1}>
             {weapon.weaponName}
           </Text>
-          <Text style={[styles.profileSkinName, disabled && presentationStyles.disabledName]}>
+          <Text style={[themedStyles.profileSkinName, disabled && themedPresentationStyles.disabledName]}>
             {weapon.skinName}
           </Text>
         </View>
@@ -139,19 +148,17 @@ export const CompactProfileSkinCard = React.memo(function CompactProfileSkinCard
   );
 });
 
-const presentationStyles = StyleSheet.create({
+const presentationStyles = createThemeValue((theme) => (StyleSheet.create({
   contentCard: {
     minHeight: 48,
-    backgroundColor: GLASS_MATERIAL.surface,
-    borderColor: GLASS_MATERIAL.border,
+    backgroundColor: theme.GLASS_MATERIAL.surface,
+    borderColor: theme.GLASS_MATERIAL.border,
   },
-  disabledName: { color: COLORS.TEXT_TERTIARY },
-});
+  disabledName: { color: theme.COLORS.TEXT_TERTIARY },
+})));
 
-/**
- * normalizeWeaponKey — Chuẩn hóa tên vũ khí để so sánh.
- * Loại bỏ dấu, chuyển lowercase, thay ký tự đặc biệt bằng khoảng trắng.
- *
- * @param {string | undefined} value - Tên gốc.
- * @returns {string} Tên đã chuẩn hóa.
- */
+// Keep the minimum frame height from widening narrow cards via aspectRatio.
+const phoneStyles = StyleSheet.create({
+  frame: { width: "100%", maxWidth: "100%", alignSelf: "center" },
+  artwork: { width: "86%", height: "86%", alignSelf: "center" },
+});
